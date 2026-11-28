@@ -891,6 +891,7 @@ body:has(.landing-nav) .scroll-reveal {
   transform: translateY(20px);
   transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1);
 }
+body:has(.landing-nav) .scroll-reveal-no-transition { transition: none !important; }
 body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform: translateY(0); }
 body:has(.landing-nav) .scroll-reveal.is-scroll-visible.service-card--glass:hover { transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) {

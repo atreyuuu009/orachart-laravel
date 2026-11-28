@@ -18,10 +18,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Reveal landing page content gently as it enters the viewport.
+// Reveal landing page content while scrolling down, and replay it after an
+// upward scroll followed by another downward scroll.
 document.addEventListener('DOMContentLoaded', () => {
   if (!document.querySelector('.landing-nav')) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reduceMotion.matches) return;
   if (!('IntersectionObserver' in window)) return;
 
   const targets = document.querySelectorAll(
@@ -29,11 +31,46 @@ document.addEventListener('DOMContentLoaded', () => {
   );
   if (!targets.length) return;
 
-  const observer = new IntersectionObserver((entries, currentObserver) => {
+  const intersectingTargets = new Set();
+  const revealedTargets = new WeakSet();
+  const replayTargets = new WeakSet();
+  let previousScrollY = window.scrollY;
+  let scrollDirection = 'down';
+
+  const revealWithoutMotion = target => {
+    target.classList.add('scroll-reveal-no-transition', 'is-scroll-visible');
+    revealedTargets.add(target);
+    requestAnimationFrame(() => requestAnimationFrame(() => target.classList.remove('scroll-reveal-no-transition')));
+  };
+
+  const replayReveal = target => {
+    if (reduceMotion.matches || !target.animate) return;
+    target.animate(
+      [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' }
+    );
+    replayTargets.delete(target);
+  };
+
+  const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-scroll-visible');
-      currentObserver.unobserve(entry.target);
+      const target = entry.target;
+      if (!entry.isIntersecting) {
+        intersectingTargets.delete(target);
+        if (scrollDirection === 'up' && revealedTargets.has(target)) replayTargets.add(target);
+        return;
+      }
+
+      intersectingTargets.add(target);
+      if (scrollDirection === 'up') {
+        if (!revealedTargets.has(target)) revealWithoutMotion(target);
+        replayTargets.add(target);
+      } else if (replayTargets.has(target)) {
+        replayReveal(target);
+      } else if (!revealedTargets.has(target)) {
+        target.classList.add('is-scroll-visible');
+        revealedTargets.add(target);
+      }
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
 
@@ -41,6 +78,25 @@ document.addEventListener('DOMContentLoaded', () => {
     target.classList.add('scroll-reveal');
     observer.observe(target);
   });
+
+  window.addEventListener('scroll', () => {
+    const currentScrollY = window.scrollY;
+    const nextDirection = currentScrollY > previousScrollY ? 'down' : currentScrollY < previousScrollY ? 'up' : scrollDirection;
+    previousScrollY = currentScrollY;
+    if (nextDirection === scrollDirection) return;
+
+    scrollDirection = nextDirection;
+    if (scrollDirection === 'up') {
+      intersectingTargets.forEach(target => {
+        if (revealedTargets.has(target)) replayTargets.add(target);
+      });
+      return;
+    }
+
+    intersectingTargets.forEach(target => {
+      if (replayTargets.has(target)) replayReveal(target);
+    });
+  }, { passive: true });
 });
 
 document.addEventListener('click', (e) => {
