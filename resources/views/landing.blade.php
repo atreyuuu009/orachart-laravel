@@ -40,7 +40,7 @@
       <a class="btn btn-outline-primary btn-lg see-services-btn" href="#services"><span>See Services &amp; Prices</span><i class="bi bi-arrow-right see-services-arrow" aria-hidden="true"></i></a>
     </div>
     <div class="popular-treatments">
-      <p>Browse our most popular <a href="#services">dental treatments</a></p>
+      <p>Browse our most popular <span class="treatment-heading-text">dental treatments</span></p>
       <div class="treatment-list">
         @foreach ([['Cleaning','cleaning','bi-stars'], ['Braces','braces','bi-braces'], ['Fillings','fillings','bi-shield-plus'], ['Crowns','crowns','bi-award-fill'], ['Whitening','whitening','bi-brightness-high-fill']] as [$treatment, $categoryKey, $icon])
           @php $category = $categories->first(fn ($item) => str_contains(mb_strtolower($item->category_name), $categoryKey)); @endphp
