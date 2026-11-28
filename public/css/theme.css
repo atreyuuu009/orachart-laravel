@@ -887,11 +887,10 @@ body:has(.landing-nav) .landing-hero .hero-actions .btn-primary:focus-visible {
   color: #062239;
 }
 body:has(.landing-nav) .scroll-reveal {
-  opacity: .3;
-  transform: translateY(18px);
-  transition: opacity .62s ease, transform .62s cubic-bezier(.2,.7,.2,1);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1);
 }
-body:has(.landing-nav) .scroll-reveal-no-transition { transition: none !important; }
 body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform: translateY(0); }
 body:has(.landing-nav) .scroll-reveal.is-scroll-visible.service-card--glass:hover { transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) {
