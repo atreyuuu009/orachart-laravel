@@ -522,7 +522,7 @@ CREATE TABLE pay_payments (
   total_amount          DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   amount_paid           DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   balance_amount        DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  payment_method        ENUM('cash','gcash','bank_transfer','card','other') NOT NULL,
+  payment_method        ENUM('cash','gcash','bank_transfer','card','hmo','other') NOT NULL,
   payment_date          DATE NOT NULL,
   status                ENUM('pending_verification','verified','rejected') NOT NULL DEFAULT 'pending_verification',
   recorded_by_user_id   INT UNSIGNED NOT NULL,
