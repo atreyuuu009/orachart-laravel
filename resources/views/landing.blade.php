@@ -111,23 +111,32 @@
   </div>
 </div></section>
 
-<section id="dentists" class="section-pad"><div class="container">
-  <div class="text-center mb-4"><div class="eyebrow">MEET YOUR DENTISTS</div><h2>The doctors behind your smile</h2></div>
-  <div class="row g-4 justify-content-center">
-    @foreach ($dentists as $d)
-      <div class="col-md-6 col-lg-5"><div class="card h-100"><div class="card-body d-flex gap-3">
-        <div class="dentist-avatar">{{ $d->initials }}</div>
-        <div><h5 class="mb-0">{{ $d->name }}</h5><div class="text-primary small fw-semibold mb-2">{{ $d->specialty_label }}</div>
-          <p class="text-secondary mb-0">Licensed dental professional focused on quality care and clear communication.</p></div>
-      </div></div></div>
-    @endforeach
+<section id="dentists" class="section-pad dentist-section"><div class="container">
+  <div class="dentist-panel">
+    <div class="dentist-heading"><div class="eyebrow">MEET YOUR DENTISTS</div><h2>The doctors behind your smile</h2></div>
+    <div class="dentist-grid">
+      @foreach ($dentists as $d)
+        @php $profile = config('landing.dentist_profiles.'.mb_strtolower($d->user->last_name), []); @endphp
+        <article class="dentist-card">
+          <div class="dentist-avatar blue-3d-tile" aria-hidden="true"><span>{{ $d->initials }}</span></div>
+          <div class="dentist-card-content">
+            <h3>{{ $d->name }}</h3>
+            <div class="dentist-tags">
+              <span class="dentist-tag dentist-tag-specialty">{{ $profile['specialty'] ?? 'General Dentistry' }}</span>
+              @if ($profile['licensed'] ?? true)
+                <span class="dentist-tag dentist-tag-licensed"><i class="bi bi-shield-check" aria-hidden="true"></i> Licensed</span>
+              @endif
+            </div>
+            <p>{{ $profile['description'] ?? 'Our dental team provides attentive care tailored to each patient.' }}</p>
+            <a class="dentist-book-link" href="{{ route('booking.create', ['dentist_id' => $d->dentist_id]) }}">
+              <span>{{ $profile['booking_link'] ?? 'Book with this dentist' }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </article>
+      @endforeach
+    </div>
   </div>
 </div></section>
-
-<section class="pb-5"><div class="container"><div class="cta-band p-4 p-md-5 d-flex flex-wrap align-items-center justify-content-between gap-3">
-  <div><h2 class="h3 mb-1">Start your smile journey today</h2><p class="mb-0 opacity-75">Register as a new patient or log in to book with Guda &amp; Soriano Dental Clinic.</p></div>
-  <div class="d-flex gap-2"><a class="btn btn-light" href="{{ route('login') }}">Login</a><a class="btn btn-outline-light" href="{{ route('register') }}">Register</a></div>
-</div></div></section>
 
 </main>
 <footer class="bg-white border-top py-4"><div class="container d-flex flex-wrap justify-content-between gap-2 small text-secondary">
