@@ -33,9 +33,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const intersectingTargets = new Set();
   const revealedTargets = new WeakSet();
-  const replayTargets = new WeakSet();
+  const replayTargets = new Set();
   let previousScrollY = window.scrollY;
   let scrollDirection = 'down';
+  let candidateDirection = scrollDirection;
+  let candidateTravel = 0;
 
   const revealWithoutMotion = target => {
     target.classList.add('scroll-reveal-no-transition', 'is-scroll-visible');
@@ -46,8 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const replayReveal = target => {
     if (reduceMotion.matches || !target.animate) return;
     target.animate(
-      [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' }
+      [{ opacity: .55, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' }
     );
     replayTargets.delete(target);
   };
@@ -81,13 +83,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('scroll', () => {
     const currentScrollY = window.scrollY;
-    const nextDirection = currentScrollY > previousScrollY ? 'down' : currentScrollY < previousScrollY ? 'up' : scrollDirection;
+    const delta = currentScrollY - previousScrollY;
     previousScrollY = currentScrollY;
-    if (nextDirection === scrollDirection) return;
+    if (delta === 0) return;
+
+    const nextDirection = delta > 0 ? 'down' : 'up';
+    if (nextDirection !== candidateDirection) {
+      candidateDirection = nextDirection;
+      candidateTravel = Math.abs(delta);
+    } else {
+      candidateTravel += Math.abs(delta);
+    }
+    if (candidateTravel < 20 || nextDirection === scrollDirection) return;
 
     scrollDirection = nextDirection;
+    candidateTravel = 0;
     if (scrollDirection === 'up') {
-      intersectingTargets.forEach(target => {
+      targets.forEach(target => {
         if (revealedTargets.has(target)) replayTargets.add(target);
       });
       return;
