@@ -18,6 +18,31 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// Reveal landing page content gently as it enters the viewport.
+document.addEventListener('DOMContentLoaded', () => {
+  if (!document.querySelector('.landing-nav')) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
+
+  const targets = document.querySelectorAll(
+    '.landing-hero .hero-copy, .landing-hero .hero-tooth-stage, #services .text-center, #services .service-card--glass, #why .why-panel, #dentists .dentist-panel'
+  );
+  if (!targets.length) return;
+
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-scroll-visible');
+      currentObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+
+  targets.forEach(target => {
+    target.classList.add('scroll-reveal');
+    observer.observe(target);
+  });
+});
+
 document.addEventListener('click', (e) => {
   // Service price modal (landing + patient home)
   const cat = e.target.closest('[data-service-cat]');
