@@ -142,11 +142,20 @@
 <footer class="landing-footer">
   <div class="landing-footer-inner">
     <div class="landing-footer-top">
-      <strong class="landing-footer-brand">Guda &amp; Soriano Dental Clinic</strong>
+      <div class="landing-footer-brand-wrap">
+        <strong class="landing-footer-brand">Guda &amp; Soriano Dental Clinic</strong>
+        <p class="landing-footer-quote">Compassion Behind Every Smile.</p>
+      </div>
       <div class="landing-footer-actions">
+        <a class="footer-email-link" href="mailto:gudasorianodental@gmail.com">
+          <span class="footer-email-icon blue-3d-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 8-10 6L2 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="footer-email-copy"><span class="footer-email-label">Email us</span><span class="footer-email-address">gudasorianodental@gmail.com</span></span>
+        </a>
         <a class="footer-phone-link" href="tel:+639262337542">
           <span class="footer-phone-icon blue-3d-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.2 3.8h2.7l1.3 3.4-1.7 1.4c1 2 2.6 3.6 4.6 4.6l1.4-1.7 3.4 1.3v2.7c0 .8-.7 1.5-1.5 1.5-7 0-12.7-5.7-12.7-12.7 0-.8.7-1.5 1.5-1.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M7.2 3.8h2.7l1.3 3.4-1.7 1.4c1 2 2.6 3.6 4.6 4.6l1.4-1.7 3.4 1.3v2.7c0 .8-.7 1.5-1.5 1.5-7 0-12.7-5.7-12.7-12.7 0-.8.7-1.5 1.5-1.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <span class="footer-phone-copy"><span class="footer-phone-label">Call us</span><span class="footer-phone-number">0926 233 7542</span></span>
         </a>
