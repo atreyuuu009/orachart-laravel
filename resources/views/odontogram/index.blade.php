@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Digital Odontogram')
 @section('page_title', 'Digital Odontogram')
-@section('page_subtitle', $canEdit ? 'Rotate the 3D model and click a tooth to record or review findings (FDI notation).' : 'Read-only 3D view. Only dentists can record findings.')
+@section('page_subtitle', $canEdit ? 'Click a tooth or its FDI label in the 3D chart to record or review findings. Drag to rotate, scroll to zoom.' : 'Read-only 3D chart. Only dentists can record findings.')
 @section('content')
 @php
   $jumpGroups = [
@@ -23,27 +23,14 @@
   <div class="col-xl-8"><div class="card"><div class="card-body">
     <div id="patientInfo" class="text-secondary mb-3">Select a patient to load the chart.</div>
 
-    <div class="odonto-viewer" id="odontoViewer">
-      <div id="odontoCanvas" class="odonto-canvas" aria-label="Interactive 3D model of the permanent teeth"></div>
-      <div class="odonto-toolbar" role="group" aria-label="3D view controls">
-        <button type="button" class="btn btn-light border" data-view="front">Front</button>
-        <button type="button" class="btn btn-light border" data-view="upper">Upper arch</button>
-        <button type="button" class="btn btn-light border" data-view="lower">Lower arch</button>
-        <button type="button" class="btn btn-light border" data-view="left">Left</button>
-        <button type="button" class="btn btn-light border" data-view="right">Right</button>
-        <button type="button" class="btn btn-light border" data-view="reset"><i class="bi bi-arrow-counterclockwise"></i></button>
-      </div>
-      <div class="odonto-tooltip" id="odontoTooltip" role="status" aria-live="polite"></div>
-      <div class="odonto-loading" id="odontoLoading">
-        <div class="odonto-loading-inner">
-          <div class="fw-semibold mb-2">Loading 3D teeth…</div>
-          <div class="progress mx-auto" role="progressbar" aria-label="3D model loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="odontoProgressBar">
-            <div class="progress-bar" id="odontoProgress" style="width:0%"></div>
-          </div>
-          <div class="small text-secondary mt-1" id="odontoProgressText">0%</div>
-        </div>
-      </div>
-      <div class="odonto-hint"><i class="bi bi-hand-index-thumb"></i> Drag to rotate · scroll to zoom · click a tooth</div>
+    <div class="odonto-viewer-frame">
+      <iframe id="odontoFrame" class="odonto-3d-frame" src="{{ asset('odontogram-viewer/index.html') }}"
+              title="Interactive 3D dental chart with FDI labels" loading="eager"></iframe>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small text-secondary">
+      <span><i class="bi bi-info-circle"></i> Labels, gum window, jaw opening and Gums controls are inside the viewer.</span>
+      <a class="ms-auto" href="{{ asset('odontogram-viewer/index.html') }}" target="_blank" rel="noopener">Open full-screen viewer</a>
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
@@ -77,6 +64,7 @@
     <div class="small text-secondary mt-2">
       3D model: “Teeth” by <a href="https://sketchfab.com/dewa" target="_blank" rel="noopener">dewa</a>,
       licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+      The viewer includes FDI labels, a jaw-opening slider, and a gum window that reveals the selected tooth's root.
     </div>
   </div></div></div>
 
@@ -101,14 +89,6 @@
   <div class="modal-body" id="historyBody"></div></div></div></div>
 @endsection
 @push('scripts')
-<script>window.ODONTO = {canEdit: @json((bool) $canEdit), findingsUrl: @json(url('/odontogram')), modelUrl: @json(asset('models/teeth_fdi.glb')), selected: {{ (int) $selected }}};</script>
-<script type="importmap">
-{
-  "imports": {
-    "three": "{{ asset('vendor/three/three.module.js') }}",
-    "three/addons/": "{{ asset('vendor/three/addons') }}/"
-  }
-}
-</script>
-<script type="module" src="{{ asset('js/odontogram.js') }}?v={{ filemtime(public_path('js/odontogram.js')) }}"></script>
+<script>window.ODONTO = {canEdit: @json((bool) $canEdit), findingsUrl: @json(url('/odontogram')), selected: {{ (int) $selected }}};</script>
+<script src="{{ asset('js/odontogram.js') }}?v={{ filemtime(public_path('js/odontogram.js')) }}"></script>
 @endpush
