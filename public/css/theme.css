@@ -7,9 +7,12 @@
   --gs-primary: #243b8f; --gs-primary-dark: #1b2f75;
   --gs-blue-light: #dff1ff; --gs-blue-medium: #b9def5;
   --gs-sidebar-w: 230px;
+  --clinic-blue-panel-gradient: linear-gradient(110deg, #044a70 0%, #03263d 50%, #020a12 100%);
   --blue-3d-tile-background: linear-gradient(160deg, #7cc8ff 0%, #2f7cf0 50%, #1946c9 100%);
   --blue-3d-tile-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -6px 10px rgba(6,28,125,.55), 0 4px 0 #0d3aa8, 0 12px 18px rgba(25,90,240,.45);
   --blue-3d-tile-color: #fff;
+  --blue-3d-icon-background: linear-gradient(160deg, #7cc8ff 0%, #2f7cf0 48%, #1946c9 100%);
+  --blue-3d-icon-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -5px 8px rgba(6,28,125,.55), 0 4px 0 #0d3aa8, 0 12px 18px rgba(25,90,240,.45);
 }
 .btn-primary { --bs-btn-bg: #243b8f; --bs-btn-border-color: #243b8f; --bs-btn-hover-bg: #1b2f75; --bs-btn-hover-border-color: #1b2f75;
   --bs-btn-active-bg: #1b2f75; --bs-btn-active-border-color: #1b2f75; --bs-btn-disabled-bg: #243b8f; --bs-btn-disabled-border-color: #243b8f; }
@@ -447,7 +450,7 @@ body:has(.landing-nav) .dentist-section { padding: 1rem 0 4rem; background: tran
 body:has(.landing-nav) .dentist-panel {
   padding: 40px 24px 36px;
   border-radius: 12px;
-  background: linear-gradient(110deg, #044a70 0%, #03263d 50%, #020a12 100%);
+  background: var(--clinic-blue-panel-gradient);
 }
 .dentist-heading { margin-bottom: 28px; text-align: center; }
 .dentist-heading .eyebrow { margin-bottom: 6px; color: #5aa2ff; font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
@@ -630,6 +633,78 @@ body:has(.landing-nav) .landing-hero .hero-actions .book-appointment-btn:focus-v
   body:has(.landing-nav) .landing-hero .hero-actions .book-appointment-arrow { transition: none; }
   body:has(.landing-nav) .landing-hero .hero-actions .see-services-btn:hover::before { animation: none; }
   body:has(.landing-nav) .landing-hero .hero-actions .book-appointment-btn:hover::before { animation: none; }
+}
+.blue-3d-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--blue-3d-icon-background);
+  box-shadow: var(--blue-3d-icon-shadow);
+  color: #fff;
+}
+.blue-3d-icon::after {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  right: 8px;
+  left: 8px;
+  height: 38%;
+  border-radius: 50% 50% 60% 60%;
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0));
+  content: "";
+  pointer-events: none;
+}
+.blue-3d-icon > svg { position: relative; z-index: 1; display: block; }
+.landing-footer {
+  width: min(calc(100% - 32px), 1380px);
+  margin: 0 auto 16px;
+  padding: 30px 28px 22px;
+  border-radius: 12px;
+  background: var(--clinic-blue-panel-gradient);
+  color: #fff;
+}
+.landing-footer-inner { width: 100%; max-width: 1324px; margin: 0 auto; }
+.landing-footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px; }
+.landing-footer-brand { color: #fff; font-size: 17px; font-weight: 600; }
+.landing-footer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px; }
+.footer-phone-link {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px 6px 6px;
+  border: .5px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  text-decoration: none;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.footer-phone-link:hover { transform: translateY(-3px); border-color: rgba(160,215,255,.7); background: rgba(255,255,255,.15); color: #fff; }
+.footer-phone-link:focus-visible, .footer-facebook-link:focus-visible { outline: 2px solid #bfe3ff; outline-offset: 3px; }
+.footer-phone-icon { width: 38px; height: 38px; border-radius: 50%; }
+.footer-phone-icon::after { right: 5px; left: 5px; }
+.footer-phone-icon svg { width: 20px; height: 20px; }
+.footer-phone-copy { display: flex; min-width: 0; flex-direction: column; line-height: 1.2; }
+.footer-phone-label { color: rgba(255,255,255,.65); font-size: 11px; }
+.footer-phone-number { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.footer-facebook-link { width: 50px; height: 50px; border-radius: 16px; color: #fff; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
+.footer-facebook-link svg { width: 27px; height: 27px; }
+.footer-facebook-link:hover { transform: translateY(-4px); box-shadow: inset 0 2px 0 rgba(255,255,255,.68), inset 0 -5px 8px rgba(6,28,125,.6), 0 6px 0 #0d3aa8, 0 17px 24px rgba(25,90,240,.58); color: #fff; }
+.footer-facebook-link:active { transform: translateY(2px); }
+.landing-footer-divider { height: 1px; margin: 22px 0 14px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); }
+.landing-footer-copyright { color: rgba(255,255,255,.6); font-size: 13px; text-align: center; }
+@media (max-width: 575.98px) {
+  .landing-footer { padding: 26px 18px 20px; }
+  .landing-footer-top { justify-content: center; text-align: center; }
+  .landing-footer-actions { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-phone-link, .footer-facebook-link { transition: none; }
+  .footer-phone-link:hover, .footer-facebook-link:hover, .footer-facebook-link:active { transform: none; }
 }
 .stat-card .stat-value { font-size: 2rem; font-weight: 800; color: var(--gs-primary); line-height: 1; }
 .table > :not(caption) > * > * { padding: .75rem .85rem; vertical-align: middle; }

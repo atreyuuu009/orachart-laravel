@@ -139,7 +139,24 @@
 </div></section>
 
 </main>
-<footer class="bg-white border-top py-4"><div class="container d-flex flex-wrap justify-content-between gap-2 small text-secondary">
-  <strong>Guda &amp; Soriano Dental Clinic</strong><span>© {{ date('Y') }} Dental Clinic Management System</span>
-</div></footer>
+<footer class="landing-footer">
+  <div class="landing-footer-inner">
+    <div class="landing-footer-top">
+      <strong class="landing-footer-brand">Guda &amp; Soriano Dental Clinic</strong>
+      <div class="landing-footer-actions">
+        <a class="footer-phone-link" href="tel:+639262337542">
+          <span class="footer-phone-icon blue-3d-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.2 3.8h2.7l1.3 3.4-1.7 1.4c1 2 2.6 3.6 4.6 4.6l1.4-1.7 3.4 1.3v2.7c0 .8-.7 1.5-1.5 1.5-7 0-12.7-5.7-12.7-12.7 0-.8.7-1.5 1.5-1.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="footer-phone-copy"><span class="footer-phone-label">Call us</span><span class="footer-phone-number">0926 233 7542</span></span>
+        </a>
+        <a class="footer-facebook-link blue-3d-icon" href="https://www.facebook.com/gudasorianodental" target="_blank" rel="noopener noreferrer" aria-label="Visit our Facebook page">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="currentColor" d="M13.4 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.6v1.7h-3v3.1h3v8h3.9Z"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="landing-footer-divider" aria-hidden="true"></div>
+    <div class="landing-footer-copyright">© {{ date('Y') }} Dental Clinic Management System</div>
+  </div>
+</footer>
 @endsection
