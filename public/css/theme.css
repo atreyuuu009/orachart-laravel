@@ -659,10 +659,9 @@ body:has(.landing-nav) .landing-hero .hero-actions .book-appointment-btn:focus-v
 }
 .blue-3d-icon > svg { position: relative; z-index: 1; display: block; }
 .landing-footer {
-  width: min(calc(100% - 32px), 1380px);
-  margin: 0 auto 16px;
+  width: 100%;
+  margin: 0;
   padding: 30px 28px 22px;
-  border-radius: 12px;
   background: var(--clinic-blue-panel-gradient);
   color: #fff;
 }
