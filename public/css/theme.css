@@ -100,7 +100,7 @@ body:has(.landing-nav) {
 }
 
 /* ---------- auth ---------- */
-.auth-wrap { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, var(--gs-blue-light), #fff); padding: 1.5rem; }
+.auth-wrap { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); padding: 1.5rem; }
 .auth-card { width: 100%; max-width: 520px; border-radius: 1.1rem; box-shadow: 0 20px 50px rgba(36,59,143,.12); }
 .demo-box { background: var(--gs-blue-light); border-radius: .75rem; padding: .85rem 1rem; font-size: .85rem; }
 
