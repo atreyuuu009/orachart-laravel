@@ -40,10 +40,16 @@
       <div class="col-12 col-sm-6 register-field">
         <label class="form-label" for="password">Password</label>
         <div class="password-field">
-          <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="8" placeholder="At least 8 characters" autocomplete="new-password" required aria-describedby="password_help password_error">
+          <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="8" placeholder="At least 8 characters" autocomplete="new-password" required aria-describedby="password_help password_strength_label password_error">
           <button type="button" class="password-toggle" aria-label="Show password" aria-controls="password"><i class="bi bi-eye" aria-hidden="true"></i></button>
         </div>
-        <div id="password_help" class="field-help">Use at least 8 characters.</div>
+        <div class="password-strength" data-active="false" data-strength="weak">
+          <div class="strength-track" role="progressbar" aria-label="Password strength" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="Password strength: Weak">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div id="password_strength_label" class="strength-label">Password strength: <strong>Weak</strong></div>
+        </div>
+        <div id="password_help" class="field-help">At least 8 characters.</div>
         <div id="password_error" class="invalid-hint" data-error="Use at least 8 characters for your password." aria-live="polite">@error('password'){{ $message }}@enderror</div>
       </div>
       <div class="col-12 col-sm-6 register-field">
@@ -52,7 +58,7 @@
           <input id="password_confirmation" type="password" name="password_confirmation" class="form-control" minlength="8" placeholder="Re-enter password" autocomplete="new-password" required aria-describedby="password_confirmation_error">
           <button type="button" class="password-toggle" aria-label="Show confirm password" aria-controls="password_confirmation"><i class="bi bi-eye" aria-hidden="true"></i></button>
         </div>
-        <div id="password_confirmation_error" class="invalid-hint" data-error="Passwords do not match." aria-live="polite"></div>
+        <div id="password_confirmation_error" class="password-match" aria-live="polite"></div>
       </div>
     </div>
 
@@ -112,15 +118,36 @@
     const phone = document.getElementById('contact_number');
     const password = document.getElementById('password');
     const confirmation = document.getElementById('password_confirmation');
+    const strength = document.querySelector('.password-strength');
+    const strengthTrack = strength.querySelector('.strength-track');
+    const strengthValue = document.querySelector('#password_strength_label strong');
+    const confirmationStatus = document.getElementById('password_confirmation_error');
     const consent = document.getElementById('pc');
     const submitButton = form.querySelector('.register-submit');
     let attemptedSubmit = false;
+
+    const updateStrength = () => {
+      const value = password.value;
+      const categories = [/[a-z]/.test(value), /[A-Z]/.test(value), /\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
+      const level = value.length < 8 ? 0 : Math.min(4, categories + 1 + (value.length >= 12 ? 1 : 0));
+      const labels = ['Weak', 'Weak', 'Fair', 'Good', 'Strong'];
+      const label = labels[level];
+
+      strength.dataset.active = String(value.length > 0);
+      strength.dataset.strength = label.toLowerCase();
+      strengthValue.textContent = label;
+      strengthTrack.setAttribute('aria-valuenow', String(level));
+      strengthTrack.setAttribute('aria-valuetext', `Password strength: ${label}`);
+      strengthTrack.querySelectorAll('span').forEach((segment, index) => {
+        segment.classList.toggle('is-filled', index < level);
+      });
+    };
 
     const validate = (input) => {
       input.setCustomValidity('');
       let message = '';
       if (input.required && !input.value.trim()) {
-        message = input === phone ? 'Enter your mobile number.' : 'This field is required.';
+        message = input === phone ? 'Enter your mobile number.' : (input === confirmation ? 'Confirm your password.' : 'This field is required.');
       } else if (input === phone && input.value) {
         const normalized = input.value.replace(/[\s-]/g, '');
         if (!/^(?:09\d{9}|\+639\d{9}|639\d{9})$/.test(normalized)) {
@@ -143,6 +170,11 @@
       if (error) {
         error.textContent = message || error.dataset.serverError || '';
         input.classList.toggle('is-invalid', Boolean(message || error.dataset.serverError));
+        if (input === confirmation) {
+          const matched = !message && confirmation.value.length > 0 && confirmation.value === password.value;
+          error.classList.toggle('is-match', matched);
+          error.classList.toggle('is-mismatch', Boolean(message));
+        }
       }
       return !message;
     };
@@ -153,12 +185,15 @@
       input.addEventListener('blur', () => validate(input));
       input.addEventListener('input', () => {
         if (error) delete error.dataset.serverError;
-        if (attemptedSubmit || input.classList.contains('is-invalid')) validate(input);
+        if (input === password) updateStrength();
+        if (input === confirmation || attemptedSubmit || input.classList.contains('is-invalid')) validate(input);
         if (input === password && confirmation.value) validate(confirmation);
       });
       input.addEventListener('change', () => {
         if (error) delete error.dataset.serverError;
         validate(input);
+        if (input === password) updateStrength();
+        if (input === password && confirmation.value) validate(confirmation);
       });
     });
 
