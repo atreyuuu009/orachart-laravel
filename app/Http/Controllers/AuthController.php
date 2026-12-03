@@ -59,7 +59,7 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Please verify your e-mail address first. Check your inbox for the link.']);
         }
 
-        Auth::login($user);
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
         $request->session()->put('last_activity', time());
         $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);

@@ -1,7 +1,7 @@
 @extends('layouts.auth')
 @section('title', 'Create account')
 @section('content')
-<div class="register-page">
+<div class="auth-style-page register-page">
   <nav class="register-tabs" aria-label="Account access">
     <a href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Login</a>
     <a class="active" href="{{ route('register') }}" aria-current="page"><i class="bi bi-person-plus" aria-hidden="true"></i> Register</a>
