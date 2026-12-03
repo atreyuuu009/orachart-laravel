@@ -21,6 +21,14 @@
     count.textContent = data.unread > 9 ? '9+' : data.unread;
     count.classList.toggle('d-none', data.unread < 1);
     count.classList.toggle('has-red', data.has_red_unread);
+    document.querySelectorAll('[data-notification-tab]').forEach(badge => {
+      const tab = badge.dataset.notificationTab;
+      const unread = data.unread_by_tab?.[tab] || 0;
+      badge.textContent = unread > 9 ? '9+' : unread;
+      badge.classList.toggle('d-none', unread < 1);
+      badge.classList.toggle('has-red', (data.red_unread_by_tab?.[tab] || 0) > 0);
+      badge.setAttribute('aria-label', `${unread} unread notifications`);
+    });
   };
   const render = items => {
     if (!items.length) { list.innerHTML = '<div class="notification-empty">You\'re all caught up.</div>'; return; }

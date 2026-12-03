@@ -220,12 +220,6 @@ class AppointmentController extends Controller
             return back()->withInput()->withErrors(['time' => $e->getMessage()]);
         }
 
-        if ($new->status === 'confirmed') {
-            Notifier::forAppointment('booking_confirmed', $new);
-            $this->booking->queueReminder($new);
-        } else {
-            Notifier::forAppointment('booking_received', $new);
-        }
         return redirect()->route($request->user()->hasRole('patient') ? 'appointments.mine' : 'appointments.index')
             ->with('status', 'Appointment rescheduled.');
     }
