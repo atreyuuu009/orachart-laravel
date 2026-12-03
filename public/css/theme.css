@@ -105,8 +105,8 @@ body:has(.landing-nav) {
 .demo-box { background: var(--gs-blue-light); border-radius: .75rem; padding: .85rem 1rem; font-size: .85rem; }
 
 /* Registration page */
-.auth-wrap:has(.auth-style-page) { display: block; background: #fff; padding: 0; }
-.auth-card:has(.auth-style-page) { max-width: 495px; min-height: 100vh; margin: 0 auto; padding: 25px 24px !important; border-radius: 0 0 16px 16px; box-shadow: 0 0 0 1px #dce6f3; }
+.auth-wrap:has(.auth-style-page) { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); padding: 24px 16px; }
+.auth-card:has(.auth-style-page) { max-width: 495px; min-height: calc(100vh - 48px); margin: 0 auto; padding: 25px 24px !important; border: 1px solid #dce6f3; border-radius: 16px; box-shadow: 0 18px 48px rgba(1, 22, 39, .22); }
 .auth-card:has(.auth-style-page) > a { gap: 13px !important; margin-bottom: 22px !important; }
 .auth-card:has(.auth-style-page) .brand-logo { width: 43px; height: 43px; padding: 8px; border-radius: 13px; background: #e8f1ff; }
 .register-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: 24px; border-radius: 13px; background: #e9eef6; }
@@ -166,7 +166,8 @@ body:has(.landing-nav) {
 .demo-help code { padding: 1px 5px; border-radius: 4px; background: #eef2f8; color: #254b9b; font-weight: 700; }
 .resend-verification { margin-top: 12px; text-align: center; }
 @media (max-width: 575.98px) {
-  .auth-card:has(.auth-style-page) { max-width: none; padding: 22px 20px !important; }
+  .auth-wrap:has(.auth-style-page) { padding: 22px 12px; }
+  .auth-card:has(.auth-style-page) { max-width: none; min-height: calc(100vh - 44px); padding: 22px 20px !important; }
   .register-fields { --bs-gutter-x: 12px; --bs-gutter-y: 24px; }
 }
 
