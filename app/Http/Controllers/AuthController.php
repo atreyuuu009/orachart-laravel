@@ -86,14 +86,14 @@ class AuthController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email|max:255|unique:usr_users,email',
-            'contact_number' => ['required', 'regex:/^[0-9+\-\s()]{7,20}$/'],
+            'contact_number' => ['required', 'regex:/^(?:09|\+639|639)[ -]?\d{3}[ -]?\d{3}[ -]?\d{3}$/'],
             'birth_date' => 'required|date|before:today|after:1900-01-01',
             'sex' => 'nullable|in:male,female,other',
             'password' => 'required|string|min:8|confirmed',
             'privacy_consent' => 'accepted',
         ], [
             'privacy_consent.accepted' => 'You must accept the Data Privacy Consent to create an account.',
-            'contact_number.regex' => 'Enter a valid phone number.',
+            'contact_number.regex' => 'Enter a Philippine mobile number, such as 09XX XXX XXXX.',
         ]);
 
         $user = DB::transaction(function () use ($data, $request, $patients) {
