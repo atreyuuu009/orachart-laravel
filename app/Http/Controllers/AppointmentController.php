@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\Dentist;
+use App\Models\Service;
 use App\Services\BookingService;
 use App\Services\Notifier;
 use App\Services\SlotUnavailable;
@@ -20,38 +21,62 @@ class AppointmentController extends Controller
         $request->validate([
             'status' => 'nullable|in:pending,confirmed,rescheduled,cancelled,completed,no_show,needs_reschedule',
             'from' => 'nullable|date', 'to' => 'nullable|date', 'q' => 'nullable|string|max:100',
+            'dentist' => 'nullable|exists:usr_dentists,dentist_id', 'procedure' => 'nullable|exists:svc_services,service_id',
+            'period' => 'nullable|in:day,week,month,year', 'date' => 'nullable|date', 'sort' => 'nullable|in:asc,desc',
         ]);
 
         $isNeedsReschedule = $request->query('status') === 'needs_reschedule';
-        $q = Appointment::visibleTo($request->user())->with(['patient', 'service', 'dentist.user', 'emailLogs']);
+        $sort = $request->query('sort', 'desc'); // retained but not used for custom ordering
+        $date = Carbon::parse($request->query('date', today()->toDateString()));
+        $period = $request->query('period', 'week');
+        $start = $date->copy()->{'startOf'.ucfirst($period)}();
+        $end = $date->copy()->{'endOf'.ucfirst($period)}();
+
+        $base = Appointment::visibleTo($request->user())->whereBetween('start_at', [$start, $end]);
+        if ($dentist = $request->query('dentist')) $base->where('assigned_dentist_id', $dentist);
+        if ($procedure = $request->query('procedure')) $base->where('service_id', $procedure);
+        if ($f = $request->query('from')) $base->where('start_at', '>=', Carbon::parse($f)->startOfDay());
+        if ($t = $request->query('to')) $base->where('start_at', '<=', Carbon::parse($t)->endOfDay());
+        if ($term = trim((string) $request->query('q'))) {
+            $base->whereHas('patient', fn ($p) => $p->where(fn ($w) =>
+                $w
+                    ->where('first_name', 'like', "%$term%")
+                    ->orWhere('last_name', 'like', "%$term%")
+                    ->orWhere('patient_code', 'like', "%$term%")
+                    ->orWhere('contact_number', 'like', "%$term%")));
+        }
+
+        $groupedStatusCounts = (clone $base)->selectRaw('status, COUNT(*) as cnt')->groupBy('status')->pluck('cnt', 'status');
+        $statusCounts = [
+            'all' => (int) $groupedStatusCounts->sum(),
+            'needs_reschedule' => (clone $base)->open()->where('needs_reschedule', 1)->count(),
+            'pending' => (int) ($groupedStatusCounts['pending'] ?? 0),
+            'confirmed' => (int) ($groupedStatusCounts['confirmed'] ?? 0),
+            'rescheduled' => (int) ($groupedStatusCounts['rescheduled'] ?? 0),
+            'completed' => (int) ($groupedStatusCounts['completed'] ?? 0),
+            'cancelled' => (int) ($groupedStatusCounts['cancelled'] ?? 0),
+            'no_show' => (int) ($groupedStatusCounts['no_show'] ?? 0),
+        ];
+
+        $q = (clone $base)->with(['patient', 'service', 'dentist.user', 'emailLogs']);
 
         if ($isNeedsReschedule) {
             $todayStr = today()->toDateString();
             $q->open()->where('apt_appointments.needs_reschedule', 1)
                 ->leftJoin('svc_services', 'apt_appointments.service_id', '=', 'svc_services.service_id')
                 ->select('apt_appointments.*')
-                ->orderByRaw("
-                    CASE 
-                        WHEN DATE(apt_appointments.start_at) = '{$todayStr}' THEN 1
-                        WHEN apt_appointments.is_emergency = 1 THEN 2
-                        WHEN apt_appointments.treatment_plan_id IS NOT NULL OR svc_services.is_multi_visit = 1 THEN 3
-                        ELSE 4
-                    END ASC
-                ")
+                ->orderByRaw(
+                    "CASE \n                        WHEN DATE(apt_appointments.start_at) = '{$todayStr}' THEN 1\n                        WHEN apt_appointments.is_emergency = 1 THEN 2\n                        WHEN apt_appointments.treatment_plan_id IS NOT NULL OR svc_services.is_multi_visit = 1 THEN 3\n                        ELSE 4\n                    END ASC"
+                )
                 ->orderBy('apt_appointments.start_at', 'ASC');
         } else {
             if ($s = $request->query('status')) {
                 $q->where('status', $s);
             }
-            $q->orderByDesc('start_at');
-        }
 
-        if ($f = $request->query('from')) $q->where('start_at', '>=', Carbon::parse($f)->startOfDay());
-        if ($t = $request->query('to')) $q->where('start_at', '<=', Carbon::parse($t)->endOfDay());
-        if ($term = trim((string) $request->query('q'))) {
-            $q->whereHas('patient', fn ($p) => $p->where(fn ($w) => $w
-                ->where('first_name', 'like', "%$term%")->orWhere('last_name', 'like', "%$term%")
-                ->orWhere('patient_code', 'like', "%$term%")->orWhere('contact_number', 'like', "%$term%")));
+            // Always chronological (earliest→latest) within each date.
+            // Date-group ordering (today+upcoming first) is handled in the view.
+            $q->orderBy('start_at', 'asc');
         }
 
         // Call list for same-day and emergency appointments
@@ -71,12 +96,18 @@ class AppointmentController extends Controller
         return view('appointments.index', [
             'appointments' => $q->paginate(15)->withQueryString(),
             'dentists' => Dentist::with('user')->get(),
+            'services' => Service::listed()->orderBy('service_name')->get(),
             'isNeedsReschedule' => $isNeedsReschedule,
             'emergencyCallList' => $emergencyCallList,
             'needsRescheduleCount' => $needsRescheduleCount,
+            'statusCounts' => $statusCounts,
+            'filterPeriod' => $period,
+            'filterDate' => $date,
+            'sort' => $sort,
         ]);
     }
 
+    // ------------------------------------------------------------ other actions
     public function mine(Request $request)
     {
         $patient = $request->user()->patient;
@@ -111,12 +142,13 @@ class AppointmentController extends Controller
     {
         $this->authorizeManage($request, $appointment, true);
         $data = $request->validate(['reason' => 'nullable|string|max:500']);
-        if (! $appointment->isOpen()) return back()->withErrors(['action' => 'This appointment can no longer be cancelled.']);
+        if (! $appointment->isManageable()) return back()->withErrors(['action' => 'This appointment can no longer be cancelled.']);
 
         $isPatient = $request->user()->hasRole('patient');
         if ($isPatient && ! $appointment->start_at->isFuture() && ! $appointment->needs_reschedule) {
             return back()->withErrors(['action' => 'Past appointments cannot be cancelled.']);
         }
+
         $reason = $data['reason'] ?? ($isPatient ? ($appointment->needs_reschedule ? 'Cancelled by patient due to clinic closure' : 'Cancelled by patient') : 'Cancelled by clinic');
         $this->booking->cancel($appointment, $reason);
         return back()->with('status', 'Appointment cancelled.');
@@ -125,10 +157,11 @@ class AppointmentController extends Controller
     public function complete(Request $request, Appointment $appointment)
     {
         $this->authorizeManage($request, $appointment);
-        if ($appointment->status !== 'confirmed') return back()->withErrors(['action' => 'Only confirmed appointments can be marked completed.']);
+        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true)) return back()->withErrors(['action' => 'Only confirmed or rescheduled appointments can be marked completed.']);
         if ($appointment->start_at->copy()->startOfDay()->gt(today())) {
             return back()->withErrors(['action' => 'This appointment is in the future.']);
         }
+
         $this->booking->complete($appointment);
         return back()->with('status', 'Appointment marked as completed.');
     }
@@ -136,9 +169,10 @@ class AppointmentController extends Controller
     public function noShow(Request $request, Appointment $appointment)
     {
         $this->authorizeManage($request, $appointment);
-        if ($appointment->status !== 'confirmed' || $appointment->start_at->isFuture()) {
-            return back()->withErrors(['action' => 'Only past, confirmed appointments can be marked as no-show.']);
+        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true) || $appointment->start_at->isFuture()) {
+            return back()->withErrors(['action' => 'Only past, confirmed or rescheduled appointments can be marked as no-show.']);
         }
+
         $this->booking->noShow($appointment);
         return back()->with('status', 'Marked as no-show.');
     }
@@ -151,11 +185,13 @@ class AppointmentController extends Controller
         if ($appointment->status !== 'completed' || ! $appointment->service->is_multi_visit) {
             return back()->withErrors(['action' => 'Follow-up visits are for completed multi-visit treatments.']);
         }
+
         try {
             $next = $this->booking->followUp($appointment, Carbon::parse($data['date'].' '.$data['time']), $request->user()->user_id);
         } catch (SlotUnavailable $e) {
             return back()->withErrors(['action' => $e->getMessage()]);
         }
+
         Notifier::forAppointment('booking_confirmed', $next);
         $this->booking->queueReminder($next);
         return back()->with('status', "Follow-up visit #{$next->visit_number} booked.");
@@ -165,7 +201,7 @@ class AppointmentController extends Controller
     public function rescheduleForm(Request $request, Appointment $appointment)
     {
         $this->authorizeManage($request, $appointment, true);
-        abort_unless($appointment->isOpen(), 403, 'Only active appointments can be rescheduled.');
+        abort_unless($appointment->isManageable(), 403, 'Only active appointments can be rescheduled.');
         return view('booking.reschedule', [
             'appointment' => $appointment->load('patient', 'service', 'dentist.user'),
             'dentists' => Dentist::with('user')->where('is_accepting_bookings', 1)->get(),
@@ -175,7 +211,7 @@ class AppointmentController extends Controller
     public function reschedule(Request $request, Appointment $appointment)
     {
         $this->authorizeManage($request, $appointment, true);
-        abort_unless($appointment->isOpen(), 403);
+        abort_unless($appointment->isManageable(), 403);
         $v = $request->validate([
             'dentist_id' => 'nullable|exists:usr_dentists,dentist_id',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
@@ -191,12 +227,6 @@ class AppointmentController extends Controller
             return back()->withInput()->withErrors(['time' => $e->getMessage()]);
         }
 
-        if ($new->status === 'confirmed') {
-            Notifier::forAppointment('booking_confirmed', $new);
-            $this->booking->queueReminder($new);
-        } else {
-            Notifier::forAppointment('booking_received', $new);
-        }
         return redirect()->route($request->user()->hasRole('patient') ? 'appointments.mine' : 'appointments.index')
             ->with('status', 'Appointment rescheduled.');
     }
@@ -212,15 +242,5 @@ class AppointmentController extends Controller
             'dentist_id' => $appointment->assigned_dentist_id,
             'slots' => $schedule->suggestSlots($appointment, 3),
         ]);
-    }
-
-    // ------------------------------------------------------------ guard
-    private function authorizeManage(Request $request, Appointment $a, bool $patientAllowed = false): void
-    {
-        $u = $request->user();
-        if ($u->hasRole('admin', 'clinic_staff')) return;
-        if ($u->hasRole('dentist') && (int) optional($u->dentist)->dentist_id === (int) $a->assigned_dentist_id) return;
-        if ($patientAllowed && $u->hasRole('patient') && (int) optional($u->patient)->patient_id === (int) $a->patient_id) return;
-        abort(403);
     }
 }

@@ -98,9 +98,15 @@ class BookingService
     }
 
     /** Move to a new time: the old row becomes 'rescheduled' (frees the slot), a new linked row is created. */
-    public function reschedule(Appointment $old, Carbon $start, ?int $dentistId, ?int $byUserId, ?string $session = null): Appointment
+    public function reschedule(Appointment $old, Carbon $start, ?int $dentistId, ?int $byUserId, ?string $session = null, ?string $reason = null): Appointment
     {
-        return DB::transaction(function () use ($old, $start, $dentistId, $byUserId, $session) {
+        $oldDate = $old->start_at->format('l, F j, Y');
+        $oldTime = $old->start_at->format('g:i A');
+        $new = DB::transaction(function () use ($old, $start, $dentistId, $byUserId, $session, $reason) {
+            $old = Appointment::where('appointment_id', $old->appointment_id)->lockForUpdate()->firstOrFail();
+            if (! in_array($old->status, ['pending', 'confirmed'], true) || ! $old->start_at->isFuture()) {
+                throw new SlotUnavailable('This appointment has already changed and can no longer be rescheduled.');
+            }
             $new = $this->book([
                 'patient_id' => $old->patient_id, 'service_id' => $old->service_id, 'dentist_id' => $dentistId,
                 'start' => $start, 'emergency' => $old->is_emergency, 'notes' => $old->patient_notes,
@@ -111,9 +117,12 @@ class BookingService
             ]);
             $old->update(['status' => 'rescheduled', 'needs_reschedule' => 0]);
             Notifier::cancelQueued($old->appointment_id);
-            Audit::log('update', 'apt_appointments', $old->appointment_id, "Rescheduled to appointment #{$new->appointment_id}");
+            Audit::log('update', 'apt_appointments', $old->appointment_id, "Rescheduled to appointment #{$new->appointment_id}".($reason ? '; reason: '.mb_substr($reason, 0, 500) : ''));
             return $new;
         });
+        Notifier::forAppointment('appointment_rescheduled', $new, ['old_date' => $oldDate, 'old_time' => $oldTime]);
+        if ($new->status === 'confirmed') $this->queueReminder($new);
+        return $new;
     }
 
     public function confirm(Appointment $a, int $userId): void

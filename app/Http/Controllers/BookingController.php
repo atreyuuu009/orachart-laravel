@@ -70,10 +70,13 @@ class BookingController extends Controller
             'exclude' => 'nullable|integer',
         ]);
         $svc = Service::bookable()->findOrFail($v['service_id']);
-        return response()->json($this->availability->slots(
+        $result = $this->availability->slots(
             $svc, Carbon::parse($v['date']), $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false),
             $v['exclude'] ?? null, $request->session()->getId()
-        ));
+        );
+        $names = Dentist::with('user')->whereIn('dentist_id', collect($result['slots'])->pluck('dentist_id')->filter()->unique())->get()->mapWithKeys(fn ($d) => [$d->dentist_id => $d->name]);
+        foreach ($result['slots'] as &$slot) $slot['dentist_name'] = $slot['dentist_id'] ? ($names[$slot['dentist_id']] ?? 'Dentist') : null;
+        return response()->json($result);
     }
 
     public function hold(Request $request)
