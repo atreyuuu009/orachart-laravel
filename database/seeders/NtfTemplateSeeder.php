@@ -13,6 +13,9 @@ class NtfTemplateSeeder extends Seeder
     {
         Discount::updateOrCreate(['discount_name' => 'Student'], ['discount_percent' => 20.00, 'is_active' => 1]);
         $templates = [
+            'appointment_rescheduled' => ['Your appointment has been rescheduled', <<<'HTML'
+<p>Hi {patient_name},</p><p>Your appointment for {service} with {dentist} has been rescheduled.</p><p>Previous time: {old_date} at {old_time}<br>New time: {date} at {time}</p><p><a href="{action_url}">View My Appointments</a></p>
+HTML],
             'verify_email' => ['Verify your OraChart account', <<<'HTML'
 <p>Hi {first_name},</p><p>Thanks for registering with {clinic_name}. Please confirm your e-mail address to activate your account. This link is valid for 24 hours.</p><p style="margin:24px 0;"><a href="{action_url}" style="background:#243b8f;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;display:inline-block;">Verify my e-mail</a></p><p style="color:#6b7280;font-size:13px;">If you did not create this account, you can ignore this message.</p>
 HTML],

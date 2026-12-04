@@ -2,6 +2,9 @@
 @php
   $u = auth()->user();
   $role = $u->roleName();
+  $patientNotificationTabs = $u->role_id === 4
+    ? app(\App\Services\PatientNotifications::class)->forPatient($u)['unread_by_tab']
+    : [];
   $nav = match ($role) {
     'patient' => [
       ['booking.create', 'Book Appointment', 'booking.*', 'bi-calendar-plus'],
@@ -60,10 +63,22 @@
   </div>
   <ul class="nav nav-pills flex-column gap-1 mb-auto">
     @foreach ($nav as [$route, $label, $pattern, $icon])
+      @php
+        $notificationTab = match ($route) {
+          'appointments.mine' => 'appointments',
+          'installments.mine' => 'installments',
+          'patients.own' => 'patient_record',
+          default => null,
+        };
+        $tabUnread = $notificationTab ? ($patientNotificationTabs[$notificationTab] ?? 0) : 0;
+      @endphp
       <li class="nav-item">
         <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}">
           <i class="bi {{ $icon }}"></i>
           <span>{{ $label }}</span>
+          @if ($u->role_id === 4 && $notificationTab)
+            <span class="nav-notification-count {{ $tabUnread < 1 ? 'd-none' : '' }}" data-notification-tab="{{ $notificationTab }}" aria-label="{{ $tabUnread }} unread notifications">{{ $tabUnread > 9 ? '9+' : $tabUnread }}</span>
+          @endif
         </a>
       </li>
     @endforeach

@@ -48,7 +48,7 @@ class PatientNotifications
                 'title' => 'Appointment completed',
                 'message' => 'You just completed your '.($row->service_name ?: 'appointment').' appointment!',
                 'tone' => 'green', 'sticky' => false, 'created_at' => Carbon::parse($row->created_at),
-                'url' => $this->routeUrl('appointments.mine'),
+                'url' => $this->routeUrl('appointments.mine'), 'tab' => 'appointments',
             ]);
 
         $due = DB::table('pay_installment_payments as ip')
@@ -67,7 +67,7 @@ class PatientNotifications
                     ? 'Your proof was rejected. '.($row->rejection_reason ?: 'Please upload a new JPG or PNG proof.').' Resubmit your proof from My Installments.'
                     : 'Your payment for '.($row->service_name ?: 'your treatment').' is '.(Carbon::parse($row->due_date)->toDateString() < today()->toDateString() ? 'overdue; please contact the clinic if you need a schedule adjustment.' : (Carbon::parse($row->due_date)->isToday() ? 'due today.' : 'due by '.Carbon::parse($row->due_date)->format('M j').'.')).((float)$row->late_fee_amount > 0 ? ' Late fee included: ₱'.number_format((float)$row->late_fee_amount, 2).'.' : ''),
                 'tone' => 'red', 'sticky' => true, 'created_at' => Carbon::parse($row->due_date)->startOfDay(),
-                'url' => $this->paymentUrl(),
+                'url' => $this->paymentUrl(), 'tab' => 'installments',
             ]);
 
         $seen = SysSetting::whereKey('notif_seen_'.$user->user_id)->value('setting_value');
@@ -82,10 +82,22 @@ class PatientNotifications
             })->values();
         $unread = $allItems->where('unread', true);
         $items = $allItems->take(20);
+        $unreadByTab = $unread->countBy('tab');
+        $redUnreadByTab = $unread->where('tone', 'red')->countBy('tab');
 
         return [
             'unread' => $unread->count(),
             'has_red_unread' => $unread->contains(fn ($item) => $item['tone'] === 'red'),
+            'unread_by_tab' => [
+                'appointments' => $unreadByTab->get('appointments', 0),
+                'installments' => $unreadByTab->get('installments', 0),
+                'patient_record' => $unreadByTab->get('patient_record', 0),
+            ],
+            'red_unread_by_tab' => [
+                'appointments' => $redUnreadByTab->get('appointments', 0),
+                'installments' => $redUnreadByTab->get('installments', 0),
+                'patient_record' => $redUnreadByTab->get('patient_record', 0),
+            ],
             'items' => $items->all(),
         ];
     }
@@ -104,6 +116,7 @@ class PatientNotifications
         $key = $row->template_key ?: '';
         [$title, $message, $tone] = match ($key) {
             'booking_confirmed' => ['Appointment confirmed', 'Your appointment is confirmed.', 'green'],
+            'appointment_rescheduled' => ['Appointment rescheduled', 'Your appointment has a new date and time. View My Appointments for details.', 'yellow'],
             'payment_verified' => ['Payment verified', 'Your payment has been verified.', 'green'],
             'installment_approved' => ['Installment approved', 'Your installment plan has been approved.', 'green'],
             'installment_overdue' => ['Installment 7 days overdue', 'Your installment is 7 days overdue. Please view your schedule or contact the clinic to discuss an adjustment.', 'red'],
@@ -123,7 +136,16 @@ class PatientNotifications
         $url = in_array($key, ['booking_received'], true) ? $this->routeUrl('booking.create') : (in_array($key, ['payment_rejected', 'installment_overdue', 'installment_schedule_changed'], true) ? $this->paymentUrl() : $this->routeUrl('appointments.mine'));
 
         return ['id' => 'email-'.$row->email_log_id, 'key' => $key, 'title' => $title, 'message' => $message,
-            'tone' => $tone, 'sticky' => false, 'created_at' => $when, 'url' => $url];
+            'tone' => $tone, 'sticky' => false, 'created_at' => $when, 'url' => $url, 'tab' => $this->tabForKey($key)];
+    }
+
+    private function tabForKey(string $key): string
+    {
+        if (str_starts_with($key, 'installment_') || str_starts_with($key, 'payment_') || $key === 'payment_due') {
+            return 'installments';
+        }
+
+        return 'appointments';
     }
 
     private function paymentUrl(): ?string

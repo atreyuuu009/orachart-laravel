@@ -219,6 +219,31 @@
 .cal-cell.closed { background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 6px, #eef1f6 6px, #eef1f6 12px); }
 .cal-cell.today .cal-num { background: var(--gs-primary); color: #fff; border-radius: 50%; padding: 0 .4rem; }
 .cal-cell.selected { outline: 2px solid var(--gs-primary); }
+.calendar-drop-target { outline: 3px dashed #243b8f !important; background-color: #dff1ff !important; }
+.calendar-day-wrap { overflow: auto; max-height: 70vh; }
+.calendar-time-grid { display: flex; min-width: 460px; }
+.calendar-time-labels { flex: 0 0 72px; padding-top: 44px; }
+.calendar-time-labels > div { height: 42px; padding: 2px 6px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: .7rem; }
+.calendar-dentist-column { flex: 1 0 150px; min-width: 150px; border-left: 1px solid #e2e8f0; }
+.calendar-dentist-column h3 { height: 44px; margin: 0; padding: .7rem .4rem; overflow: hidden; text-align: center; white-space: nowrap; font-size: .78rem; font-weight: 700; color: #243b8f; }
+.calendar-slots { position: relative; min-height: calc(var(--calendar-rows) * 42px); background: repeating-linear-gradient(to bottom, transparent 0, transparent 41px, #e2e8f0 41px, #e2e8f0 42px); touch-action: pan-y; }
+.calendar-slot { height: 42px; border-top: 1px solid transparent; }
+.calendar-slot.drop-valid { background: #dff1ff; outline: 2px solid #243b8f; }
+.calendar-slot.drop-invalid { background: #fff1f2; }
+.calendar-shade { position: absolute; z-index: 1; left: 0; right: 0; overflow: hidden; padding: .2rem; font-size: .65rem; pointer-events: none; }
+.calendar-shade.time-off { background: repeating-linear-gradient(135deg,#fee2e2,#fee2e2 5px,#fff1f2 5px,#fff1f2 10px); color: #991b1b; }
+.calendar-shade.emergency-window { background: repeating-linear-gradient(135deg,#ffedd5,#ffedd5 5px,#fff7ed 5px,#fff7ed 10px); color: #9a3412; }
+.calendar-shade.closed-hours { background: repeating-linear-gradient(135deg,#e2e8f0,#e2e8f0 6px,#f8fafc 6px,#f8fafc 12px); color: #475569; }
+.calendar-appointment { position: absolute; z-index: 2; top: calc(var(--apt-top) * 42px + 2px); left: 3px; right: 3px; min-height: calc(var(--apt-height) * 42px - 4px); overflow: auto; padding: .25rem .35rem; border-left: 4px solid #243b8f; border-radius: .35rem; background: #dff1ff; color: #172033; font-size: .68rem; line-height: 1.25; box-shadow: 0 1px 3px #0002; }
+.calendar-appointment strong, .calendar-appointment > span { display: block; }
+.calendar-appointment.status-pending { border-left-color: #d97706; background: #fff3d6; }
+.calendar-appointment.status-confirmed { border-left-color: #243b8f; background: #dff1ff; }
+.calendar-appointment.status-completed { border-left-color: #15803d; background: #dcfce7; }
+.calendar-appointment.is-draggable { cursor: grab; touch-action: pan-y; }
+.calendar-appointment.is-moving, .calendar-appointment.touch-moving { opacity: .45; }
+.calendar-appointment-actions { margin-top: .2rem; }
+.calendar-appointment-actions .btn { padding: .1rem .3rem; font-size: .65rem; }
+.calendar-fallback-list { max-height: 22vh; overflow-y: auto; font-size: .8rem; }
 .cal-num { font-weight: 700; font-size: .85rem; }
 
 /* ---------- odontogram ---------- */
@@ -383,4 +408,9 @@
 .notification-message { margin-top: .15rem; color: #343a40; font-size: .84rem; line-height: 1.35; }
 .notification-time { margin-top: .35rem; color: #687582; font-size: .75rem; }
 .notification-empty, .notification-loading { padding: 1.25rem 1rem; color: #4f5b66; text-align: center; font-size: .9rem; }
+.app-sidebar .nav-link { position: relative; }
+.app-sidebar .nav-link .nav-notification-count { margin-left: auto; min-width: 19px; height: 19px; max-width: none; padding: 0 5px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: #2466a3; color: #fff; font-size: .68rem; font-weight: 700; line-height: 1; opacity: 1; overflow: visible; transition: none; }
+.app-sidebar .nav-notification-count.has-red { background: #c62828; }
+.app-sidebar .nav-link.active .nav-notification-count { background: #fff; color: #174a7e; }
+html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position: absolute; top: 2px; right: 2px; min-width: 8px; width: 8px; height: 8px; padding: 0; overflow: hidden; font-size: 0; border: 1px solid #fff; }
 @media (max-width: 575.98px) { .notification-menu { position: fixed !important; inset: 68px .75rem auto auto !important; transform: none !important; } }

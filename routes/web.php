@@ -127,6 +127,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/appointments/{appointment}/follow-up', [AppointmentController::class, 'followUp'])->name('appointments.followup');
         Route::get('/appointments/{appointment}/suggested-slots', [AppointmentController::class, 'suggestedSlots'])->name('appointments.suggested_slots');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
+        Route::get('/calendar/day-data', [CalendarController::class, 'dayData'])->name('calendar.day-data');
+        Route::post('/calendar/reschedule/{appointment}', [CalendarController::class, 'reschedule'])->name('calendar.reschedule');
     });
     Route::middleware('role:admin,clinic_staff')->group(function () {
         Route::get('/appointments/create', [BookingController::class, 'createForPatient'])->name('booking.staff');

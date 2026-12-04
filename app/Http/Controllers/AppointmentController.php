@@ -224,10 +224,23 @@ class AppointmentController extends Controller
                 $request->user()->user_id, $request->session()->getId()
             );
         } catch (SlotUnavailable $e) {
-            return back()->withErrors(['action' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['time' => $e->getMessage()]);
         }
 
-        // Additional logic here if needed
-        return back()->with('status', 'Appointment rescheduled.');
+        return redirect()->route($request->user()->hasRole('patient') ? 'appointments.mine' : 'appointments.index')
+            ->with('status', 'Appointment rescheduled.');
+    }
+
+    public function suggestedSlots(Request $request, Appointment $appointment, \App\Services\ScheduleService $schedule)
+    {
+        $this->authorizeManage($request, $appointment, false);
+        return response()->json([
+            'appointment_id' => $appointment->appointment_id,
+            'patient_name' => $appointment->patient->full_name,
+            'service_name' => $appointment->service->service_name,
+            'dentist_name' => $appointment->dentist->name,
+            'dentist_id' => $appointment->assigned_dentist_id,
+            'slots' => $schedule->suggestSlots($appointment, 3),
+        ]);
     }
 }

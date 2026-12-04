@@ -41,7 +41,7 @@ class PaymentController extends Controller
             'patient_id' => ['required', 'integer', 'exists:pat_patients,patient_id'],
             'appointment_id' => ['nullable', 'integer', 'exists:apt_appointments,appointment_id'],
             'invoice_number' => ['nullable', 'string', 'max:50', 'unique:pay_payments,invoice_number'],
-            'payment_date' => ['required', 'date'], 'payment_method' => ['required', Rule::in(['cash', 'gcash', 'bank_transfer', 'card', 'other'])],
+            'payment_date' => ['required', 'date'], 'payment_method' => ['required', Rule::in(['cash', 'gcash', 'bank_transfer', 'card', 'hmo', 'other'])],
             'amount_paid' => ['required', 'numeric', 'gt:0'], 'discount_type' => ['required', Rule::in(['none', 'preset', 'custom_percent', 'custom_amount'])],
             'discount_id' => ['nullable', 'required_if:discount_type,preset', 'exists:pay_discounts,discount_id'],
             'custom_discount_value' => ['nullable', 'required_if:discount_type,custom_percent,custom_amount', 'numeric', 'gt:0', Rule::when($request->input('discount_type') === 'custom_percent', ['lte:100'])],
@@ -65,7 +65,7 @@ class PaymentController extends Controller
     public function settle(Request $request, Payment $payment, PaymentService $service)
     {
         $data = $request->validate(['amount_paid' => ['required', 'numeric', 'gt:0'], 'payment_date' => ['required', 'date'],
-            'payment_method' => ['required', Rule::in(['cash', 'gcash', 'bank_transfer', 'card', 'other'])],
+            'payment_method' => ['required', Rule::in(['cash', 'gcash', 'bank_transfer', 'card', 'hmo', 'other'])],
             'invoice_number' => ['nullable', 'string', 'max:50', 'unique:pay_payments,invoice_number,'.$payment->payment_id.',payment_id']]);
         $service->settle($payment, $data, (int) $request->user()->user_id);
         return back()->with('status', 'Settlement recorded.');

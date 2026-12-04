@@ -61,7 +61,7 @@
           <span class="badge text-bg-{{ ['verified' => 'success', 'pending_verification' => 'warning', 'rejected' => 'danger'][$payment->status] }}">
             {{ str_replace('_', ' ', $payment->status) }}
           </span>
-          · {{ ucwords(str_replace('_', ' ', $payment->payment_method)) }}
+          · {{ $payment->payment_method === 'hmo' ? 'HMO' : ucwords(str_replace('_', ' ', $payment->payment_method)) }}
         </p>
         @if($payment->rejection_reason)
           <p class="text-danger">{{ $payment->rejection_reason }}</p>
@@ -104,8 +104,8 @@
             <div class="mb-2">
               <label class="form-label">Method</label>
               <select class="form-select" name="payment_method">
-                @foreach(['cash', 'gcash', 'bank_transfer', 'card', 'other'] as $method)
-                  <option value="{{ $method }}">{{ ucwords(str_replace('_', ' ', $method)) }}</option>
+                @foreach(['cash', 'gcash', 'bank_transfer', 'card', 'hmo', 'other'] as $method)
+                  <option value="{{ $method }}">{{ $method === 'hmo' ? 'HMO' : ucwords(str_replace('_', ' ', $method)) }}</option>
                 @endforeach
               </select>
             </div>
