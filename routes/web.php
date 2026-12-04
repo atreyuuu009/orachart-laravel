@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
@@ -116,6 +117,8 @@ Route::middleware('auth')->group(function () {
 
     // ---- admin
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('admin.analytics');
+        Route::get('/analytics/export', [AnalyticsController::class, 'export'])->name('admin.analytics.export');
         Route::get('/users', [UserManagementController::class, 'index'])->name('admin.users');
         Route::get('/users/create', [UserManagementController::class, 'create'])->name('admin.users.create');
         Route::post('/users', [UserManagementController::class, 'store'])->name('admin.users.store');
