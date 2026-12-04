@@ -50,6 +50,33 @@ class ProcedureFlowTest extends TestCase
         return [$appointment, $visit];
     }
 
+    public function test_staff_cannot_complete_an_ongoing_procedure(): void
+    {
+        $dentist = $this->dentistUser('Guda@gmail.com');
+        [$appointment] = $this->makeOngoingAppointment($dentist);
+        $staff = User::where('role_id', 3)->firstOrFail();
+
+        $this->actingAs($staff)
+            ->from(route('appointments.index'))
+            ->post(route('appointments.complete', $appointment))
+            ->assertRedirect(route('appointments.index'))
+            ->assertSessionHasErrors('action');
+
+        $this->assertSame('confirmed', $appointment->fresh()->status);
+        $this->assertStringContainsString(
+            'still in progress',
+            session('errors')->first('action')
+        );
+
+        // The row action is replaced by a hint, so staff cannot trigger the request at all.
+        $html = view('appointments._actions', [
+            'a' => $appointment->fresh()->load('patient', 'service', 'dentist'),
+            'patientView' => false,
+        ])->render();
+        $this->assertStringContainsString('Procedure in progress', $html);
+        $this->assertStringNotContainsString('Mark completed', $html);
+    }
+
     public function test_procedure_flow(): void
     {
         $dentist = $this->dentistUser('Guda@gmail.com');
