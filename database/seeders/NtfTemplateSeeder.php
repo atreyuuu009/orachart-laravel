@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\EmailTemplate;
+use App\Models\Discount;
 use Illuminate\Database\Seeder;
 
 /** Replaces the TODO bodies from the SQL seed with real templates. Placeholders use {name}. */
@@ -10,7 +11,11 @@ class NtfTemplateSeeder extends Seeder
 {
     public function run(): void
     {
+        Discount::updateOrCreate(['discount_name' => 'Student'], ['discount_percent' => 20.00, 'is_active' => 1]);
         $templates = [
+            'appointment_rescheduled' => ['Your appointment has been rescheduled', <<<'HTML'
+<p>Hi {patient_name},</p><p>Your appointment for {service} with {dentist} has been rescheduled.</p><p>Previous time: {old_date} at {old_time}<br>New time: {date} at {time}</p><p><a href="{action_url}">View My Appointments</a></p>
+HTML],
             'verify_email' => ['Verify your OraChart account', <<<'HTML'
 <p>Hi {first_name},</p><p>Thanks for registering with {clinic_name}. Please confirm your e-mail address to activate your account. This link is valid for 24 hours.</p><p style="margin:24px 0;"><a href="{action_url}" style="background:#243b8f;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;display:inline-block;">Verify my e-mail</a></p><p style="color:#6b7280;font-size:13px;">If you did not create this account, you can ignore this message.</p>
 HTML],
@@ -73,6 +78,27 @@ HTML],
   <a href="{cancel_url}" style="background:#dc2626;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;display:inline-block;">View cancellation options</a>
 </p>
 <p style="color:#6b7280;font-size:13px;">Our clinic staff will also be reaching out to you directly by phone to assist you if needed.</p>
+HTML],
+            'payment_verified' => ['Your payment has been verified', <<<'HTML'
+<p>Hi {first_name},</p><p>Your payment of ₱{amount_paid} {payment_context} has been verified by {clinic_name}.</p><p>Bill total: ₱{total_amount}<br>Outstanding balance: ₱{balance_amount}<br>Receipt: {receipt_number}</p>
+HTML],
+            'payment_rejected' => ['We could not verify your payment', <<<'HTML'
+<p>Hi {first_name},</p><p>We could not verify your payment of ₱{amount_paid} {payment_context} for your bill at {clinic_name}.</p><p>Reason: {reason}</p><p>Outstanding balance: ₱{balance_amount}. Please contact the clinic for next steps. If this was an installment payment, sign in and <a href="{app_url}/my-installments">upload a corrected proof</a>.</p>
+HTML],
+            'installment_due' => ['Installment payment reminder', <<<'HTML'
+<p>Hi {first_name},</p><p>Installment {installment_number} of {months} for {service} is due {due_date}. Amount due: ₱{amount}.</p><p><a href="{action_url}">View your installment plan and payment instructions</a></p>
+HTML],
+            'installment_overdue' => ['Installment payment overdue', <<<'HTML'
+<p>Hi {first_name},</p><p>Installment {installment_number} of {months} for {service}, due {due_date}, is now 7 days overdue. Current amount due: ₱{amount}. This includes a late fee of ₱{late_fee}.</p><p>Please sign in to view your schedule or contact the clinic if you need an adjustment.</p><p><a href="{action_url}">View your installment plan</a></p>
+HTML],
+            'installment_schedule_changed' => ['Your installment schedule was adjusted', <<<'HTML'
+<p>Hi {first_name},</p><p>Your installment schedule for {service} was adjusted by the clinic.</p><p>{change_message}</p><p><a href="{action_url}">View your current schedule</a></p>
+HTML],
+            'installment_approved' => ['Your installment plan is ready', <<<'HTML'
+<p>Hi {first_name},</p><p>Your installment plan for {service} is ready. Your clinic down payment has been recorded, and the remaining balance is ₱{net_amount} over {months} monthly payments.</p><p><a href="{action_url}">View your payment schedule</a></p>
+HTML],
+            'installment_rejected' => ['Your installment request was declined', <<<'HTML'
+<p>Hi {first_name},</p><p>Your installment request for {service} was declined.</p><p>Reason: {reason}</p>
 HTML],
         ];
 

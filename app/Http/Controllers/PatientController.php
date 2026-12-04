@@ -7,6 +7,7 @@ use App\Models\Dentist;
 use App\Models\HealthProfile;
 use App\Models\LabRequest;
 use App\Models\Patient;
+use App\Models\Payment;
 use App\Models\PatientAttachment;
 use App\Models\Prescription;
 use App\Models\VisitRecord;
@@ -47,7 +48,10 @@ class PatientController extends Controller
     public function index(Request $request)
     {
         $this->clinicAccess($request);
-        $query = Patient::query()->with('user')->withCount('appointments');
+        $query = Patient::query()
+            ->with(['user', 'healthProfile'])
+            ->withCount('appointments')
+            ->withMax('visitRecords', 'visit_date');
         if ($request->user()->hasRole('dentist')) {
             $dentistId = $request->user()->dentist?->dentist_id ?? 0;
             $query->whereHas('appointments', fn ($a) => $a->where('assigned_dentist_id', $dentistId));
@@ -64,7 +68,95 @@ class PatientController extends Controller
                     ->orWhere('contact_number', 'like', "%$term%"));
             }
         }
-        return view('patients.index', ['patients' => $query->orderBy('last_name')->orderBy('first_name')->paginate(20)->withQueryString()]);
+
+        // Sex filter.
+        $sex = (string) $request->query('sex');
+        if (in_array($sex, ['male', 'female', 'other'], true)) {
+            $query->where('sex', $sex);
+        }
+
+        // Age group filter, derived from the birth date.
+        $today = now()->startOfDay();
+        $ageGroup = (string) $request->query('age');
+        if ($ageGroup === 'child') {
+            $query->where('birth_date', '>', $today->copy()->subYears(13)->toDateString());
+        } elseif ($ageGroup === 'teen') {
+            $query->where('birth_date', '<=', $today->copy()->subYears(13)->toDateString())
+                ->where('birth_date', '>', $today->copy()->subYears(20)->toDateString());
+        } elseif ($ageGroup === 'adult') {
+            $query->where('birth_date', '<=', $today->copy()->subYears(20)->toDateString())
+                ->where('birth_date', '>', $today->copy()->subYears(60)->toDateString());
+        } elseif ($ageGroup === 'senior') {
+            $query->where('birth_date', '<=', $today->copy()->subYears(60)->toDateString());
+        }
+
+        // Visit recency filter, useful for recall and re-engaging lapsed patients.
+        $activeSince = $today->copy()->subMonths(12)->toDateString();
+        $visit = (string) $request->query('visit');
+        if ($visit === 'never') {
+            $query->whereDoesntHave('visitRecords');
+        } elseif ($visit === 'active') {
+            $query->whereHas('visitRecords', fn ($v) => $v->where('visit_date', '>=', $activeSince));
+        } elseif ($visit === 'lapsed') {
+            $query->whereHas('visitRecords')
+                ->whereDoesntHave('visitRecords', fn ($v) => $v->where('visit_date', '>=', $activeSince));
+        }
+
+        // Clinical alert filter: allergies, medical conditions or flagged checklist items.
+        $hasAlerts = function ($profile) {
+            $profile->where(function ($w) {
+                $w->where(fn ($x) => $x->whereNotNull('allergies')->where('allergies', '!=', ''))
+                    ->orWhere(fn ($x) => $x->whereNotNull('medical_conditions')->where('medical_conditions', '!=', ''))
+                    ->orWhereJsonLength('structured_checklist->items', '>', 0);
+            });
+        };
+
+        $totalBeforeAlerts = (clone $query)->count();
+        $withAlertsCount = (clone $query)->whereHas('healthProfile', $hasAlerts)->count();
+        $alertCounts = [
+            'all' => $totalBeforeAlerts,
+            'with' => $withAlertsCount,
+            'without' => max(0, $totalBeforeAlerts - $withAlertsCount),
+        ];
+
+        $alerts = (string) $request->query('alerts');
+        if (in_array($alerts, ['with', 'without'], true)) {
+            $alerts === 'with'
+                ? $query->whereHas('healthProfile', $hasAlerts)
+                : $query->whereDoesntHave('healthProfile', $hasAlerts);
+        }
+
+        // Sorting.
+        $sort = (string) $request->query('sort', 'newest');
+        switch ($sort) {
+            case 'name_asc':
+                $query->orderBy('last_name')->orderBy('first_name');
+                break;
+            case 'name_desc':
+                $query->orderByDesc('last_name')->orderByDesc('first_name');
+                break;
+            case 'oldest':
+                $query->orderBy('created_at')->orderBy('patient_id');
+                break;
+            case 'last_visit':
+                $query->orderByDesc('visit_records_max_visit_date');
+                break;
+            case 'last_visit_oldest':
+                $query->orderBy('visit_records_max_visit_date');
+                break;
+            case 'newest':
+            default:
+                $query->orderByDesc('created_at')->orderByDesc('patient_id');
+                break;
+        }
+
+        return view('patients.index', [
+            'patients' => $query->paginate(20)->withQueryString(),
+            'alertCounts' => $alertCounts,
+            'activeVisit' => $visit,
+            'activeAlerts' => $alerts,
+            'activeSort' => $sort,
+        ]);
     }
 
     public function create(Request $request)
@@ -107,11 +199,12 @@ class PatientController extends Controller
         }
         return view('patients.show', [
             'patient' => $patient, 'records' => $records, 'consents' => $consents,
+            'outstandingPayments' => $user->hasRole('clinic_staff', 'dentist') ? Payment::where('patient_id', $patient->patient_id)->where('balance_amount', '>', 0)->orderByDesc('payment_date')->get() : collect(),
             'appointments' => $user->hasRole('admin', 'clinic_staff') ? $patient->appointments()->with('dentist.user', 'service')->orderByDesc('start_at')->limit(20)->get() : collect(),
-            'canEditIdentity' => $user->hasRole('admin', 'clinic_staff', 'patient'),
+            'canEditIdentity' => $user->hasRole('admin', 'clinic_staff', 'dentist', 'patient'),
             'canEditHealth' => $user->hasRole('clinic_staff', 'dentist'),
             'canWriteVisits' => $user->hasRole('dentist') && (bool) $user->dentist,
-            'canUpload' => $user->hasRole('clinic_staff', 'dentist'),
+            'canUpload' => $user->hasRole('admin', 'clinic_staff', 'dentist'),
             'canReadAttachments' => $user->hasRole('admin', 'clinic_staff', 'dentist', 'patient'),
             'canEditVisits' => $user->hasRole('dentist') && (bool) $user->dentist,
             'canRecordConsent' => $user->hasRole('clinic_staff'),
@@ -123,14 +216,15 @@ class PatientController extends Controller
     public function edit(Request $request, Patient $patient)
     {
         $this->authorizePatient($request, $patient);
-        abort_unless($request->user()->hasRole('admin', 'clinic_staff'), 403);
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
+        $patient->loadMissing('healthProfile');
         return view('patients.form', ['patient' => $patient, 'mode' => 'edit', 'ownProfile' => false]);
     }
 
     public function update(Request $request, Patient $patient)
     {
         $this->authorizePatient($request, $patient);
-        abort_unless($request->user()->hasRole('admin', 'clinic_staff'), 403);
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
         $v = $this->identityData($request, $patient);
         $old = $patient->only(array_keys($v));
         $patient->update($v);
@@ -141,7 +235,7 @@ class PatientController extends Controller
     public function health(Request $request, Patient $patient)
     {
         $this->authorizePatient($request, $patient);
-        abort_unless($request->user()->hasRole('clinic_staff', 'dentist'), 403);
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
         $v = $request->validate([
             'blood_type' => ['required', Rule::in(['A+','A-','B+','B-','AB+','AB-','O+','O-','unknown'])],
             'allergies' => 'nullable|string|max:20000', 'medical_conditions' => 'nullable|string|max:20000',
@@ -274,7 +368,7 @@ class PatientController extends Controller
     public function upload(Request $request, Patient $patient)
     {
         $this->authorizePatient($request, $patient);
-        abort_unless($request->user()->hasRole('clinic_staff', 'dentist'), 403);
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
         if ($request->user()->hasRole('dentist')) $this->dentistPatient($request, $patient);
         $v = $request->validate([
             'attachment' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,webp',
@@ -291,7 +385,7 @@ class PatientController extends Controller
         ]);
         Audit::log('create', 'pat_attachments', $attachment->attachment_id, 'Patient attachment uploaded');
         $message = 'Uploaded "'.$attachment->original_file_name.'" successfully.';
-        if ($request->user()->hasRole('clinic_staff')) {
+        if ($request->user()->hasRole('admin', 'clinic_staff')) {
             $message .= ' You can view and download it from the attachments list below.';
         }
         return back()->with('status', $message);

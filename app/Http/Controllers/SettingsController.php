@@ -13,6 +13,7 @@ use App\Support\Settings;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /** Admin > Clinic Settings (hours, date overrides, booking rules, dentists, emergency windows). */
 class SettingsController extends Controller
@@ -21,7 +22,7 @@ class SettingsController extends Controller
     {
         $keys = ['slot_interval_minutes', 'buffer_before_minutes', 'buffer_after_minutes', 'min_booking_notice_hours',
             'slot_lock_minutes', 'max_patients_per_day', 'emergency_release_minutes', 'arrival_notice_minutes',
-            'reminder_hours_before', 'session_timeout_minutes'];
+            'reminder_hours_before', 'session_timeout_minutes', 'installment_min_amount', 'installment_max_months', 'installment_reminder_days', 'installment_late_fee_type', 'installment_late_fee_amount'];
         $rules = collect($keys)->mapWithKeys(fn ($k) => [$k => Settings::get($k)])->all();
 
         return view('admin.settings', [
@@ -42,18 +43,57 @@ class SettingsController extends Controller
 
     public function saveHours(Request $request)
     {
-        foreach (range(0, 6) as $d) {
-            $closed = $request->boolean("hours.$d.closed");
-            $open = $request->input("hours.$d.open"); $close = $request->input("hours.$d.close");
-            if (! $closed && (! preg_match('/^\d{2}:\d{2}/', (string) $open) || ! preg_match('/^\d{2}:\d{2}/', (string) $close) || $open >= $close)) {
-                return back()->withInput()->withErrors(['hours' => 'Open days need an opening time earlier than the closing time.']);
+        $v = $request->validate([
+            'default_open' => 'required|date_format:H:i',
+            'default_close' => 'required|date_format:H:i|after:default_open',
+            'days' => 'nullable|array',
+            'days.*.closed' => 'nullable|boolean',
+            'days.*.open' => 'nullable|date_format:H:i',
+            'days.*.close' => 'nullable|date_format:H:i',
+        ], [
+            'default_close.after' => 'Closing time must be later than opening time.',
+        ]);
+
+        $customDays = [];
+        foreach (range(0, 6) as $day) {
+            $closed = $request->boolean("days.{$day}.closed");
+            $open = data_get($v, "days.{$day}.open");
+            $close = data_get($v, "days.{$day}.close");
+            if ($closed) {
+                $customDays[$day] = ['is_closed' => 1, 'open' => null, 'close' => null];
+                continue;
             }
-            ClinicHour::updateOrCreate(['day_of_week' => $d], [
-                'is_closed' => $closed ? 1 : 0, 'open_time' => $closed ? null : $open, 'close_time' => $closed ? null : $close,
-            ]);
+            if ($open && $close && ($open !== $v['default_open'] || $close !== $v['default_close'])) {
+                if ($open >= $close) {
+                    return back()->withInput()->withErrors([
+                        "days.{$day}.close" => 'Closing time must be later than opening time.',
+                    ]);
+                }
+                $customDays[$day] = ['is_closed' => 0, 'open' => $open, 'close' => $close];
+            } elseif ($request->boolean("days.{$day}.custom") && (! $open || ! $close || $open >= $close)) {
+                return back()->withInput()->withErrors([
+                    "days.{$day}.close" => 'A custom day needs an opening time earlier than its closing time.',
+                ]);
+            } else {
+                $customDays[$day] = ['is_closed' => 0, 'open' => $v['default_open'], 'close' => $v['default_close']];
+            }
         }
-        Audit::log('update', 'sch_clinic_hours', null, 'Weekly clinic hours updated');
-        return back()->with('status', 'Clinic hours saved. They apply to new bookings; existing appointments are not changed.')->with('tab', 'hours');
+
+        DB::transaction(function () use ($v, $customDays) {
+            foreach (range(0, 6) as $d) {
+                ClinicHour::updateOrCreate(['day_of_week' => $d], [
+                    'is_closed' => 0, 'open_time' => $v['default_open'], 'close_time' => $v['default_close'],
+                ]);
+            }
+            foreach ($customDays as $day => $hours) {
+                ClinicHour::updateOrCreate(['day_of_week' => $day], [
+                    'is_closed' => $hours['is_closed'], 'open_time' => $hours['open'], 'close_time' => $hours['close'],
+                ]);
+            }
+        });
+        $customLabel = count($customDays) ? ' Custom hours were saved for '.count($customDays).' weekday(s).' : '';
+        Audit::log('update', 'sch_clinic_hours', null, 'Default clinic working hours and recurring weekday adjustments updated');
+        return back()->with('status', 'Default clinic hours saved for every day.'.$customLabel.' Patient appointment availability uses these hours for all upcoming dates.')->with('tab', 'hours');
     }
 
     public function previewOverride(Request $request, ScheduleService $schedule)
@@ -208,13 +248,35 @@ class SettingsController extends Controller
             'arrival_notice_minutes' => 'required|integer|min:0|max:120',
             'reminder_hours_before' => 'required|integer|min:1|max:168',
             'session_timeout_minutes' => 'required|integer|min:5|max:120',
+            'installment_min_amount' => 'required|numeric|min:10000|max:10000000',
+            'installment_max_months' => 'required|integer|min:2|max:60',
+            'installment_late_fee_type' => 'required|in:fixed,percent',
+            'installment_late_fee_amount' => 'required|numeric|min:0|max:100000',
         ]);
+        if ($v['installment_late_fee_type'] === 'percent' && $v['installment_late_fee_amount'] > 100) {
+            return back()->withErrors(['installment_late_fee_amount' => 'Percentage late fees cannot exceed 100%.'])->withInput()->with('tab', 'rules');
+        }
         foreach ($v as $k => $val) Settings::set($k, $val);
         foreach (['auto_confirm_bookings', 'enforce_service_specialty', 'reminders_enabled'] as $flag) {
             Settings::set($flag, $request->boolean($flag));
         }
         Audit::log('update', 'sch_settings', null, 'Booking rules updated');
         return back()->with('tab', 'rules')->with('status', 'Booking rules saved.');
+    }
+
+    public function saveGcashQr(Request $request)
+    {
+        $v = $request->validate(['gcash_qr' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120','gcash_account_name'=>'nullable|string|max:100','gcash_account_number'=>'nullable|string|max:40']);
+        $old = Settings::get('gcash_qr_path');
+        if ($request->hasFile('gcash_qr')) {
+            $path = $v['gcash_qr']->store('clinic-settings', 'public');
+            Settings::set('gcash_qr_path', $path);
+            if ($old) Storage::disk('public')->delete($old);
+        }
+        Settings::set('gcash_account_name', $v['gcash_account_name'] ?? '');
+        Settings::set('gcash_account_number', $v['gcash_account_number'] ?? '');
+        Audit::log('update', 'sys_settings', 'gcash_qr_path', 'Clinic GCash payment details updated');
+        return back()->with('tab', 'gcash')->with('status', 'GCash payment details updated.');
     }
 
     public function saveDentists(Request $request)
