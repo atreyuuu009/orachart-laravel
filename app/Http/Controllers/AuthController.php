@@ -59,7 +59,7 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Please verify your e-mail address first. Check your inbox for the link.']);
         }
 
-        Auth::login($user, $request->boolean('remember'));
+        Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put('last_activity', time());
         $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);
@@ -86,14 +86,14 @@ class AuthController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email|max:255|unique:usr_users,email',
-            'contact_number' => ['required', 'regex:/^(?:09|\+639|639)[ -]?\d{3}[ -]?\d{3}[ -]?\d{3}$/'],
+            'contact_number' => ['required', 'regex:/^[0-9+\-\s()]{7,20}$/'],
             'birth_date' => 'required|date|before:today|after:1900-01-01',
             'sex' => 'nullable|in:male,female,other',
             'password' => 'required|string|min:8|confirmed',
             'privacy_consent' => 'accepted',
         ], [
             'privacy_consent.accepted' => 'You must accept the Data Privacy Consent to create an account.',
-            'contact_number.regex' => 'Enter a Philippine mobile number, such as 09XX XXX XXXX.',
+            'contact_number.regex' => 'Enter a valid phone number.',
         ]);
 
         $user = DB::transaction(function () use ($data, $request, $patients) {

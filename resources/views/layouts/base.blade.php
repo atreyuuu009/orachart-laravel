@@ -13,12 +13,6 @@
 </head>
 <body>
   @yield('body')
-  <script>
-    // A page restored from the browser's back-forward cache must re-check its session.
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted) window.location.reload();
-    });
-  </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ asset('js/app.js') }}"></script>
   @stack('scripts')
