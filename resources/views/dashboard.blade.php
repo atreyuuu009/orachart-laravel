@@ -72,7 +72,6 @@
   @include('appointments._table', ['rows' => $recent, 'actions' => false, 'empty' => 'No appointments yet.'])</div>
 
 @if ($isPatient)
-  <h2 class="h4 mt-5 mb-3">Dental Services &amp; Prices</h2>
   @include('partials.services', ['categories' => $categories])
 @endif
 @endsection
