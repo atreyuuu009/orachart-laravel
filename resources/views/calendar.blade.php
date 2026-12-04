@@ -11,6 +11,7 @@
   $slotMinutes = range($startMinute, max($startMinute, $endMinute - $step), $step);
 @endphp
 <div class="row g-4" id="calendar-app" data-day-url="{{ route('calendar.day-data') }}" data-slots-url="{{ route('booking.slots') }}" data-reschedule-url="{{ url('/calendar/reschedule') }}" data-calendar-url="{{ route('calendar') }}" data-csrf="{{ csrf_token() }}" data-selected="{{ $selected->toDateString() }}">
+  <div class="col-12"><div id="calendar-notice" class="alert d-none mb-0" role="status" aria-live="polite"></div></div>
   <div class="col-xl-7"><div class="card"><div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <a class="btn btn-outline-primary btn-sm" href="{{ route('calendar', ['month' => $prev]) }}">&laquo; Prev</a>
