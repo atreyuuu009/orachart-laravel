@@ -2,6 +2,9 @@
 @section('title', 'Calendar')
 @section('page_title', auth()->user()->hasRole('dentist') ? 'My Schedule' : 'Appointment Calendar')
 @section('page_subtitle', 'Select a day to view appointments by dentist. Drag a future pending or confirmed appointment to reschedule.')
+@section('page_actions')
+  <a class="btn btn-outline-secondary bg-white" href="{{ route('appointments.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Appointments</a>
+@endsection
 @section('content')
 @php
   $prev = $month->copy()->subMonth()->format('Y-m'); $next = $month->copy()->addMonth()->format('Y-m');

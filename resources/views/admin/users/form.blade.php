@@ -2,6 +2,9 @@
 @section('title',$editing?'Edit User':'Add Staff User')
 @section('page_title',$editing?'Edit User':'Add Staff User')
 @section('page_subtitle','Account details only. Passwords are set by the user from an e-mail link.')
+@section('page_actions')
+  <a class="btn btn-outline-secondary bg-white" href="{{ route('admin.users') }}"><i class="bi bi-arrow-left me-1"></i>Back to Users</a>
+@endsection
 @section('content')
 <form class="card" method="POST" action="{{ $editing?route('admin.users.update',$user):route('admin.users.store') }}">@csrf @if($editing)@method('PUT')@endif<div class="card-body"><div class="row g-3">
 @foreach(['first_name'=>'First name','last_name'=>'Last name','email'=>'E-mail','contact_number'=>'Contact number'] as $field=>$label)<div class="col-md-6"><label class="form-label">{{ $label }}</label><input class="form-control" name="{{ $field }}" value="{{ old($field,$user->$field) }}" @if($field!=='contact_number') required @endif></div>@endforeach

@@ -2,14 +2,16 @@
 @section('title', $mode === 'staff' ? 'Create Appointment' : 'Book appointment')
 @section('page_title', $mode === 'staff' ? 'Create Appointment' : 'Book an Appointment')
 @section('page_subtitle', $mode === 'staff' ? 'Schedule an appointment for a registered patient or walk-in.' : 'Schedule your dental appointment.')
-@if ($mode === 'staff')
-  @section('page_actions')
+@section('page_actions')
+  @if ($mode === 'staff')
     <div class="d-flex align-items-center gap-2">
-      <a class="btn btn-outline-secondary bg-white" href="{{ route('appointments.index') }}">View Appointments</a>
+      <a class="btn btn-outline-secondary bg-white" href="{{ route('appointments.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Appointments</a>
       <a class="btn btn-outline-secondary bg-white" href="{{ route('calendar') }}">Calendar View</a>
     </div>
-  @endsection
-@endif
+  @else
+    <a class="btn btn-outline-secondary bg-white" href="{{ route('appointments.mine') }}"><i class="bi bi-arrow-left me-1"></i>Back to Appointments</a>
+  @endif
+@endsection
 @section('content')
 @if ($mode === 'staff')
 <form method="POST" action="{{ route('booking.staff.store') }}" id="bookingForm">
