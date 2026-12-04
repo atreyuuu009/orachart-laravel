@@ -16,6 +16,15 @@
 .card { border-color: var(--bs-border-color); border-radius: .85rem; }
 .form-label { font-weight: 600; font-size: .9rem; }
 
+/* ---------- patient record ---------- */
+.record-section + .record-section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--bs-border-color); }
+.record-section-title { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; margin-bottom: .6rem; }
+.record-list dt { color: #6b7280; font-weight: 600; }
+.record-list dd { margin-bottom: .35rem; overflow-wrap: anywhere; }
+.record-alert { border-left: .35rem solid #dc3545; }
+.appointments-table-responsive { overflow: visible; }
+@media (max-width: 991.98px) { .appointments-table-responsive { overflow-x: auto; overflow-y: hidden; } }
+
 /* ---------- landing ---------- */
 .landing-nav { background: rgba(255,255,255,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--bs-border-color); }
 .brand-logo { width: 42px; height: 42px; object-fit: contain; }
@@ -184,6 +193,10 @@
 .stat-card .stat-value { font-size: 2rem; font-weight: 800; color: var(--gs-primary); line-height: 1; }
 .table > :not(caption) > * > * { padding: .75rem .85rem; vertical-align: middle; }
 .table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; background: #f8fafc; }
+.analytics-dashboard .analytics-kpi { border-top: 3px solid var(--gs-primary); }
+.analytics-dashboard .analytics-kpi .stat-value { overflow-wrap: anywhere; font-size: clamp(1.25rem, 2vw, 1.8rem); }
+.analytics-dashboard .attention-strip { background: var(--gs-blue-light); border-color: var(--gs-blue-medium); }
+.analytics-dashboard canvas { max-height: 330px; }
 
 /* ---------- booking slots ---------- */
 .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: .6rem; }
@@ -206,6 +219,31 @@
 .cal-cell.closed { background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 6px, #eef1f6 6px, #eef1f6 12px); }
 .cal-cell.today .cal-num { background: var(--gs-primary); color: #fff; border-radius: 50%; padding: 0 .4rem; }
 .cal-cell.selected { outline: 2px solid var(--gs-primary); }
+.calendar-drop-target { outline: 3px dashed #243b8f !important; background-color: #dff1ff !important; }
+.calendar-day-wrap { overflow: auto; max-height: 70vh; }
+.calendar-time-grid { display: flex; min-width: 460px; }
+.calendar-time-labels { flex: 0 0 72px; padding-top: 44px; }
+.calendar-time-labels > div { height: 42px; padding: 2px 6px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: .7rem; }
+.calendar-dentist-column { flex: 1 0 150px; min-width: 150px; border-left: 1px solid #e2e8f0; }
+.calendar-dentist-column h3 { height: 44px; margin: 0; padding: .7rem .4rem; overflow: hidden; text-align: center; white-space: nowrap; font-size: .78rem; font-weight: 700; color: #243b8f; }
+.calendar-slots { position: relative; min-height: calc(var(--calendar-rows) * 42px); background: repeating-linear-gradient(to bottom, transparent 0, transparent 41px, #e2e8f0 41px, #e2e8f0 42px); touch-action: pan-y; }
+.calendar-slot { height: 42px; border-top: 1px solid transparent; }
+.calendar-slot.drop-valid { background: #dff1ff; outline: 2px solid #243b8f; }
+.calendar-slot.drop-invalid { background: #fff1f2; }
+.calendar-shade { position: absolute; z-index: 1; left: 0; right: 0; overflow: hidden; padding: .2rem; font-size: .65rem; pointer-events: none; }
+.calendar-shade.time-off { background: repeating-linear-gradient(135deg,#fee2e2,#fee2e2 5px,#fff1f2 5px,#fff1f2 10px); color: #991b1b; }
+.calendar-shade.emergency-window { background: repeating-linear-gradient(135deg,#ffedd5,#ffedd5 5px,#fff7ed 5px,#fff7ed 10px); color: #9a3412; }
+.calendar-shade.closed-hours { background: repeating-linear-gradient(135deg,#e2e8f0,#e2e8f0 6px,#f8fafc 6px,#f8fafc 12px); color: #475569; }
+.calendar-appointment { position: absolute; z-index: 2; top: calc(var(--apt-top) * 42px + 2px); left: 3px; right: 3px; min-height: calc(var(--apt-height) * 42px - 4px); overflow: auto; padding: .25rem .35rem; border-left: 4px solid #243b8f; border-radius: .35rem; background: #dff1ff; color: #172033; font-size: .68rem; line-height: 1.25; box-shadow: 0 1px 3px #0002; }
+.calendar-appointment strong, .calendar-appointment > span { display: block; }
+.calendar-appointment.status-pending { border-left-color: #d97706; background: #fff3d6; }
+.calendar-appointment.status-confirmed { border-left-color: #243b8f; background: #dff1ff; }
+.calendar-appointment.status-completed { border-left-color: #15803d; background: #dcfce7; }
+.calendar-appointment.is-draggable { cursor: grab; touch-action: pan-y; }
+.calendar-appointment.is-moving, .calendar-appointment.touch-moving { opacity: .45; }
+.calendar-appointment-actions { margin-top: .2rem; }
+.calendar-appointment-actions .btn { padding: .1rem .3rem; font-size: .65rem; }
+.calendar-fallback-list { max-height: 22vh; overflow-y: auto; font-size: .8rem; }
 .cal-num { font-weight: 700; font-size: .85rem; }
 
 /* ---------- odontogram ---------- */
@@ -224,3 +262,159 @@
 .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: .35rem; }
 @media (max-width: 991px) { .odonto-scroll { overflow-x: auto; } .odonto-scroll .tooth-row { min-width: 760px; } }
 @media (max-width: 767px) { .odonto-3d-frame { height: 420px; } }
+
+/* ---------- appointments list redesign ---------- */
+.apt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: .9rem; }
+.apt-search-wrap { position: relative; flex: 1 1 260px; }
+.apt-search-wrap .bi-search { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: .9rem; pointer-events: none; }
+.apt-search-input { padding-left: 2.35rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .6rem; height: 40px; font-size: .9rem; }
+.apt-search-input:focus { border-color: var(--gs-primary); box-shadow: 0 0 0 3px rgba(36, 59, 143, .1); }
+
+.apt-period-seg { display: inline-flex; align-items: center; background: #eef2f6; border: 1px solid #e2e8f0; border-radius: .6rem; padding: 3px; height: 40px; }
+.apt-period-btn { border: 0; background: transparent; color: #64748b; font-size: .85rem; font-weight: 600; padding: .35rem .85rem; border-radius: .45rem; transition: all .12s ease; cursor: pointer; }
+.apt-period-btn:hover { color: #1e293b; }
+.apt-period-btn.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
+
+.apt-filter-btn { height: 40px; background: #fff; border: 1px solid #e2e8f0; border-radius: .6rem; font-size: .875rem; font-weight: 600; color: #1e293b; padding: 0 .85rem; display: inline-flex; align-items: center; gap: .45rem; }
+.apt-filter-btn:hover, .apt-filter-btn[aria-expanded="true"] { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+.apt-filter-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--gs-primary); color: #fff; font-size: .72rem; font-weight: 700; }
+
+.apt-status-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; }
+.apt-status-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.apt-status-tab { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .15rem; font-size: .875rem; font-weight: 500; color: #64748b; text-decoration: none; border-bottom: 2px solid transparent; transition: color .12s, border-color .12s; }
+.apt-status-tab:hover { color: #0f172a; }
+.apt-status-tab.active { color: #0f172a; font-weight: 700; border-bottom-color: var(--gs-primary); }
+.apt-tab-count { font-size: .78rem; font-weight: 600; color: #64748b; }
+.apt-status-tab.active .apt-tab-count { color: var(--gs-primary); }
+.apt-tab-count-warning { color: #d97706 !important; font-weight: 700; }
+
+.apt-sort-btn { width: 32px; height: 32px; border-radius: .5rem; border: 1px solid transparent; background: transparent; color: #64748b; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex: none; }
+.apt-sort-btn:hover { background: #fff; border-color: #e2e8f0; color: #0f172a; }
+
+.apt-list-card { background: #fff; border: 1px solid #e2e8f0; border-radius: .85rem; box-shadow: 0 1px 3px rgba(15, 23, 42, .04); overflow: visible; }
+.apt-date-header { display: flex; align-items: center; justify-content: space-between; padding: .62rem 1.25rem; background: #eaf1ff; border-top: 1px solid #d2e0fc; border-bottom: 1px solid #d2e0fc; font-size: .84rem; font-weight: 700; color: #1e3a8a; }
+.apt-date-header:first-child { border-top: 0; border-top-left-radius: .85rem; border-top-right-radius: .85rem; }
+.apt-date-count { font-weight: 600; color: #3b5998; }
+
+.apt-row { display: grid; grid-template-columns: 105px minmax(170px, 1fr) minmax(210px, 1.3fr) 230px 145px; align-items: center; gap: 1rem; padding: .85rem 1.25rem .85rem calc(1.25rem - 3px); border-bottom: 1px solid #f1f5f9; border-left: 3px solid transparent; transition: background-color .12s ease; position: relative; }
+.apt-row.apt-row-no-actions { grid-template-columns: 105px minmax(170px, 1fr) minmax(210px, 1.3fr) 230px; }
+.apt-row.apt-row-patient { grid-template-columns: 105px minmax(220px, 1.4fr) 230px 145px; }
+.apt-row.apt-row-patient.apt-row-no-actions { grid-template-columns: 105px minmax(220px, 1.4fr) 230px; }
+.apt-row:last-child { border-bottom: 0; border-bottom-left-radius: .85rem; border-bottom-right-radius: .85rem; }
+.apt-row:hover { background-color: #f8fafc; }
+.apt-row-needs-reschedule { background-color: #fef3c7; border-bottom-color: #fde68a; }
+.apt-row-needs-reschedule:hover { background-color: #fde68a; }
+.apt-row-emergency { border-left-color: #dc2626; }
+
+.apt-time-main { font-weight: 700; font-size: .88rem; color: #0f172a; line-height: 1.25; }
+.apt-time-sub { font-size: .78rem; color: #64748b; margin-top: 2px; }
+.apt-patient-name { font-weight: 600; font-size: .9rem; color: #0f172a; line-height: 1.25; }
+.apt-patient-sub { font-size: .78rem; color: #64748b; margin-top: 2px; display: flex; align-items: center; gap: .35rem; }
+.apt-proc-name { font-weight: 500; font-size: .9rem; color: #0f172a; line-height: 1.25; }
+.apt-proc-sub { font-size: .78rem; color: #64748b; margin-top: 2px; }
+
+.apt-status-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; }
+.apt-status-note { font-size: .74rem; color: #64748b; margin-top: .25rem; text-align: right; }
+.apt-status-link { padding: 0; border: 0; background: none; color: #243b8f; font: inherit; font-weight: 600; text-decoration: underline; }
+.apt-status-link:hover { color: #0f172a; }
+.apt-badge { display: inline-flex; align-items: center; padding: .24rem .62rem; border-radius: 999px; font-size: .74rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.apt-badge-confirmed { background: #e0e7ff; color: #243b8f; }
+.apt-badge-pending { background: #ffedd5; color: #c2410c; }
+.apt-badge-rescheduled { background: #f1f5f9; color: #475569; }
+.apt-badge-completed { background: #dcfce7; color: #15803d; }
+.apt-badge-cancelled { background: #fee2e2; color: #b91c1c; }
+.apt-badge-no_show { background: #e2e8f0; color: #334155; }
+.apt-badge-emergency { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.apt-badge-needs-reschedule { background: #f59e0b; color: #fff; font-weight: 700; }
+
+.apt-actions-group { display: flex; align-items: center; justify-content: flex-end; gap: .45rem; }
+.apt-btn-reschedule { background: #fff; border: 1px solid #d97706; color: #b45309; font-weight: 600; font-size: .8rem; padding: .3rem .75rem; border-radius: .5rem; white-space: nowrap; }
+.apt-btn-reschedule:hover { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.apt-btn-kebab { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: .5rem; border: 1px solid transparent; background: transparent; color: #64748b; }
+.apt-btn-kebab:hover, .apt-btn-kebab[aria-expanded="true"] { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+.apt-dropdown-menu { border-radius: .75rem; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(15, 23, 42, .12); padding: .35rem; min-width: 195px; font-size: .875rem; }
+.apt-dropdown-menu .dropdown-item { border-radius: .45rem; padding: .45rem .7rem; font-weight: 500; }
+
+@media (max-width: 991.98px) {
+  .apt-row, .apt-row.apt-row-patient { grid-template-columns: 1fr auto; gap: .5rem .75rem; }
+  .apt-col-time { grid-column: 1 / 2; }
+  .apt-col-actions { grid-column: 2 / 3; grid-row: 1 / 2; }
+  .apt-col-patient { grid-column: 1 / -1; }
+  .apt-col-procedure { grid-column: 1 / -1; }
+  .apt-col-status { grid-column: 1 / -1; justify-content: flex-start; }
+  .apt-status-group { justify-content: flex-start; }
+  .apt-status-note { text-align: left; }
+}
+
+/* ---------- patients list redesign ---------- */
+.pat-row { display: grid; grid-template-columns: minmax(190px, 1.15fr) minmax(210px, 1.35fr) minmax(170px, 1fr) minmax(130px, .8fr) 120px; align-items: center; gap: 1rem; padding: .9rem 1.25rem .9rem calc(1.25rem - 3px); border-bottom: 1px solid #f1f5f9; border-left: 3px solid transparent; transition: background-color .12s ease; }
+.pat-row:last-child { border-bottom: 0; border-bottom-left-radius: .85rem; border-bottom-right-radius: .85rem; }
+.pat-row:hover { background-color: #f8fafc; }
+.pat-row-alert { border-left-color: #dc2626; }
+.pat-name { font-weight: 600; font-size: .92rem; color: var(--gs-primary); text-decoration: none; line-height: 1.25; }
+.pat-name:hover { text-decoration: underline; }
+.pat-sub { font-size: .78rem; color: #64748b; margin-top: 2px; }
+.pat-contact-main { font-weight: 500; font-size: .88rem; color: #0f172a; line-height: 1.25; }
+.pat-visit-main { font-weight: 500; font-size: .86rem; color: #0f172a; line-height: 1.25; }
+.pat-muted { font-size: .82rem; color: #94a3b8; }
+@media (max-width: 991.98px) {
+  .pat-row { grid-template-columns: 1fr auto; gap: .5rem .75rem; }
+  .pat-col-main { grid-column: 1 / 2; }
+  .pat-col-action { grid-column: 2 / 3; grid-row: 1 / 2; }
+  .pat-col-alerts, .pat-col-contact, .pat-col-visit { grid-column: 1 / -1; }
+}
+
+/* ---------- user management list redesign ---------- */
+.usr-row { display: grid; grid-template-columns: minmax(180px, 1.1fr) minmax(180px, 1fr) 160px 145px 380px; align-items: center; gap: 1rem; padding: .9rem 1.25rem .9rem calc(1.25rem - 4px); border-bottom: 1px solid #f1f5f9; border-left: 4px solid transparent; transition: background-color .12s ease; }
+.usr-row:last-child { border-bottom: 0; border-bottom-left-radius: .85rem; border-bottom-right-radius: .85rem; }
+.usr-row:hover { background-color: #f8fafc; }
+.usr-row-active { border-left-color: #16a34a; }
+.usr-row-inactive { border-left-color: #dc2626; background-color: #fef2f2; }
+.usr-row-inactive:hover { background-color: #fee2e2; }
+@media (max-width: 1199.98px) {
+  .usr-row { grid-template-columns: 1fr 1fr; gap: .6rem 1rem; }
+  .usr-col-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 767.98px) {
+  .usr-row { grid-template-columns: 1fr; }
+}
+
+/* ---------- dentist schedule redesign ---------- */
+.sch-day-row { display: grid; grid-template-columns: 145px 1fr 1fr auto; align-items: center; gap: .75rem; padding: .7rem 1.25rem; border-bottom: 1px solid #f1f5f9; transition: background-color .12s ease; }
+.sch-day-row:last-child { border-bottom: 0; }
+.sch-day-row:hover { background-color: #f8fafc; }
+.sch-day-off { background-color: #fafafa; }
+.sch-clear-btn { border: 1px solid #e2e8f0; background: #fff; color: #64748b; font-size: .75rem; font-weight: 600; padding: .25rem .55rem; border-radius: .45rem; }
+.sch-clear-btn:hover { background: #f1f5f9; color: #0f172a; }
+.sch-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1.25rem; background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom-left-radius: .85rem; border-bottom-right-radius: .85rem; }
+@media (max-width: 575.98px) {
+  .sch-day-row { grid-template-columns: 1fr 1fr; }
+  .sch-day-label { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+}
+
+/* Patient notification bell */
+.patient-notification { flex: 0 0 auto; }
+.notification-bell { position: relative; color: #174a7e; border: 1px solid #d4e1ef; background: #fff; border-radius: 999px; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+.notification-bell:hover, .notification-bell:focus { color: #0b3762; background: #f1f6fb; }
+.notification-count { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: #2466a3; color: #fff; border: 2px solid #fff; font-size: .68rem; font-weight: 700; line-height: 1; }
+.notification-count.has-red { background: #c62828; }
+.notification-menu { width: min(380px, calc(100vw - 1.5rem)); max-height: min(70vh, 520px); overflow-y: auto; border: 1px solid #dce5ee; box-shadow: 0 12px 32px rgba(16, 42, 67, .18); }
+.notification-heading { padding: .85rem 1rem; color: #174a7e; font-weight: 700; border-bottom: 1px solid #e8edf2; }
+.notification-item { display: block; padding: .75rem 1rem; color: #171b20; text-decoration: none; border-left: 4px solid #8a98a6; border-bottom: 1px solid #edf0f3; }
+.notification-item:hover { color: #111; background: #f6f9fc; }
+.notification-item.tone-green { border-left-color: #23844b; }
+.notification-item.tone-yellow { border-left-color: #d39b16; }
+.notification-item.tone-red { border-left-color: #c62828; }
+.notification-item.is-unread { background: #f3f8fd; }
+.notification-item.is-sticky { background: #fff4f3; }
+.notification-title, .notification-message, .notification-time { display: block; }
+.notification-title { font-weight: 700; font-size: .9rem; }
+.notification-message { margin-top: .15rem; color: #343a40; font-size: .84rem; line-height: 1.35; }
+.notification-time { margin-top: .35rem; color: #687582; font-size: .75rem; }
+.notification-empty, .notification-loading { padding: 1.25rem 1rem; color: #4f5b66; text-align: center; font-size: .9rem; }
+.app-sidebar .nav-link { position: relative; }
+.app-sidebar .nav-link .nav-notification-count { margin-left: auto; min-width: 19px; height: 19px; max-width: none; padding: 0 5px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: #2466a3; color: #fff; font-size: .68rem; font-weight: 700; line-height: 1; opacity: 1; overflow: visible; transition: none; }
+.app-sidebar .nav-notification-count.has-red { background: #c62828; }
+.app-sidebar .nav-link.active .nav-notification-count { background: #fff; color: #174a7e; }
+html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position: absolute; top: 2px; right: 2px; min-width: 8px; width: 8px; height: 8px; padding: 0; overflow: hidden; font-size: 0; border: 1px solid #fff; }
+@media (max-width: 575.98px) { .notification-menu { position: fixed !important; inset: 68px .75rem auto auto !important; transform: none !important; } }

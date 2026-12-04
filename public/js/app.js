@@ -46,6 +46,27 @@ document.addEventListener('click', (e) => {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('followModal')).show();
     return;
   }
+  // Appointment details modal
+  const det = e.target.closest('[data-apt-details], [data-apt-url]');
+  if (det) {
+    const body = document.getElementById('aptDetailsBody');
+    const modalEl = document.getElementById('appointmentDetailsModal');
+    if (!body || !modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const tpl = det.dataset.aptDetails ? document.getElementById('apt-tpl-' + det.dataset.aptDetails) : null;
+    if (tpl) {
+      body.replaceChildren(tpl.content.cloneNode(true));
+      modal.show();
+    } else if (det.dataset.aptUrl) {
+      body.innerHTML = '<div class="text-center text-secondary py-3"><span class="spinner-border spinner-border-sm" role="status"></span></div>';
+      modal.show();
+      fetch(det.dataset.aptUrl, { headers: { Accept: 'application/json' } })
+        .then(res => res.ok ? res.json() : Promise.reject())
+        .then(data => { body.innerHTML = data.html || '<div class="text-secondary">Appointment details are unavailable.</div>'; })
+        .catch(() => { body.innerHTML = '<div class="text-danger">Unable to load appointment details.</div>'; });
+    }
+    return;
+  }
   // Quick reschedule modal (staff)
   const qr = e.target.closest('.quick-reschedule-btn');
   if (qr) {

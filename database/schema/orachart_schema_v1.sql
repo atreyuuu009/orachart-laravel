@@ -256,7 +256,7 @@ CREATE TABLE sch_emergency_blocks (
 CREATE TABLE pat_patients (
   patient_id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id                    INT UNSIGNED NULL,
-  patient_code               VARCHAR(20) NOT NULL,      -- e.g. GS-2026-00001 (auto-index)
+  patient_code               VARCHAR(20) NOT NULL,      -- e.g. 00001-2026-GS (auto-index)
   first_name                 VARCHAR(100) NOT NULL,
   middle_name                VARCHAR(100) NULL,
   last_name                  VARCHAR(100) NOT NULL,
@@ -522,7 +522,7 @@ CREATE TABLE pay_payments (
   total_amount          DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   amount_paid           DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   balance_amount        DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-  payment_method        ENUM('cash','gcash','bank_transfer','card','other') NOT NULL,
+  payment_method        ENUM('cash','gcash','bank_transfer','card','hmo','other') NOT NULL,
   payment_date          DATE NOT NULL,
   status                ENUM('pending_verification','verified','rejected') NOT NULL DEFAULT 'pending_verification',
   recorded_by_user_id   INT UNSIGNED NOT NULL,
@@ -573,17 +573,26 @@ CREATE TABLE pay_installment_plans (
   total_amount          DECIMAL(10,2) NOT NULL,
   discount_id           INT UNSIGNED NULL,
   discount_amount       DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  interest_rate_percent DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  interest_amount       DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  downpayment_percent   DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  downpayment_amount    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  downpayment_payment_id INT UNSIGNED NULL,
   net_amount            DECIMAL(10,2) NOT NULL,
   number_of_installments INT UNSIGNED NOT NULL,
+  first_due_date        DATE NULL,
+  terms_note            VARCHAR(1000) NULL,
   status                ENUM('requested','approved','rejected','active','completed','cancelled') NOT NULL DEFAULT 'requested',
   rejection_reason      VARCHAR(500) NULL,
   reviewed_by_user_id   INT UNSIGNED NULL,
   reviewed_at           DATETIME NULL,
+  accepted_at           DATETIME NULL,
   created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pay_installment_plans_patient_id        FOREIGN KEY (patient_id) REFERENCES pat_patients(patient_id),
   CONSTRAINT fk_pay_installment_plans_service_id        FOREIGN KEY (service_id) REFERENCES svc_services(service_id),
   CONSTRAINT fk_pay_installment_plans_treatment_plan_id FOREIGN KEY (treatment_plan_id) REFERENCES apt_treatment_plans(treatment_plan_id),
   CONSTRAINT fk_pay_installment_plans_discount_id       FOREIGN KEY (discount_id) REFERENCES pay_discounts(discount_id),
+  CONSTRAINT fk_pay_installment_plans_downpayment_payment_id FOREIGN KEY (downpayment_payment_id) REFERENCES pay_payments(payment_id),
   CONSTRAINT fk_pay_installment_plans_reviewed_by_user_id FOREIGN KEY (reviewed_by_user_id) REFERENCES usr_users(user_id)
 ) ENGINE=InnoDB;
 
@@ -594,9 +603,12 @@ CREATE TABLE pay_installment_payments (
   due_date               DATE NOT NULL,
   amount_due             DECIMAL(10,2) NOT NULL,
   amount_paid            DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  late_fee_amount        DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  late_fee_applied_at    DATETIME NULL,
   status                 ENUM('unpaid','proof_submitted','verified','rejected','overdue') NOT NULL DEFAULT 'unpaid',
   proof_file_path        VARCHAR(500) NULL,
   proof_uploaded_at      DATETIME NULL,
+  reference_number       VARCHAR(100) NULL,
   verified_by_user_id    INT UNSIGNED NULL,
   verified_at            DATETIME NULL,
   rejection_reason       VARCHAR(500) NULL,
@@ -738,7 +750,14 @@ INSERT INTO sys_settings (setting_key, setting_value, description) VALUES
   ('clinic_name','Guda & Soriano Dental Clinic',NULL),
   ('session_timeout_minutes','15','Inactivity timeout'),
   ('privacy_policy_version','1.0','Current DPA consent version'),
-  ('gcash_qr_path','','Path to clinic GCash QR image');
+  ('gcash_qr_path','','Path to clinic GCash QR image'),
+  ('gcash_account_name','','Clinic GCash account name'),
+  ('gcash_account_number','','Clinic GCash account number'),
+  ('installment_min_amount','10000','Minimum service price eligible for installments'),
+  ('installment_max_months','12','Maximum installment plan length in months'),
+  ('installment_reminder_days','3','Days before due date to send installment reminder'),
+  ('installment_late_fee_type','fixed','Late fee type: fixed pesos or percent'),
+  ('installment_late_fee_amount','0','Installment late fee amount or percent');
 
 INSERT INTO pay_discounts (discount_name, discount_percent) VALUES
   ('Senior Citizen',20.00),('PWD',20.00),
@@ -756,6 +775,8 @@ INSERT INTO ntf_templates (template_key, subject, body_html) VALUES
   ('recall_reminder','Time for your routine check-up','TODO'),
   ('treatment_reminder','Your next treatment visit','TODO'),
   ('installment_due','Installment payment reminder','TODO'),
+  ('installment_overdue','Installment payment overdue','TODO'),
+  ('installment_schedule_changed','Your installment schedule was adjusted','TODO'),
   ('installment_approved','Your installment plan was approved','TODO'),
   ('installment_rejected','Your installment request was declined','TODO'),
   ('payment_verified','Payment verified','TODO'),
