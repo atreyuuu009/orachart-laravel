@@ -524,3 +524,36 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 @media (max-width: 575.98px) {
   .rec-kv-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- installments redesign ---------- */
+.inst-plan-row { display: grid; grid-template-columns: minmax(170px, 1.15fr) minmax(180px, 1.2fr) minmax(135px, .85fr) minmax(155px, .95fr) 100px minmax(140px, auto); align-items: center; gap: 1rem; padding: .9rem 1.25rem .9rem calc(1.25rem - 3px); border-bottom: 1px solid #f1f5f9; border-left: 3px solid transparent; transition: background-color .12s ease; }
+.inst-plan-row:last-child { border-bottom: 0; }
+.inst-plan-row:hover { background-color: #f8fafc; }
+.inst-plan-active { border-left-color: var(--gs-primary); }
+.inst-plan-completed { border-left-color: #16a34a; }
+.inst-primary { font-weight: 600; font-size: .9rem; color: #0f172a; line-height: 1.25; }
+.inst-sub { font-size: .78rem; color: #64748b; margin-top: 2px; }
+
+.inst-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #f1f5f9; background: #fcfdff; }
+.inst-summary-cell { padding: .95rem 1.25rem; border-right: 1px solid #f1f5f9; }
+.inst-summary-cell:last-child { border-right: 0; }
+.inst-summary-label { font-size: .75rem; font-weight: 600; color: #64748b; margin-bottom: .2rem; }
+.inst-summary-value { font-size: 1.08rem; font-weight: 700; color: #0f172a; line-height: 1.25; }
+.inst-summary-value-accent { color: var(--gs-primary); }
+
+.inst-progress-wrap { padding: .75rem 1.25rem; border-bottom: 1px solid #f1f5f9; background: #fff; }
+.inst-progress-track { height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: .4rem; }
+.inst-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #243b8f 0%, #3b5bdb 100%); transition: width .25s ease; }
+.inst-progress-fill.is-complete { background: #16a34a; }
+
+.inst-qr-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .85rem; text-align: center; }
+
+@media (max-width: 991.98px) {
+  .inst-plan-row { grid-template-columns: 1fr auto; gap: .5rem .75rem; }
+  .inst-col-patient { grid-column: 1 / 2; }
+  .inst-col-actions { grid-column: 2 / 3; grid-row: 1 / 2; }
+  .inst-col-treatment, .inst-col-down, .inst-col-balance, .inst-col-term { grid-column: 1 / -1; }
+  .inst-summary-grid { grid-template-columns: 1fr; }
+  .inst-summary-cell { border-right: 0; border-bottom: 1px solid #f1f5f9; }
+  .inst-summary-cell:last-child { border-bottom: 0; }
+}
