@@ -27,7 +27,17 @@ class BookingController extends Controller
     {
         $patient = $request->user()->patient()->with('healthProfile')->first();
         abort_if(! $patient, 403, 'No patient record is linked to this account.');
-        return view('booking.form', $this->formData() + ['mode' => 'patient', 'patient' => $patient]);
+        $formData = $this->formData();
+        $requestedDentistId = $request->integer('dentist_id');
+        $dentistValue = $formData['dentists']->contains(fn ($dentist) => (int) $dentist->dentist_id === $requestedDentistId)
+            ? $requestedDentistId
+            : null;
+
+        return view('booking.form', $formData + [
+            'mode' => 'patient',
+            'patient' => $patient,
+            'dentistValue' => $dentistValue,
+        ]);
     }
 
     public function createForPatient()

@@ -18,13 +18,43 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// Reveal landing page content gently as it enters the viewport.
+document.addEventListener('DOMContentLoaded', () => {
+  if (!document.querySelector('.landing-nav')) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
+
+  const targets = document.querySelectorAll(
+    '.landing-hero .hero-copy, .landing-hero .hero-tooth-stage, #services .text-center, #services .service-card--glass, #why .why-panel, #dentists .dentist-panel'
+  );
+  if (!targets.length) return;
+
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    entries.forEach(entry => {
+      entry.target.classList.toggle('is-scroll-visible', entry.isIntersecting);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+
+  targets.forEach(target => {
+    target.classList.add('scroll-reveal');
+    observer.observe(target);
+  });
+});
+
 document.addEventListener('click', (e) => {
   // Service price modal (landing + patient home)
   const cat = e.target.closest('[data-service-cat]');
   if (cat) {
     const tpl = document.getElementById('svc-tpl-' + cat.dataset.serviceCat);
-    document.getElementById('serviceModalBody').replaceChildren(tpl.content.cloneNode(true));
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('serviceModal')).show();
+    const modalEl = document.getElementById('serviceModal');
+    const modalBody = document.getElementById('serviceModalBody');
+    if (!tpl || !modalEl || !modalBody) return;
+
+    // Keep the fixed modal outside positioned/stacked sections (such as the
+    // landing services container), otherwise its backdrop can cover the modal.
+    if (modalEl.parentElement !== document.body) document.body.appendChild(modalEl);
+    modalBody.replaceChildren(tpl.content.cloneNode(true));
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
     return;
   }
   // Cancel / reject modal
