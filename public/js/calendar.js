@@ -7,6 +7,7 @@
   const dentistSelect = document.getElementById('calendar-dentist-select');
   const message = document.getElementById('calendar-slot-message');
   const error = document.getElementById('calendar-error');
+  const notice = document.getElementById('calendar-notice');
   let source = null;
   let targetDate = null;
   let touchStart = null;
@@ -116,7 +117,13 @@
     });
     date.addEventListener('dragover', ev => { if (!source) return; ev.preventDefault(); });
     date.addEventListener('dragleave', () => {date.classList.remove('calendar-drop-target','calendar-drop-invalid');});
-    date.addEventListener('drop', ev => { if (!source) return; ev.preventDefault(); date.classList.remove('calendar-drop-target','calendar-drop-invalid'); if(date.dataset.hasOpenSlot==='1'&&date.dataset.checkedAppointment===source.dataset.appointment)openCard(source,date.dataset.dropDate); });
+    date.addEventListener('drop', ev => {
+      if (!source) return;
+      ev.preventDefault(); ev.stopPropagation();
+      date.classList.remove('calendar-drop-target','calendar-drop-invalid');
+      // The confirmation card performs a fresh availability lookup; don't lose a quick drop while hover validation is still pending.
+      openCard(source,date.dataset.dropDate);
+    });
   });
   // Pointer dragging also works on touch screens. A long press avoids accidental moves while scrolling.
   document.addEventListener('pointerdown', ev => {
@@ -141,7 +148,15 @@
       const response = await fetch(`${root.dataset.rescheduleUrl}/${source.dataset.appointment}`, {method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded','X-CSRF-TOKEN':root.dataset.csrf},body});
       const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Reschedule failed. The appointment has been left unchanged.');
       const patient=source.dataset.patient, service=source.dataset.serviceName, oldDate=source.dataset.date; source.remove(); modal.hide();
-      if(data.manual_notice) window.alert(data.has_account ? 'Patient has no e-mail address. Please inform them manually.' : 'Patient has no account or e-mail address. Please inform them manually.');
+      if(data.manual_notice) {
+        notice.className='alert alert-warning mb-0';
+        notice.textContent=data.has_account
+          ? 'Appointment rescheduled successfully. The patient has no e-mail address; please inform them manually.'
+          : 'Appointment rescheduled successfully. The patient has no account or e-mail address; please inform them manually.';
+      } else {
+        notice.className='alert alert-success mb-0';
+        notice.textContent='Appointment rescheduled successfully.';
+      }
       const oldCell=document.querySelector(`[data-drop-date="${oldDate}"]`); if(oldCell){const badge=oldCell.querySelector('.badge');if(badge){const count=Math.max(0,(parseInt(badge.textContent)||1)-1);if(count)badge.textContent=`${count} appt`;else badge.parentElement.remove();}}
       const newCell=document.querySelector(`[data-drop-date="${targetDate}"]`); if(newCell&&targetDate!==oldDate){const badge=newCell.querySelector('.badge');if(badge)badge.textContent=`${(parseInt(badge.textContent)||0)+1} appt`;else newCell.insertAdjacentHTML('beforeend','<div><span class="badge text-bg-primary">1 appt</span></div>');}
       if (targetDate === root.dataset.selected) {
