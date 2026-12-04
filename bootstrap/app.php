@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\RoleMiddleware;
-use App\Http\Middleware\PreventBackHistoryCache;
 use App\Http\Middleware\SessionTimeout;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => RoleMiddleware::class]);
         $middleware->appendToGroup('web', SessionTimeout::class);
-        $middleware->appendToGroup('web', PreventBackHistoryCache::class);
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
