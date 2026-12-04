@@ -3,6 +3,12 @@
   $patientView = $patientView ?? false;
   $collection = $rows instanceof \Illuminate\Pagination\AbstractPaginator ? $rows->getCollection() : collect($rows);
   $grouped = $collection->groupBy(fn ($a) => $a->start_at->toDateString());
+
+  // Sort date groups: today + upcoming dates first (ascending), then past dates (descending).
+  $todayStr = now()->toDateString();
+  $upcoming = $grouped->filter(fn ($items, $date) => $date >= $todayStr)->sortKeys();
+  $past     = $grouped->filter(fn ($items, $date) => $date < $todayStr)->sortKeysDesc();
+  $grouped  = $upcoming->union($past);
 @endphp
 
 <div class="apt-list-card">
@@ -90,55 +96,7 @@
         @endif
 
         <template id="apt-tpl-{{ $a->appointment_id }}">
-          <div class="d-flex flex-wrap gap-2 mb-3">
-            <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
-            @if ($a->is_emergency)<span class="apt-badge apt-badge-emergency">Emergency</span>@endif
-            @if ($isNeedsResched)<span class="apt-badge apt-badge-needs-reschedule">Needs reschedule</span>@endif
-          </div>
-          <dl class="row mb-0 small">
-            <dt class="col-sm-4 text-secondary">Date &amp; Time</dt>
-            <dd class="col-sm-8 fw-semibold">{{ $a->start_at->format('l, M j, Y') }}<br>{{ $a->start_at->format('g:i A') }} – {{ $a->start_at->copy()->addMinutes($a->service->duration_minutes)->format('g:i A') }}</dd>
-
-            @unless ($patientView)
-              <dt class="col-sm-4 text-secondary">Patient</dt>
-              <dd class="col-sm-8">
-                <div class="fw-semibold">{{ $a->patient->full_name }}</div>
-                <div class="text-secondary">{{ $a->patient->patient_code }} @if ($a->patient->contact_number)· {{ $a->patient->contact_number }}@endif</div>
-              </dd>
-            @endunless
-
-            <dt class="col-sm-4 text-secondary">Procedure</dt>
-            <dd class="col-sm-8">{{ $a->service->service_name }}@if ($a->visit_number) (Visit #{{ $a->visit_number }})@endif</dd>
-
-            <dt class="col-sm-4 text-secondary">Dentist</dt>
-            <dd class="col-sm-8">{{ $a->dentist->name }}</dd>
-
-            @if ($isNeedsResched && ! $patientView)
-              <dt class="col-sm-4 text-secondary">Priority</dt>
-              <dd class="col-sm-8"><span class="badge text-bg-{{ $a->priority_badge_color }}">{{ $a->priority_order_label }}</span></dd>
-
-              <dt class="col-sm-4 text-secondary">Notification</dt>
-              <dd class="col-sm-8">
-                @if ($latestEmail && $latestEmail->status === 'sent')
-                  <span class="badge text-bg-success">Email Sent</span> <span class="text-secondary">{{ $latestEmail->sent_at?->format('M j, Y g:i A') }}</span>
-                @elseif ($latestEmail && $latestEmail->status === 'queued')
-                  <span class="badge text-bg-warning">Email Queued</span>
-                @elseif ($latestEmail && $latestEmail->status === 'failed')
-                  <span class="badge text-bg-danger">Email Failed</span> <span class="text-danger">{{ $latestEmail->error_message }}</span>
-                @else
-                  <span class="badge text-bg-secondary">No Email</span>
-                @endif
-                @if ($a->hasSecondReminder())
-                  <div class="mt-1"><span class="badge text-bg-info">2nd Email Sent (Call Pending)</span></div>
-                @endif
-              </dd>
-            @endif
-
-            @if ($a->status === 'cancelled' && ($a->rejection_reason || $a->cancel_reason))
-              <dt class="col-sm-4 text-secondary">Reason</dt>
-              <dd class="col-sm-8 text-danger">{{ $a->rejection_reason ?: $a->cancel_reason }}</dd>
-            @endif
-          </dl>
+          @include('appointments._details', ['a' => $a, 'patientView' => $patientView])
         </template>
       </div>
     @endforeach
