@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\Dentist;
+use App\Models\PatVisitRecord;
 use App\Models\Service;
 use App\Services\BookingService;
 use App\Services\Notifier;
 use App\Services\SlotUnavailable;
+use App\Support\Audit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AppointmentController extends Controller
 {
@@ -58,7 +61,7 @@ class AppointmentController extends Controller
             'no_show' => (int) ($groupedStatusCounts['no_show'] ?? 0),
         ];
 
-        $q = (clone $base)->with(['patient', 'service', 'dentist.user', 'emailLogs']);
+        $q = (clone $base)->with(['patient', 'service', 'dentist.user', 'emailLogs', 'visitRecord']);
 
         if ($isNeedsReschedule) {
             $todayStr = today()->toDateString();
@@ -112,7 +115,7 @@ class AppointmentController extends Controller
     {
         $patient = $request->user()->patient;
         abort_if(! $patient, 403);
-        $all = $patient->appointments()->with('service', 'dentist.user')->orderByDesc('start_at')->get();
+        $all = $patient->appointments()->with('service', 'dentist.user', 'visitRecord')->orderByDesc('start_at')->get();
 
         return view('appointments.mine', [
             'upcoming' => $all->filter(fn ($a) => $a->isOpen() && ($a->start_at->isFuture() || $a->needs_reschedule))->sortBy('start_at')->values(),
@@ -127,6 +130,66 @@ class AppointmentController extends Controller
         if ($appointment->status !== 'pending') return back()->withErrors(['action' => 'Only pending requests can be confirmed.']);
         $this->booking->confirm($appointment, $request->user()->user_id);
         return back()->with('status', 'Appointment confirmed. The patient was notified by e-mail.');
+    }
+
+    /**
+     * Staff marks a patient as arrived. A pat_visit_records row is the arrival marker;
+     * locking the appointment row makes a double-click create only one visit record.
+     */
+    public function arrive(Request $request, Appointment $appointment)
+    {
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff'), 403);
+        if (! $appointment->start_at->isToday()) {
+            return back()->withErrors(['action' => 'Only today\'s appointments can be marked as arrived.']);
+        }
+        if ($appointment->status !== 'confirmed') {
+            return back()->withErrors(['action' => 'Only confirmed appointments can be marked as arrived.']);
+        }
+
+        $visit = DB::transaction(function () use ($appointment) {
+            $locked = Appointment::where('appointment_id', $appointment->appointment_id)->lockForUpdate()->firstOrFail();
+
+            if (PatVisitRecord::where('appointment_id', $locked->appointment_id)->lockForUpdate()->exists()) {
+                return null;
+            }
+
+            return PatVisitRecord::create([
+                'patient_id' => $locked->patient_id,
+                'appointment_id' => $locked->appointment_id,
+                'dentist_id' => $locked->assigned_dentist_id,
+                'visit_date' => today()->toDateString(),
+            ]);
+        });
+
+        if (! $visit) {
+            return back()->with('status', $appointment->patient->full_name.' is already marked as arrived.');
+        }
+
+        Audit::log('create', 'pat_visit_records', $visit->visit_record_id, "Patient arrived for appointment #{$appointment->appointment_id}");
+
+        return back()->with('status', $appointment->patient->full_name.' has arrived. The record is now on going.');
+    }
+
+    /** Dentist starts (or reopens) the procedure screen for an on-going appointment. */
+    public function start(Request $request, Appointment $appointment)
+    {
+        $user = $request->user();
+        abort_unless(
+            $user->hasRole('dentist')
+                && $user->dentist
+                && (int) $appointment->assigned_dentist_id === (int) $user->dentist->dentist_id,
+            403
+        );
+
+        if (! $appointment->isOngoing()) {
+            return back()->withErrors([
+                'action' => 'The procedure screen opens after staff marks the patient as arrived.',
+            ]);
+        }
+
+        Audit::log('update', 'apt_appointments', $appointment->appointment_id, 'Procedure opened');
+
+        return redirect()->route('procedure.show', ['appointment' => $appointment->appointment_id]);
     }
 
     public function reject(Request $request, Appointment $appointment)

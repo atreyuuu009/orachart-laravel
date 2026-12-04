@@ -7,6 +7,7 @@ use App\Models\OdoConditionCode;
 use App\Models\OdoFinding;
 use App\Models\OdoFindingHistory;
 use App\Models\OdoTooth;
+use App\Models\PatVisitRecord;
 use App\Models\Patient;
 use App\Support\Audit;
 use Illuminate\Http\Request;
@@ -62,9 +63,15 @@ class OdontogramController extends Controller
             return response()->json(['message' => 'Choose a surface for this condition.'], 422);
         }
 
+        $values = ['notes' => $v['notes'] ?? null, 'recorded_by_dentist_id' => $dentist->dentist_id];
+        if (! empty($v['visit_record_id'])) {
+            $this->authorizeVisitRecord($request, $patient->patient_id, (int) $v['visit_record_id']);
+            $values['visit_record_id'] = (int) $v['visit_record_id'];
+        }
+
         $f = OdoFinding::updateOrCreate(
             ['patient_id' => $patient->patient_id, 'tooth_number' => $v['tooth_number'], 'surface' => $surface, 'condition_code_id' => $cond->condition_code_id],
-            ['notes' => $v['notes'] ?? null, 'recorded_by_dentist_id' => $dentist->dentist_id]
+            $values
         );
         $f->load('condition', 'dentist.user');
 
@@ -79,14 +86,20 @@ class OdontogramController extends Controller
         $v = $request->validate([
             'condition_code_id' => 'required|exists:odo_condition_codes,condition_code_id',
             'surface' => ['required', Rule::in(self::SURFACES)], 'notes' => 'nullable|string|max:500',
+            'visit_record_id' => 'nullable|integer|exists:pat_visit_records,visit_record_id',
         ]);
         $cond = OdoConditionCode::findOrFail($v['condition_code_id']);
         $old = $this->snapshot($finding->load('condition'));
-        $finding->update([
+        $values = [
             'condition_code_id' => $cond->condition_code_id,
             'surface' => $cond->applies_to === 'tooth' ? 'whole' : $v['surface'],
             'notes' => $v['notes'] ?? null, 'recorded_by_dentist_id' => $dentist->dentist_id,
-        ]);
+        ];
+        if (! empty($v['visit_record_id'])) {
+            $this->authorizeVisitRecord($request, $finding->patient_id, (int) $v['visit_record_id']);
+            $values['visit_record_id'] = (int) $v['visit_record_id'];
+        }
+        $finding->update($values);
         $finding->load('condition', 'dentist.user');
 
         $this->log('updated', $finding, $old, $this->snapshot($finding), $dentist);
@@ -129,9 +142,33 @@ class OdontogramController extends Controller
             'condition_code_id' => 'required|exists:odo_condition_codes,condition_code_id',
             'surface' => ['nullable', Rule::in(self::SURFACES)],
             'notes' => 'nullable|string|max:500',
+            'visit_record_id' => 'nullable|integer|exists:pat_visit_records,visit_record_id',
         ]);
         $data['surface'] = $data['surface'] ?? 'whole';
         return $data;
+    }
+
+    /**
+     * Findings written from the procedure screen must belong to this patient's
+     * visit and to the signed-in dentist's own on-going appointment. Admins can
+     * still use the general odontogram, but not write into a procedure.
+     */
+    private function authorizeVisitRecord(Request $request, int $patientId, int $visitRecordId): void
+    {
+        $user = $request->user();
+        abort_unless($user->hasRole('dentist') && $user->dentist, 403, 'Only dentists can edit a procedure odontogram.');
+
+        $visit = PatVisitRecord::with('appointment')
+            ->where('patient_id', $patientId)
+            ->findOrFail($visitRecordId);
+
+        abort_unless(
+            $visit->appointment
+                && (int) $visit->appointment->assigned_dentist_id === (int) $user->dentist->dentist_id,
+            403,
+            'You can only edit findings for your own appointment.'
+        );
+        abort_unless($visit->appointment->status === 'confirmed', 403, 'This procedure is no longer editable.');
     }
 
     private function snapshot(OdoFinding $f): array
@@ -152,6 +189,7 @@ class OdontogramController extends Controller
     {
         return [
             'id' => $f->finding_id, 'tooth' => $f->tooth_number, 'surface' => $f->surface, 'notes' => $f->notes,
+            'visit_record_id' => $f->visit_record_id,
             'condition_id' => $f->condition_code_id, 'code' => $f->condition?->code, 'label' => $f->condition?->label,
             'category' => $f->condition?->category, 'color' => $f->condition?->color_hex,
             'by' => $f->dentist?->name, 'at' => $f->updated_at ?? $f->recorded_at,

@@ -60,7 +60,11 @@
 
         <div class="apt-col-status">
           <div class="apt-status-group">
-            <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
+            @if ($a->isOngoing())
+              <span class="apt-badge apt-badge-ongoing" title="Patient arrived at {{ $a->visitRecord?->created_at?->format('g:i A') ?? 'today' }}">On going</span>
+            @else
+              <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
+            @endif
             @if ($a->is_emergency)
               <span class="apt-badge apt-badge-emergency">Emergency</span>
             @endif
@@ -73,6 +77,12 @@
         @if ($actions)
           <div class="apt-col-actions">
             <div class="apt-actions-group">
+              @if (! $patientView && auth()->user()->hasRole('admin', 'clinic_staff') && $a->canMarkArrived())
+                <form method="POST" action="{{ route('appointments.arrive', $a) }}">
+                  @csrf
+                  <button class="btn btn-sm apt-btn-arrive" type="submit">Patient arrived</button>
+                </form>
+              @endif
               @if ($isNeedsResched)
                 @if ($patientView)
                   <a href="{{ route('appointments.reschedule', $a) }}" class="btn btn-sm apt-btn-reschedule">Reschedule</a>

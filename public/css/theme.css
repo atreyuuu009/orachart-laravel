@@ -22,6 +22,11 @@
 .record-list dt { color: #6b7280; font-weight: 600; }
 .record-list dd { margin-bottom: .35rem; overflow-wrap: anywhere; }
 .record-alert { border-left: .35rem solid #dc3545; }
+.record-avatar { width: 58px; height: 58px; border-radius: 50%; background: #243b8f; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1.1rem; flex: none; }
+.health-alert { border-width: 2px !important; box-shadow: 0 0 0 .25rem rgba(220, 53, 69, .12); }
+.health-alert .card-header { letter-spacing: .03em; }
+.health-alert-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #842029; }
+.health-alert-value { font-weight: 600; color: #58151c; white-space: pre-wrap; overflow-wrap: anywhere; }
 .appointments-table-responsive { overflow: visible; }
 @media (max-width: 991.98px) { .appointments-table-responsive { overflow-x: auto; overflow-y: hidden; } }
 
@@ -263,6 +268,21 @@
 @media (max-width: 991px) { .odonto-scroll { overflow-x: auto; } .odonto-scroll .tooth-row { min-width: 760px; } }
 @media (max-width: 767px) { .odonto-3d-frame { height: 420px; } }
 
+/* ---------- procedure screen ---------- */
+.procedure-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  padding-top: .5rem;
+  padding-bottom: .5rem;
+  background: var(--bs-body-bg);
+}
+.procedure-sticky .card { backdrop-filter: blur(4px); }
+.procedure-sticky .record-avatar { width: 46px; height: 46px; font-size: .95rem; }
+@media (max-width: 767px) {
+  .procedure-sticky { position: static; padding: 0; }
+}
+
 /* ---------- appointments list redesign ---------- */
 .apt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: .9rem; }
 .apt-search-wrap { position: relative; flex: 1 1 260px; }
@@ -326,8 +346,11 @@
 .apt-badge-no_show { background: #e2e8f0; color: #334155; }
 .apt-badge-emergency { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 .apt-badge-needs-reschedule { background: #f59e0b; color: #fff; font-weight: 700; }
+.apt-badge-ongoing { background: #dff1ff; color: #243b8f; border: 1px solid #9cc9e8; font-weight: 700; }
+.apt-btn-arrive { background: #243b8f; border: 1px solid #243b8f; color: #fff; font-weight: 600; font-size: .8rem; padding: .3rem .75rem; border-radius: .5rem; white-space: nowrap; }
+.apt-btn-arrive:hover { background: #1b2f75; border-color: #1b2f75; color: #fff; }
 
-.apt-actions-group { display: flex; align-items: center; justify-content: flex-end; gap: .45rem; }
+.apt-actions-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .45rem; }
 .apt-btn-reschedule { background: #fff; border: 1px solid #d97706; color: #b45309; font-weight: 600; font-size: .8rem; padding: .3rem .75rem; border-radius: .5rem; white-space: nowrap; }
 .apt-btn-reschedule:hover { background: #f59e0b; border-color: #f59e0b; color: #fff; }
 .apt-btn-kebab { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: .5rem; border: 1px solid transparent; background: transparent; color: #64748b; }
