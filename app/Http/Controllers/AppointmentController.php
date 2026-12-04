@@ -256,7 +256,7 @@ class AppointmentController extends Controller
         }
 
         try {
-            $next = $this->booking->followUp($appointment, Carbon::parse($data['date'].' '.$data['time']), $request->user()->user_id);
+            $next = $this->booking->followUp($appointment, Carbon::parse($data['date'].' '.$data['time']), $request->user()->user_id, true);
         } catch (SlotUnavailable $e) {
             return back()->withErrors(['action' => $e->getMessage()]);
         }
@@ -290,7 +290,8 @@ class AppointmentController extends Controller
         try {
             $new = $this->booking->reschedule(
                 $appointment, Carbon::parse($v['date'].' '.$v['time']), $v['dentist_id'] ?? null,
-                $request->user()->user_id, $request->session()->getId()
+                $request->user()->user_id, $request->session()->getId(), null,
+                $request->user()->hasRole('admin', 'clinic_staff', 'dentist')
             );
         } catch (SlotUnavailable $e) {
             return back()->withInput()->withErrors(['time' => $e->getMessage()]);
