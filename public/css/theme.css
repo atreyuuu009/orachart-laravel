@@ -46,7 +46,6 @@
 .cta-band { background: var(--gs-primary); color: #fff; border-radius: 1.25rem; }
 .service-card { transition: transform .15s, box-shadow .15s; }
 .service-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(36,59,143,.12); }
-.service-card-image { display: block; width: 100%; height: 180px; object-fit: cover; border-radius: .85rem .85rem 0 0; background: #fff; }
 .price-old { text-decoration: line-through; color: #8a93a5; font-size: .85rem; }
 
 /* ---------- auth ---------- */
