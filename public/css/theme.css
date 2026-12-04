@@ -263,9 +263,9 @@
 .apt-sort-btn:hover { background: #fff; border-color: #e2e8f0; color: #0f172a; }
 
 .apt-list-card { background: #fff; border: 1px solid #e2e8f0; border-radius: .85rem; box-shadow: 0 1px 3px rgba(15, 23, 42, .04); overflow: visible; }
-.apt-date-header { display: flex; align-items: center; justify-content: space-between; padding: .6rem 1.25rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: .82rem; font-weight: 700; color: #334155; }
-.apt-date-header:first-child { border-top-left-radius: .85rem; border-top-right-radius: .85rem; }
-.apt-date-count { font-weight: 500; color: #64748b; }
+.apt-date-header { display: flex; align-items: center; justify-content: space-between; padding: .62rem 1.25rem; background: #eaf1ff; border-top: 1px solid #d2e0fc; border-bottom: 1px solid #d2e0fc; font-size: .84rem; font-weight: 700; color: #1e3a8a; }
+.apt-date-header:first-child { border-top: 0; border-top-left-radius: .85rem; border-top-right-radius: .85rem; }
+.apt-date-count { font-weight: 600; color: #3b5998; }
 
 .apt-row { display: grid; grid-template-columns: 105px minmax(170px, 1fr) minmax(210px, 1.3fr) 230px 145px; align-items: center; gap: 1rem; padding: .85rem 1.25rem .85rem calc(1.25rem - 3px); border-bottom: 1px solid #f1f5f9; border-left: 3px solid transparent; transition: background-color .12s ease; position: relative; }
 .apt-row.apt-row-no-actions { grid-template-columns: 105px minmax(170px, 1fr) minmax(210px, 1.3fr) 230px; }
@@ -285,6 +285,9 @@
 .apt-proc-sub { font-size: .78rem; color: #64748b; margin-top: 2px; }
 
 .apt-status-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; }
+.apt-status-note { font-size: .74rem; color: #64748b; margin-top: .25rem; text-align: right; }
+.apt-status-link { padding: 0; border: 0; background: none; color: #243b8f; font: inherit; font-weight: 600; text-decoration: underline; }
+.apt-status-link:hover { color: #0f172a; }
 .apt-badge { display: inline-flex; align-items: center; padding: .24rem .62rem; border-radius: 999px; font-size: .74rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .apt-badge-confirmed { background: #e0e7ff; color: #243b8f; }
 .apt-badge-pending { background: #ffedd5; color: #c2410c; }
@@ -311,6 +314,7 @@
   .apt-col-procedure { grid-column: 1 / -1; }
   .apt-col-status { grid-column: 1 / -1; justify-content: flex-start; }
   .apt-status-group { justify-content: flex-start; }
+  .apt-status-note { text-align: left; }
 }
 
 /* ---------- patients list redesign ---------- */

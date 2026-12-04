@@ -14,7 +14,7 @@
       <li><form method="POST" action="{{ route('appointments.confirm', $a) }}">@csrf<button class="dropdown-item">Confirm</button></form></li>
       <li><button type="button" class="dropdown-item" data-reason-action="{{ route('appointments.reject', $a) }}" data-reason-title="Reject request" data-reason-required="1">Reject…</button></li>
     @endif
-    @if ($a->isOpen())
+    @if ($a->isManageable())
       <li><a class="dropdown-item" href="{{ route('appointments.reschedule', $a) }}">Reschedule</a></li>
       @if (! $pv && $a->needs_reschedule)
         <li>
@@ -29,7 +29,7 @@
             data-dentist="{{ $a->dentist->name }}">Quick Reschedule…</button>
         </li>
       @endif
-      @if (! $pv && $a->status === 'confirmed' && $a->start_at->copy()->startOfDay()->lte(today()))
+      @if (! $pv && in_array($a->status, ['confirmed', 'rescheduled'], true) && $a->start_at->copy()->startOfDay()->lte(today()))
         <li><form method="POST" action="{{ route('appointments.complete', $a) }}">@csrf<button class="dropdown-item">Mark completed</button></form></li>
         @if ($a->start_at->isPast())
           <li><form method="POST" action="{{ route('appointments.noshow', $a) }}">@csrf<button class="dropdown-item">Mark no-show</button></form></li>
