@@ -953,18 +953,76 @@
     }
   }
 
+  // Lay out one jaw's FDI badges in tidy rows. Labels are sorted left-to-right
+  // and evenly spaced above (upper) or below (lower) the arch, with leader
+  // lines back to the tooth. On narrow screens they wrap into multiple rows.
+  function layoutLabelRow(list, jaw, w, h) {
+    if (!list.length) return;
+
+    list.sort(function (a, b) { return a.screen.x - b.screen.x; });
+
+    var minY = Infinity;
+    var maxY = -Infinity;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].screen.y < minY) minY = list[i].screen.y;
+      if (list[i].screen.y > maxY) maxY = list[i].screen.y;
+    }
+
+    var pad = 24;
+    var topSafe = 78;          // keep clear of the floating top toolbar
+    var bottomSafe = h - 64;   // keep clear of the Open slider
+    var badge = 30;
+    var gap = 5;
+    var minSpacing = badge + gap;
+    var available = Math.max(1, w - pad * 2);
+
+    var perRow = Math.max(1, Math.floor(available / minSpacing) + 1);
+    var rowCount = Math.ceil(list.length / perRow);
+    var rowGap = badge + 6;
+    var rowSize = Math.ceil(list.length / rowCount);
+
+    for (var row = 0; row < rowCount; row++) {
+      var chunk = list.slice(row * rowSize, (row + 1) * rowSize);
+      if (!chunk.length) continue;
+
+      var cMin = Infinity;
+      var cMax = -Infinity;
+      for (var j = 0; j < chunk.length; j++) {
+        if (chunk[j].screen.x < cMin) cMin = chunk[j].screen.x;
+        if (chunk[j].screen.x > cMax) cMax = chunk[j].screen.x;
+      }
+
+      var n = chunk.length;
+      var maxSpacing = n > 1 ? available / (n - 1) : 0;
+      var spacing = n > 1 ? Math.max(minSpacing, Math.min(52, maxSpacing, (cMax - cMin) / (n - 1))) : 0;
+      var totalW = spacing * (n - 1);
+      var startX = (cMin + cMax) / 2 - totalW / 2;
+      startX = clamp(startX, pad, w - pad - totalW);
+
+      var baseY;
+      if (jaw === 'upper') {
+        baseY = Math.max(topSafe + (rowCount - 1) * rowGap, minY - 38);
+      } else {
+        baseY = Math.min(bottomSafe - (rowCount - 1) * rowGap, maxY + 38);
+      }
+
+      var y = jaw === 'upper' ? baseY - row * rowGap : baseY + row * rowGap;
+
+      for (var k = 0; k < n; k++) {
+        chunk[k].screen.bx = startX + k * spacing;
+        chunk[k].screen.by = y;
+      }
+    }
+  }
+
   function updateLabels(w, h) {
     // The lower jaw moves with the opening slider, so refresh world matrices
     // before projecting the tooth centres.
     if (state.root) state.root.updateMatrixWorld(true);
 
-    // Centre of the mouth in screen space — labels fan out from here.
-    v3.copy(state.modelCenter).project(camera);
-    var cx = (v3.x * 0.5 + 0.5) * w;
-    var cy = (-v3.y * 0.5 + 0.5) * h;
-
     var active = [];
-    var offset = state.labelOffset;
+    var upperList = [];
+    var lowerList = [];
 
     for (var i = 0; i < state.teeth.length; i++) {
       var t = state.teeth[i];
@@ -1005,45 +1063,15 @@
       el.style.visibility = 'visible';
       el.style.opacity = alpha.toFixed(3);
 
-      var dx = sx - cx;
-      var dy = sy - cy;
-      var len = Math.hypot(dx, dy);
-      if (len < 1) {
-        dx = 0;
-        dy = t.jaw === 'upper' ? -1 : 1;
-        len = 1;
-      }
-      dx /= len;
-      dy /= len;
-
-      t.screen.bx = sx + dx * offset;
-      t.screen.by = sy + dy * offset;
-
       active.push(t);
+      if (t.jaw === 'upper') upperList.push(t);
+      else lowerList.push(t);
     }
 
-    // Relax overlapping badges.
-    var minDist = 31;
-    for (var iter = 0; iter < 3; iter++) {
-      for (var a = 0; a < active.length; a++) {
-        for (var b = a + 1; b < active.length; b++) {
-          var ta = active[a];
-          var tb = active[b];
-          var ddx = tb.screen.bx - ta.screen.bx;
-          var ddy = tb.screen.by - ta.screen.by;
-          var d = Math.hypot(ddx, ddy);
-          if (d > 0.001 && d < minDist) {
-            var push = (minDist - d) / 2;
-            ddx /= d;
-            ddy /= d;
-            ta.screen.bx -= ddx * push;
-            ta.screen.by -= ddy * push;
-            tb.screen.bx += ddx * push;
-            tb.screen.by += ddy * push;
-          }
-        }
-      }
-    }
+    // Organise the badges into clean rows instead of letting them crowd the
+    // teeth: upper labels above the arch, lower labels below it.
+    layoutLabelRow(upperList, 'upper', w, h);
+    layoutLabelRow(lowerList, 'lower', w, h);
 
     for (var k = 0; k < active.length; k++) {
       var tooth = active[k];

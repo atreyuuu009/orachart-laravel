@@ -1,0 +1,273 @@
+/* Patient Demographics — page styles (scoped to the analytics view). */
+
+.analytics-filter .btn {
+  white-space: nowrap;
+}
+
+.analytics-filter .btn-outline-secondary {
+  --bs-btn-color: #4a5568;
+  --bs-btn-border-color: #8a93a2;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #4a5568;
+  --bs-btn-hover-border-color: #4a5568;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #3d4759;
+  --bs-btn-active-border-color: #3d4759;
+}
+
+.analytics-muted {
+  color: #4a5568;
+}
+
+.analytics-filter .form-label {
+  font-weight: 600;
+  color: #333;
+  font-size: .875rem;
+  margin-bottom: .35rem;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .3rem .7rem;
+  border: 1px solid #c9d0dc;
+  border-radius: 999px;
+  background: #fff;
+  color: #243b8f;
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.filter-chip:hover,
+.filter-chip:focus-visible {
+  background: #eef2fb;
+  border-color: #243b8f;
+  color: #1b2f75;
+}
+
+.filter-chip:focus-visible {
+  outline: 2px solid #243b8f;
+  outline-offset: 2px;
+}
+
+.kpi-card .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-width: 0;
+}
+
+.kpi-label {
+  color: #333;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  color: #172033;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.kpi-delta {
+  color: #444;
+  font-size: .78rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  flex-wrap: wrap;
+}
+
+.kpi-delta .delta-arrow {
+  color: #243b8f;
+  font-size: .7rem;
+}
+
+.kpi-info {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #b9c0cc;
+  border-radius: 50%;
+  background: #fff;
+  color: #4a5568;
+  font-size: .72rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+}
+
+.kpi-info:hover,
+.kpi-info:focus-visible {
+  border-color: #243b8f;
+  color: #243b8f;
+}
+
+.kpi-info:focus-visible {
+  outline: 2px solid #243b8f;
+  outline-offset: 2px;
+}
+
+.analytics-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.analytics-charts > .chart-card {
+  min-width: 0;
+}
+
+.chart-card .card-body {
+  min-width: 0;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin-bottom: .75rem;
+  color: #333;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1px solid rgba(23, 32, 51, .28);
+  flex: 0 0 auto;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 300px;
+  min-width: 0;
+}
+
+.chart-wrap--donut {
+  height: 300px;
+}
+
+.chart-wrap > canvas {
+  position: relative;
+  z-index: 1;
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  background: rgba(255, 255, 255, .86);
+  color: #4a5568;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.chart-skeleton {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: .5rem;
+  background: linear-gradient(100deg, #eef1f6 20%, #f8f9fc 40%, #eef1f6 60%);
+  background-size: 200% 100%;
+  animation: chartSkeleton 1.1s linear infinite;
+}
+
+.chart-card.is-loading .chart-skeleton {
+  display: block;
+}
+
+.chart-card.is-loading .chart-empty {
+  display: none;
+}
+
+@keyframes chartSkeleton {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-skeleton { animation: none; }
+}
+
+.chart-note {
+  margin-top: .75rem;
+  line-height: 1.4;
+}
+
+.data-table {
+  border-top: 1px solid #e6e9ef;
+  padding: .25rem .75rem .5rem;
+  overflow-x: auto;
+}
+
+.data-table .table {
+  color: #333;
+  font-size: .85rem;
+}
+
+.data-table thead th {
+  color: #444;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 899.98px) {
+  .analytics-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .chart-wrap,
+  .chart-wrap--donut {
+    height: 260px;
+  }
+
+  .kpi-value {
+    font-size: 1.6rem;
+  }
+
+  .filter-chip {
+    font-size: .78rem;
+  }
+
+  .filter-chips {
+    gap: .4rem;
+  }
+}

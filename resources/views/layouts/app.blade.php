@@ -31,6 +31,7 @@
     ],
     'admin' => [
       ['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'],
+      ['admin.analytics', 'Patient Demographics', 'admin.analytics*', 'bi-bar-chart-line'],
       ['appointments.index', 'View Appointments', 'appointments.index', 'bi-calendar-check'],
       ['patients.index', 'Patients', 'patients.*', 'bi-people'],
       ['booking.staff', 'Create Appointment', 'booking.staff*', 'bi-calendar-plus'],
