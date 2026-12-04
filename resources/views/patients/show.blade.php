@@ -21,7 +21,7 @@
   $lastXray = $records->pluck('last_xray_date')->filter()->sortDesc()->first();
   $lastVisit = $records->sortByDesc('visit_date')->first()?->visit_date;
 @endphp
-<div class="row g-3">
+<div class="row g-3 mb-3">
 @if($me->hasRole('clinic_staff','dentist') && $outstandingPayments->isNotEmpty())<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex justify-content-between align-items-center"><h2 class="h6 mb-0 text-danger-emphasis"><i class="bi bi-cash-coin me-2"></i>Outstanding payment balances</h2><a href="{{ route('payments.index',['outstanding'=>1]) }}" class="small">View all</a></div><div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>Bill</th><th>Date</th><th>Original total</th><th>Balance</th><th>Status</th></tr></thead><tbody>@foreach($outstandingPayments as $payment)<tr><td><a href="{{ route('payments.show',$payment) }}">#{{ $payment->payment_id }}</a></td><td>{{ $payment->payment_date?->format('M j, Y') }}</td><td>₱{{ number_format($payment->total_amount,2) }}</td><td class="fw-semibold text-danger">₱{{ number_format($payment->balance_amount,2) }}</td><td>{{ str_replace('_',' ',$payment->status) }}</td></tr>@endforeach</tbody></table></div></div></section></div>@endif
 
 @if($hasAlerts)<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex align-items-start gap-3"><span class="text-danger fs-4 lh-1"><i class="bi bi-exclamation-triangle-fill"></i></span><div class="flex-grow-1"><div class="fw-bold text-danger-emphasis mb-2">Clinical alerts</div><div class="row g-2 small">
@@ -31,8 +31,22 @@
 @if($checklistLabels->isNotEmpty())<div class="col-md-6"><span class="fw-semibold">Checklist:</span> {{ $checklistLabels->join(', ') }}@if(in_array('other',$selectedChecklist,true)&&$otherDetails) — {{ $otherDetails }}@endif</div>@endif
 </div></div></div></div></section></div>@endif
 
-<div class="col-lg-7"><section class="card h-100">
-  <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center"><span><i class="bi bi-person-vcard me-2"></i>Identity and contact</span><span class="small fw-normal text-secondary">{{ $patient->patient_code }}</span></div>
+</div>
+
+<ul class="nav nav-tabs patient-record-tabs mb-3 flex-nowrap overflow-auto" id="patientRecordTabs" role="tablist">
+  <li class="nav-item" role="presentation"><button class="nav-link active" id="identification-tab" data-bs-toggle="tab" data-bs-target="#identification-pane" type="button" role="tab" aria-controls="identification-pane" aria-selected="true">Identification</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="attachments-tab" data-bs-toggle="tab" data-bs-target="#attachments-pane" type="button" role="tab" aria-controls="attachments-pane" aria-selected="false">Attachments</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="health-profile-tab" data-bs-toggle="tab" data-bs-target="#health-profile-pane" type="button" role="tab" aria-controls="health-profile-pane" aria-selected="false">Health profile</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="dental-records-tab" data-bs-toggle="tab" data-bs-target="#dental-records-pane" type="button" role="tab" aria-controls="dental-records-pane" aria-selected="false">Dental records</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="privacy-consent-tab" data-bs-toggle="tab" data-bs-target="#privacy-consent-pane" type="button" role="tab" aria-controls="privacy-consent-pane" aria-selected="false">Data privacy consent</button></li>
+</ul>
+
+<div class="tab-content" id="patientRecordTabContent">
+<div class="tab-pane fade show active" id="identification-pane" role="tabpanel" aria-labelledby="identification-tab" tabindex="0">
+<div class="row g-3">
+
+<div class="col-12"><section class="card h-100">
+  <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center"><span><i class="bi bi-person-vcard me-2"></i>Personal information</span><span class="small fw-normal text-secondary">{{ $patient->patient_code }}</span></div>
   <div class="card-body">
     <div class="record-section">
       <h3 class="record-section-title">Personal details</h3>
@@ -74,7 +88,11 @@
   </div>
 </section></div>
 
-<div class="col-lg-5"><section class="card h-100">
+</div>
+</div>
+
+<div class="tab-pane fade" id="health-profile-pane" role="tabpanel" aria-labelledby="health-profile-tab" tabindex="0"><div class="row g-3">
+<div class="col-12"><section class="card h-100">
   <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-start gap-2"><span class="text-nowrap"><i class="bi bi-heart-pulse me-2"></i>Health profile</span>@if($hp?->last_reviewed_at)<span class="small fw-normal text-secondary text-end">Reviewed {{ $hp->last_reviewed_at->format('M j, Y') }}<br>by {{ $hp->updatedBy?->full_name ?? 'Unknown' }}</span>@endif</div>
   <div class="card-body">
 @if($canEditHealth)
@@ -120,8 +138,11 @@
   </div>
 </section></div>
 
+</div></div>
+
+<div class="tab-pane fade" id="privacy-consent-pane" role="tabpanel" aria-labelledby="privacy-consent-tab" tabindex="0"><div class="row g-3">
 @if($me->hasRole('clinic_staff'))
-<div class="col-lg-7"><section class="card h-100">
+<div class="col-12"><section class="card h-100">
   <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check me-2"></i>Data privacy consent</div>
   <div class="card-body">
     @if($canRecordConsent)
@@ -136,7 +157,7 @@
   </div>
 </section></div>
 @else
-<div class="col-lg-7"><section class="card h-100">
+<div class="col-12"><section class="card h-100">
   <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check me-2"></i>Data privacy consent</div>
   <div class="card-body">
     @forelse($consents as $consent)
@@ -151,20 +172,10 @@
 </section></div>
 @endif
 
-<div class="col-lg-5"><section class="card h-100">
-  <div class="card-header bg-white fw-bold"><i class="bi bi-folder2-open me-2"></i>Dental records</div>
-  <div class="card-body">
-    <dl class="row record-list mb-0 small">
-      <dt class="col-6">Last X-ray</dt><dd class="col-6">{{ $lastXray?->format('M j, Y') ?? 'No date recorded' }}</dd>
-      <dt class="col-6">Attachments</dt><dd class="col-6">{{ $patient->attachments->count() }} {{ $patient->attachments->count() === 1 ? 'file' : 'files' }}</dd>
-      @if($records->isNotEmpty())
-      <dt class="col-6">Last visit</dt><dd class="col-6">{{ $lastVisit?->format('M j, Y') ?? '—' }}</dd>
-      <dt class="col-6">Visit records</dt><dd class="col-6">{{ $records->count() }}</dd>
-      @endif
-    </dl>
-  </div>
-</section></div>
+</div></div>
 
+<div class="tab-pane fade" id="attachments-pane" role="tabpanel" aria-labelledby="attachments-tab" tabindex="0">
+<div class="row g-3">
 @if($canUpload)<div class="col-12"><section class="card">
   <div class="card-header bg-white fw-bold"><i class="bi bi-upload me-2"></i>Upload attachment</div>
   <div class="card-body">
@@ -191,6 +202,24 @@
   </div>
 </section></div>@endif
 
+</div>
+</div>
+
+<div class="tab-pane fade" id="dental-records-pane" role="tabpanel" aria-labelledby="dental-records-tab" tabindex="0"><div class="row g-3">
+<div class="col-12"><section class="card h-100">
+  <div class="card-header bg-white fw-bold"><i class="bi bi-folder2-open me-2"></i>Dental records</div>
+  <div class="card-body">
+    <dl class="row record-list mb-0 small">
+      <dt class="col-6">Last X-ray</dt><dd class="col-6">{{ $lastXray?->format('M j, Y') ?? 'No date recorded' }}</dd>
+      <dt class="col-6">Attachments</dt><dd class="col-6">{{ $patient->attachments->count() }} {{ $patient->attachments->count() === 1 ? 'file' : 'files' }}</dd>
+      @if($records->isNotEmpty())
+      <dt class="col-6">Last visit</dt><dd class="col-6">{{ $lastVisit?->format('M j, Y') ?? '—' }}</dd>
+      <dt class="col-6">Visit records</dt><dd class="col-6">{{ $records->count() }}</dd>
+      @endif
+    </dl>
+  </div>
+</section></div>
+
 @if($canWriteVisits || $records->isNotEmpty())<div class="col-12 mt-2"><hr class="my-2"><h2 class="h5 mb-0"><i class="bi bi-journal-medical me-2"></i>Clinical history</h2></div>@endif
 
 @if($canWriteVisits)<div class="col-12"><details class="card"><summary class="card-header bg-white fw-semibold">Add per-visit clinical record</summary><div class="card-body"><form method="POST" action="{{ route('patients.visits.store',$patient) }}">@csrf<div class="row g-3">
@@ -214,6 +243,7 @@
 </article></div>@endforeach
 
 @if($appointments->isNotEmpty())<div class="col-12 mt-2"><hr class="my-2"><section class="card"><div class="card-header bg-white fw-bold"><i class="bi bi-calendar-check me-2"></i>Recent appointments</div><div class="card-body"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Service</th><th>Dentist</th><th>Status</th></tr></thead><tbody>@foreach($appointments as $appointment)<tr><td>{{ $appointment->start_at->format('M j, Y g:i A') }}</td><td>{{ $appointment->service?->service_name }}</td><td>{{ $appointment->dentist?->name }}</td><td>{{ ucfirst(str_replace('_',' ',$appointment->status)) }}</td></tr>@endforeach</tbody></table></div></div></section></div>@endif
+</div>
 </div>
 @endsection
 @push('scripts')
