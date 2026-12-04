@@ -30,9 +30,13 @@
         </li>
       @endif
       @if (! $pv && in_array($a->status, ['confirmed', 'rescheduled'], true) && $a->start_at->copy()->startOfDay()->lte(today()))
-        <li><form method="POST" action="{{ route('appointments.complete', $a) }}">@csrf<button class="dropdown-item">Mark completed</button></form></li>
-        @if ($a->start_at->isPast())
-          <li><form method="POST" action="{{ route('appointments.noshow', $a) }}">@csrf<button class="dropdown-item">Mark no-show</button></form></li>
+        @if ($a->isOngoing())
+          <li><span class="dropdown-item-text small text-secondary">Procedure in progress — the dentist must finish it first.</span></li>
+        @else
+          <li><form method="POST" action="{{ route('appointments.complete', $a) }}">@csrf<button class="dropdown-item">Mark completed</button></form></li>
+          @if ($a->start_at->isPast())
+            <li><form method="POST" action="{{ route('appointments.noshow', $a) }}">@csrf<button class="dropdown-item">Mark no-show</button></form></li>
+          @endif
         @endif
       @endif
       <li><hr class="dropdown-divider"></li>

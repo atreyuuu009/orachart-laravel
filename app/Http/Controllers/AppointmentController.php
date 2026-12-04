@@ -225,6 +225,12 @@ class AppointmentController extends Controller
             return back()->withErrors(['action' => 'This appointment is in the future.']);
         }
 
+        if ($appointment->isOngoing()) {
+            return back()->withErrors([
+                'action' => 'This procedure is still in progress. The assigned dentist must finish it from the procedure screen before it can be completed.',
+            ]);
+        }
+
         $this->booking->complete($appointment);
         return back()->with('status', 'Appointment marked as completed.');
     }
@@ -305,5 +311,15 @@ class AppointmentController extends Controller
             'dentist_id' => $appointment->assigned_dentist_id,
             'slots' => $schedule->suggestSlots($appointment, 3),
         ]);
+    }
+
+    // ------------------------------------------------------------ guard
+    private function authorizeManage(Request $request, Appointment $a, bool $patientAllowed = false): void
+    {
+        $u = $request->user();
+        if ($u->hasRole('admin', 'clinic_staff')) return;
+        if ($u->hasRole('dentist') && (int) optional($u->dentist)->dentist_id === (int) $a->assigned_dentist_id) return;
+        if ($patientAllowed && $u->hasRole('patient') && (int) optional($u->patient)->patient_id === (int) $a->patient_id) return;
+        abort(403);
     }
 }
