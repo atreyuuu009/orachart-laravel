@@ -71,7 +71,4 @@
   <a class="small" href="{{ route($isPatient ? 'appointments.mine' : 'appointments.index') }}">View all</a></div>
   @include('appointments._table', ['rows' => $recent, 'actions' => false, 'empty' => 'No appointments yet.'])</div>
 
-@if ($isPatient)
-  @include('partials.services', ['categories' => $categories])
-@endif
 @endsection
