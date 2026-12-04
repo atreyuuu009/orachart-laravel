@@ -26,6 +26,32 @@ class Appointment extends Model
     public function treatmentPlan() { return $this->belongsTo(TreatmentPlan::class, 'treatment_plan_id'); }
     public function replacement() { return $this->hasOne(self::class, 'rescheduled_from_appointment_id', 'appointment_id'); }
     public function emailLogs() { return $this->hasMany(EmailLog::class, 'related_appointment_id'); }
+    public function visitRecord() { return $this->hasOne(PatVisitRecord::class, 'appointment_id', 'appointment_id'); }
+
+    /** The patient has physically arrived: a visit record exists for this appointment. */
+    public function isArrived(): bool
+    {
+        if ($this->relationLoaded('visitRecord')) {
+            return $this->visitRecord !== null;
+        }
+
+        return $this->visitRecord()->exists();
+    }
+
+    /** Confirmed + arrived + not completed = currently in the chair / waiting. */
+    public function isOngoing(): bool
+    {
+        return $this->status === 'confirmed' && $this->isArrived();
+    }
+
+    /** Staff may mark arrival only for today's confirmed appointments without a visit record. */
+    public function canMarkArrived(): bool
+    {
+        return $this->status === 'confirmed'
+            && $this->start_at !== null
+            && $this->start_at->isToday()
+            && ! $this->isArrived();
+    }
 
     public function latestRescheduleEmail(): ?EmailLog
     {

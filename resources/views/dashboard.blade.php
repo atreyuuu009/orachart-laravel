@@ -38,6 +38,27 @@
   </div>
 @endif
 
+@if ($ongoingArrivals->isNotEmpty())
+  <div class="alert alert-info border-info shadow-sm mb-4">
+    <div class="fw-bold mb-2"><i class="bi bi-person-check-fill me-2"></i>Patients waiting for you today</div>
+    <div class="d-flex flex-column gap-2">
+      @foreach ($ongoingArrivals as $arrival)
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <strong>{{ $arrival->patient->full_name }}</strong> has arrived
+            ({{ $arrival->visitRecord?->created_at?->format('H:i') ?? $arrival->start_at->format('H:i') }}).
+            <span class="text-secondary small">{{ $arrival->service?->service_name }}</span>
+          </div>
+          <a class="btn btn-sm btn-primary"
+             href="{{ route('patients.record', ['patient' => $arrival->patient_id, 'appointment' => $arrival->appointment_id]) }}">
+            Open records
+          </a>
+        </div>
+      @endforeach
+    </div>
+  </div>
+@endif
+
 @unless ($isPatient)
   <div class="card mb-4"><div class="card-header bg-white fw-bold">Today's appointments ({{ now()->format('M j') }})</div>
     @include('appointments._table', ['rows' => $today, 'actions' => false, 'empty' => 'No open appointments today.'])</div>

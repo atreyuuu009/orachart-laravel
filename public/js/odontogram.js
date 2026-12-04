@@ -18,6 +18,13 @@
 
   let patientId = null, findings = [], selected = null, editing = null;
   let viewerReady = false;
+  const visitRecordId = cfg.visitRecordId ? Number(cfg.visitRecordId) : null;
+
+  function notifyChanged() {
+    window.dispatchEvent(new CustomEvent('odonto:findings-changed', {
+      detail: { patientId, findings },
+    }));
+  }
 
   const api = async (url, method = 'GET', body) => {
     const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: body ? JSON.stringify(body) : undefined });
@@ -171,21 +178,30 @@
     const d = await api(cfg.findingsUrl + '/' + patientId + '/findings');
     findings = d.findings;
     $('patientInfo').innerHTML = '<strong>' + esc(d.patient.name) + '</strong> · ' + esc(d.patient.code) + ' · Age ' + d.patient.age + (d.patient.sex ? ' · ' + esc(d.patient.sex) : '');
-    if (d.patient.age < 13) $('showPrimary').checked = true;
-    $('primaryWrap').classList.toggle('d-none', !$('showPrimary').checked);
+    if (d.patient.age < 13 && $('showPrimary')) $('showPrimary').checked = true;
+    if ($('primaryWrap') && $('showPrimary')) {
+      $('primaryWrap').classList.toggle('d-none', !$('showPrimary').checked);
+    }
     draw();
     selectInViewer();
+    notifyChanged();
   }
 
   // ------------------------------------------------------------------- events
-  $('patientSelect').addEventListener('change', (e) => loadPatient(e.target.value).catch((err) => alert(err.message)));
-  $('showPrimary').addEventListener('change', (e) => {
-    $('primaryWrap').classList.toggle('d-none', !e.target.checked);
-    draw();
-  });
-  $('toothJump').addEventListener('change', (e) => {
-    if (e.target.value) select(Number(e.target.value));
-  });
+  if ($('patientSelect')) {
+    $('patientSelect').addEventListener('change', (e) => loadPatient(e.target.value).catch((err) => alert(err.message)));
+  }
+  if ($('showPrimary')) {
+    $('showPrimary').addEventListener('change', (e) => {
+      $('primaryWrap').classList.toggle('d-none', !e.target.checked);
+      draw();
+    });
+  }
+  if ($('toothJump')) {
+    $('toothJump').addEventListener('change', (e) => {
+      if (e.target.value) select(Number(e.target.value));
+    });
+  }
 
   $('toothFindings').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
@@ -196,7 +212,7 @@
         $('notesInput').value = f.notes || ''; $('saveFinding').textContent = 'Save changes'; $('cancelEdit').classList.remove('d-none'); syncSurface();
       } else if (del && confirm('Remove this finding? It stays in the history log.')) {
         await api(cfg.findingsUrl + '/findings/' + del.dataset.del, 'DELETE');
-        findings = findings.filter((x) => x.id != del.dataset.del); draw();
+        findings = findings.filter((x) => x.id != del.dataset.del); draw(); notifyChanged();
       }
     } catch (err) { alert(err.message); }
   });
@@ -208,6 +224,7 @@
       e.preventDefault();
       const applies = $('condSelect').selectedOptions[0].dataset.applies;
       const body = { condition_code_id: $('condSelect').value, surface: applies === 'tooth' ? 'whole' : $('surfaceSelect').value, notes: $('notesInput').value };
+      if (visitRecordId) body.visit_record_id = visitRecordId;
       try {
         if (editing) {
           const f = await api(cfg.findingsUrl + '/findings/' + editing.id, 'PUT', body);
@@ -216,7 +233,7 @@
           const f = await api(cfg.findingsUrl + '/' + patientId + '/findings', 'POST', { ...body, tooth_number: selected });
           findings = findings.filter((x) => x.id !== f.id).concat(f);
         }
-        resetForm(); draw();
+        resetForm(); draw(); notifyChanged();
       } catch (err) { alert(err.message); }
     });
   }
@@ -231,5 +248,8 @@
   });
 
   draw();
-  if (cfg.selected) { $('patientSelect').value = cfg.selected; loadPatient(cfg.selected); }
+  if (cfg.selected) {
+    if ($('patientSelect')) $('patientSelect').value = cfg.selected;
+    loadPatient(cfg.selected);
+  }
 })();

@@ -5,6 +5,7 @@
 @endphp
 <div class="d-flex flex-wrap gap-2 mb-3">
   <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
+  @if ($a->isOngoing())<span class="apt-badge apt-badge-ongoing">On going</span>@endif
   @if ($a->is_emergency)<span class="apt-badge apt-badge-emergency">Emergency</span>@endif
   @if ($isNeedsResched)<span class="apt-badge apt-badge-needs-reschedule">Needs reschedule</span>@endif
 </div>

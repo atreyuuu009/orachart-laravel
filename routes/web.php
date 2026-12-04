@@ -11,7 +11,9 @@ use App\Http\Controllers\InstallmentReviewController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\OdontogramController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PatientRecordController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProcedureController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserManagementController;
@@ -90,6 +92,7 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::get('/patients', [PatientController::class, 'index'])->name('patients.index');
+        Route::get('/patients/{patient}/record', [PatientRecordController::class, 'show'])->middleware('role:admin,dentist')->name('patients.record');
         Route::get('/patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
         Route::get('/patients/{patient}/attachments/{attachment}', [PatientController::class, 'downloadClinic'])->name('patients.attachments.download.clinic');
         Route::get('/patients/{patient}/attachments/{attachment}/view', [PatientController::class, 'viewAttachment'])->name('patients.attachments.view');
@@ -131,6 +134,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/calendar/reschedule/{appointment}', [CalendarController::class, 'reschedule'])->name('calendar.reschedule');
     });
     Route::middleware('role:admin,clinic_staff')->group(function () {
+        Route::post('/appointments/{appointment}/arrive', [AppointmentController::class, 'arrive'])->name('appointments.arrive');
+    });
+    Route::middleware('role:dentist')->group(function () {
+        Route::post('/appointments/{appointment}/start', [AppointmentController::class, 'start'])->name('appointments.start');
+    });
+    Route::middleware('role:admin,clinic_staff')->group(function () {
         Route::get('/appointments/create', [BookingController::class, 'createForPatient'])->name('booking.staff');
         Route::post('/appointments', [BookingController::class, 'storeForPatient'])->name('booking.staff.store');
     });
@@ -139,6 +148,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('appointments.cancel');
     Route::get('/appointments/{appointment}/reschedule', [AppointmentController::class, 'rescheduleForm'])->name('appointments.reschedule');
     Route::post('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule.store');
+
+    // ---- procedure screen (Task 2)
+    Route::middleware('role:admin,dentist')->prefix('procedure')->name('procedure.')->group(function () {
+        Route::get('/{appointment}/finished', [ProcedureController::class, 'finished'])->name('finished');
+        Route::get('/{appointment}', [ProcedureController::class, 'show'])->name('show');
+    });
+    Route::middleware('role:dentist')->prefix('procedure/{appointment}')->name('procedure.')->group(function () {
+        Route::patch('/notes', [ProcedureController::class, 'updateNotes'])->name('notes');
+        Route::post('/prescriptions', [ProcedureController::class, 'storePrescription'])->name('prescriptions.store');
+        Route::delete('/prescriptions/{prescription}', [ProcedureController::class, 'destroyPrescription'])->name('prescriptions.destroy');
+        Route::post('/finish', [ProcedureController::class, 'finish'])->name('finish');
+    });
 
     // ---- admin-managed dentist schedules and days off
     Route::middleware('role:admin')->group(function () {
