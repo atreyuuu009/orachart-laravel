@@ -13,8 +13,8 @@
   $allergies = trim((string) ($hp?->allergies ?? ''));
   $medicalConditions = trim((string) ($hp?->medical_conditions ?? ''));
   $currentMedications = trim((string) ($hp?->current_medications ?? ''));
-  $patientNotes = e($appointment->patient_notes ?? '');
-  $patientNotes = preg_replace('/\[emergency\]/i', '<span class="apt-badge apt-badge-emergency">Emergency</span>', $patientNotes);
+  $toothFactors = \App\Support\NoteTags::parse($appointment->patient_notes);
+  $patientNotes = e(\App\Support\NoteTags::strip($appointment->patient_notes ?? ''));
   $isFinished = $appointment->status === 'completed';
   $bloodType = $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown';
   $initials = strtoupper(mb_substr($patient->first_name, 0, 1).mb_substr($patient->last_name, 0, 1));
@@ -108,8 +108,8 @@
         <div class="rec-kv-label">Time</div>
         <div class="rec-kv-value">
           {{ $appointment->start_at->format('g:i A') }}
-          @if ($appointment->service)
-            &ndash; {{ $appointment->start_at->copy()->addMinutes((int) $appointment->service->duration_minutes)->format('g:i A') }}
+          @if ($appointment->treatment_end)
+            &ndash; {{ $appointment->treatment_end->format('g:i A') }}
           @endif
         </div>
       </div>
@@ -132,6 +132,9 @@
             <span class="apt-badge apt-badge-emergency ms-1">Emergency</span>
           @endif
         </div>
+        @if (! empty($toothFactors))
+          <div class="small mb-1"><span class="apt-badge rec-badge-indigo">Tooth details: {{ \App\Support\NoteTags::describe($toothFactors) }}</span></div>
+        @endif
         <div>{!! nl2br($patientNotes ?: 'No notes provided.') !!}</div>
       </div>
     @endif

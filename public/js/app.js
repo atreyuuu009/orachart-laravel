@@ -73,6 +73,19 @@ document.addEventListener('click', (e) => {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('followModal')).show();
     return;
   }
+  // Adjust treatment duration modal
+  const ad = e.target.closest('[data-adjust-action]');
+  if (ad) {
+    const form = document.getElementById('adjustDurationForm');
+    if (!form) return;
+    form.action = ad.dataset.adjustAction;
+    const input = document.getElementById('adjustDurationInput');
+    if (input) input.value = ad.dataset.currentDuration || '';
+    const err = document.getElementById('adjustDurationError');
+    if (err) err.textContent = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('adjustDurationModal')).show();
+    return;
+  }
   // Appointment details modal
   const det = e.target.closest('[data-apt-details], [data-apt-url]');
   if (det) {

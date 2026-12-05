@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     // booking JSON (used by public/js/booking.js)
     Route::get('/booking/slots', [BookingController::class, 'slots'])->name('booking.slots');
     Route::post('/booking/hold', [BookingController::class, 'hold'])->name('booking.hold');
+    Route::get('/booking/tooth-suggestion', [BookingController::class, 'toothSuggestion'])->name('booking.tooth-suggestion');
 
     // ---- patient
     Route::middleware('role:patient')->group(function () {
@@ -140,6 +141,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/appointments/{appointment}/complete', [AppointmentController::class, 'complete'])->name('appointments.complete');
         Route::post('/appointments/{appointment}/no-show', [AppointmentController::class, 'noShow'])->name('appointments.noshow');
         Route::post('/appointments/{appointment}/follow-up', [AppointmentController::class, 'followUp'])->name('appointments.followup');
+        Route::post('/appointments/{appointment}/adjust-duration', [AppointmentController::class, 'adjustDuration'])->name('appointments.adjust-duration');
         Route::get('/appointments/{appointment}/suggested-slots', [AppointmentController::class, 'suggestedSlots'])->name('appointments.suggested_slots');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
         Route::get('/calendar/day-data', [CalendarController::class, 'dayData'])->name('calendar.day-data');

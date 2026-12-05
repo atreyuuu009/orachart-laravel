@@ -249,6 +249,28 @@ class AppointmentController extends Controller
         return back()->with('status', 'Marked as no-show.');
     }
 
+    /** Staff/dentist changes the treatment length without moving the start time. */
+    public function adjustDuration(Request $request, Appointment $appointment)
+    {
+        $this->authorizeManage($request, $appointment);
+
+        if (! in_array($appointment->status, ['pending', 'confirmed'], true) || ! $appointment->start_at->isFuture()) {
+            return back()->withErrors(['duration' => 'Only future pending or confirmed appointments can have their length adjusted.']);
+        }
+
+        $data = $request->validate([
+            'duration_minutes' => 'required|integer|min:5|max:480',
+        ]);
+
+        try {
+            $this->booking->adjustDuration($appointment, (int) $data['duration_minutes'], $request->user()->user_id);
+        } catch (SlotUnavailable $e) {
+            return back()->withErrors(['duration' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Appointment length updated to '.$data['duration_minutes'].' minutes.');
+    }
+
     public function followUp(Request $request, Appointment $appointment)
     {
         $this->authorizeManage($request, $appointment);

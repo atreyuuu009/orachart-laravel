@@ -100,6 +100,7 @@
             </span>
             <span class="btn btn-sm btn-outline-primary flex-none" id="procActionLabel">Browse</span>
           </button>
+          @include('booking._duration_factors', ['mode' => $mode])
         </div>
       </section>
 
@@ -179,6 +180,7 @@
   <input type="hidden" name="service_id" id="serviceId" value="{{ old('service_id') }}">
   <button type="button" class="btn btn-outline-primary booking-compact-field text-start mb-1" data-bs-toggle="modal" data-bs-target="#procModal" id="procBtn">Select a procedure…</button>
   <div class="small text-secondary mb-4" id="procMeta"></div>
+  @include('booking._duration_factors', ['mode' => $mode])
 
   <h5 class="mb-3">Schedule</h5>
   @include('booking._picker', ['dentists' => $dentists])
@@ -217,8 +219,8 @@
       <div class="proc-group mb-3"><div class="fw-bold text-primary mb-2">{{ $c->category_name }}</div>
         @foreach ($c->services as $s)
           <label class="proc-option mb-2" data-name="{{ strtolower($s->service_name) }}">
-            <input type="radio" name="proc_pick" value="{{ $s->service_id }}" data-name="{{ $s->service_name }}" data-duration="{{ $s->duration_label }}" data-price="{{ $s->price_label }}">
-            <span class="flex-fill"><strong>{{ $s->service_name }}</strong><br><small class="text-secondary">About {{ $s->duration_label }} · {{ $s->price_label }}</small></span>
+            <input type="radio" name="proc_pick" value="{{ $s->service_id }}" data-name="{{ $s->service_name }}" data-duration="{{ $s->duration_label }}" data-price="{{ $s->price_label }}" data-has-rules="{{ $s->has_duration_rules ? '1' : '0' }}">
+            <span class="flex-fill"><strong>{{ $s->service_name }}</strong><br><small class="text-secondary">{{ $s->duration_label }} · {{ $s->price_label }}</small></span>
           </label>
         @endforeach
       </div>
@@ -228,6 +230,6 @@
 </div></div></div>
 @endsection
 @push('scripts')
-<script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), exclude: null, mode: @json($mode)};</script>
+<script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), toothSuggestionUrl: @json(route('booking.tooth-suggestion')), durationRules: @json($durationRules ?? []), exclude: null, mode: @json($mode)};</script>
 <script src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
 @endpush

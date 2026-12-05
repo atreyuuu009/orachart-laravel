@@ -16,6 +16,13 @@
     @endif
     @if ($a->isManageable())
       <li><a class="dropdown-item" href="{{ route('appointments.reschedule', $a) }}">Reschedule</a></li>
+      @if (! $pv && in_array($a->status, ['pending', 'confirmed'], true) && $a->start_at->isFuture())
+        <li>
+          <button type="button" class="dropdown-item"
+            data-adjust-action="{{ route('appointments.adjust-duration', $a) }}"
+            data-current-duration="{{ $a->treatment_minutes }}">Adjust duration…</button>
+        </li>
+      @endif
       @if (! $pv && $a->needs_reschedule)
         <li>
           <button type="button" class="dropdown-item quick-reschedule-btn"
