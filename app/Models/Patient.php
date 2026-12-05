@@ -18,6 +18,7 @@ class Patient extends Model
 
     public function user() { return $this->belongsTo(User::class, 'user_id'); }
     public function healthProfile() { return $this->hasOne(HealthProfile::class, 'patient_id'); }
+    public function healthReviews() { return $this->hasMany(HealthReview::class, 'patient_id')->orderByDesc('reviewed_at'); }
     public function consents() { return $this->hasMany(Consent::class, 'patient_id'); }
     public function appointments() { return $this->hasMany(Appointment::class, 'patient_id'); }
     public function visitRecords() { return $this->hasMany(VisitRecord::class, 'patient_id')->orderByDesc('visit_date'); }

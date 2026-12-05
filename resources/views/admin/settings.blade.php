@@ -300,6 +300,7 @@
       ['slot_lock_minutes', 'Slot hold while booking (min)', 1, 30], ['max_patients_per_day', 'Max patients per day (clinic)', 1, 200],
       ['emergency_release_minutes', 'Release unused emergency slots (min before)', 0, 240], ['arrival_notice_minutes', 'Ask patients to arrive early (min)', 0, 120],
       ['reminder_hours_before', 'Reminder e-mail (hours before)', 1, 168], ['session_timeout_minutes', 'Inactivity logout (minutes)', 5, 120],
+      ['health_review_months', 'Health & medication review due (months)', 1, 60],
       ['installment_min_amount', 'Installment minimum (₱)', 10000, 10000000], ['installment_max_months', 'Installment maximum months', 2, 60],
     ] as [$k, $label, $min, $max])
       <div class="col-md-6 col-lg-4"><label class="form-label">{{ $label }}</label><input type="number" class="form-control settings-rule-input" name="{{ $k }}" min="{{ $min }}" max="{{ $max }}" value="{{ old($k, $rules[$k]) }}" required></div>

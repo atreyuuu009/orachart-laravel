@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\Dentist;
-use App\Models\HealthProfile;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\HealthReviewService;
 use App\Services\Notifier;
 use App\Services\PatientService;
 use App\Services\SlotUnavailable;
@@ -20,21 +20,100 @@ use Illuminate\Support\Facades\DB;
 
 class BookingController extends Controller
 {
-    public function __construct(private BookingService $booking, private AvailabilityService $availability) {}
+    public function __construct(
+        private BookingService $booking,
+        private AvailabilityService $availability,
+        private HealthReviewService $healthReviews,
+    ) {}
 
     // ------------------------------------------------------------- forms
     public function create(Request $request)
     {
         $patient = $request->user()->patient()->with('healthProfile')->first();
         abort_if(! $patient, 403, 'No patient record is linked to this account.');
-        return view('booking.form', $this->formData() + ['mode' => 'patient', 'patient' => $patient]);
+        return view('booking.form', $this->formData() + [
+            'mode' => 'patient',
+            'patient' => $patient,
+            'health' => $this->healthState($patient, 'patient'),
+        ]);
     }
 
     public function createForPatient()
     {
         $patients = Patient::orderBy('last_name')->orderBy('first_name')
             ->get(['patient_id', 'patient_code', 'first_name', 'middle_name', 'last_name', 'contact_number']);
-        return view('booking.form', $this->formData() + ['mode' => 'staff', 'patients' => $patients, 'patient' => null]);
+        return view('booking.form', $this->formData() + [
+            'mode' => 'staff',
+            'patients' => $patients,
+            'patient' => null,
+            'health' => $this->staffHealthState(),
+        ]);
+    }
+
+    private function healthState(Patient $patient, string $source): array
+    {
+        $profile = $patient->healthProfile;
+
+        return [
+            'values' => $this->healthReviews->latestValues($profile),
+            'official' => $this->healthReviews->officialValues($profile),
+            'due' => $this->healthReviews->requiresFullReview($patient),
+            'date_due' => $this->healthReviews->isDue($patient),
+            'due_at' => $this->healthReviews->dueAt($profile),
+            'last_reviewed_at' => $profile?->last_reviewed_at,
+            'minor' => $this->healthReviews->isMinor($patient),
+            'guardian' => [
+                'name' => $patient->guardian_name,
+                'relationship' => $patient->guardian_relationship,
+                'contact_number' => $patient->emergency_contact_number,
+                'occupation' => null,
+            ],
+            'force_full' => $source !== 'patient',
+            'source' => $source,
+            'pending' => $this->healthReviews->pendingSelfReport($profile),
+            'months' => $this->healthReviews->months(),
+        ];
+    }
+
+    private function staffHealthState(): array
+    {
+        return [
+            'values' => $this->healthReviews->latestValues(null),
+            'official' => $this->healthReviews->officialValues(null),
+            'due' => true,
+            'date_due' => false,
+            'due_at' => null,
+            'last_reviewed_at' => null,
+            'minor' => false,
+            'guardian' => ['name' => null, 'relationship' => null, 'contact_number' => null, 'occupation' => null],
+            'force_full' => true,
+            'source' => 'staff',
+            'pending' => null,
+            'months' => $this->healthReviews->months(),
+        ];
+    }
+
+    /** Health values for the staff booking form after a patient is selected. */
+    public function patientHealth(Request $request, Patient $patient)
+    {
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
+        $patient->load('healthProfile');
+
+        $state = $this->healthState($patient, 'staff');
+        return response()->json([
+            'values' => $state['values'],
+            'official' => $state['official'],
+            'due' => $state['due'],
+            'date_due' => $state['date_due'],
+            'due_at' => $state['due_at']?->toDateString(),
+            'last_reviewed_at' => $state['last_reviewed_at']?->format('M j, Y'),
+            'minor' => $state['minor'],
+            'guardian' => $state['guardian'],
+            'pending' => $state['pending'] ? [
+                'reported_at' => $state['pending']['reported_at']->format('M j, Y'),
+                'values' => $state['pending']['values'],
+            ] : null,
+        ]);
     }
 
     private function formData(): array
@@ -112,32 +191,24 @@ class BookingController extends Controller
 
     public function store(Request $request)
     {
-        $v = $request->validate($this->rules() + [
-            'health_reviewed' => 'accepted',
-            'health_changed' => 'nullable|boolean',
-            'allergies' => 'nullable|string|max:2000',
-            'medical_conditions' => 'nullable|string|max:2000',
-            'current_medications' => 'nullable|string|max:2000',
-        ], ['health_reviewed.accepted' => 'Please confirm that you reviewed your health information.']);
-
-        $patient = $request->user()->patient;
+        $v = $request->validate($this->rules());
+        $patient = $request->user()->patient()->with('healthProfile')->first();
         abort_if(! $patient, 403);
 
-        $profile = HealthProfile::firstOrCreate(['patient_id' => $patient->patient_id], ['blood_type' => 'unknown']);
-        $update = ['last_reviewed_at' => now(), 'updated_by_user_id' => $request->user()->user_id];
-        if ($request->boolean('health_changed')) {
-            $update += [
-                'allergies' => $v['allergies'] ?? null,
-                'medical_conditions' => $v['medical_conditions'] ?? null,
-                'current_medications' => $v['current_medications'] ?? null,
-            ];
+        $health = $this->healthReviews->validateBooking($request, $patient, 'patient');
+        $status = Settings::bool('auto_confirm_bookings') ? 'confirmed' : 'pending';
+
+        try {
+            $a = DB::transaction(function () use ($request, $v, $patient, $health, $status) {
+                $appointment = $this->createBooking($request, $v, $patient->patient_id, $status, false, 'online');
+                $this->healthReviews->submit($patient, $health, $request->user(), 'patient', $appointment);
+                return $appointment;
+            });
+        } catch (SlotUnavailable $e) {
+            return back()->withInput()->withErrors(['time' => $e->getMessage()]);
         }
 
-        $status = Settings::bool('auto_confirm_bookings') ? 'confirmed' : 'pending';
-        $a = $this->place($request, $v, $patient->patient_id, $status);
-        if (! $a instanceof Appointment) return $a;          // redirect-back response on failure
-
-        $profile->update($update);
+        $this->notifyBooking($a, $status);
         return redirect()->route('appointments.mine')->with('status', $status === 'confirmed'
             ? 'Your appointment is confirmed. A confirmation e-mail is on its way.'
             : 'Your request was sent. We will e-mail you once the clinic confirms it.');
@@ -155,16 +226,36 @@ class BookingController extends Controller
             'sex' => 'nullable|in:male,female,other',
             'contact_number' => ['required_if:patient_mode,new', 'nullable', 'regex:/^[0-9+\-\s()]{7,20}$/'],
             'email' => 'nullable|email|max:255',
+            'booking_mode' => 'nullable|in:online,at_clinic',
         ]);
+
+        $user = $request->user();
+        $patient = $v['patient_mode'] === 'existing'
+            ? Patient::with('healthProfile')->findOrFail((int) $v['patient_id'])
+            : new Patient(['birth_date' => $v['birth_date']]);
+
+        // Staff/walk-in reviews are always full reviews completed with the patient.
+        $healthSource = $user->hasRole('dentist') ? 'dentist' : 'staff';
+        $health = $this->healthReviews->validateBooking($request, $patient, $healthSource);
+        $mode = $request->input('booking_mode') === 'online' ? 'online' : 'at_clinic';
 
         // For a walk-in the patient record is created in the SAME transaction as the booking,
         // so if the slot was just taken nothing is left behind.
-        $patient = $v['patient_mode'] === 'existing'
-            ? (int) $v['patient_id']
-            : fn () => $patients->create($v, null, $request->user())->patient_id;
-        $a = $this->place($request, $v, $patient, 'confirmed', true);
-        if (! $a instanceof Appointment) return $a;
+        try {
+            $a = DB::transaction(function () use ($request, $v, $patient, $health, $healthSource, $mode, $patients, $user) {
+                $patientModel = $v['patient_mode'] === 'existing'
+                    ? $patient
+                    : $patients->create($v, null, $user);
 
+                $appointment = $this->createBooking($request, $v, $patientModel->patient_id, 'confirmed', true, $mode);
+                $this->healthReviews->submit($patientModel, $health, $user, $healthSource, $appointment);
+                return $appointment;
+            });
+        } catch (SlotUnavailable $e) {
+            return back()->withInput()->withErrors(['time' => $e->getMessage()]);
+        }
+
+        $this->notifyBooking($a, 'confirmed');
         return redirect()->route('appointments.index')->with('status', 'Appointment created and confirmed.');
     }
 
@@ -174,31 +265,29 @@ class BookingController extends Controller
         return $request->user()->hasRole('admin', 'clinic_staff', 'dentist');
     }
 
-    /** Shared: parse the slot, book it, send the right e-mail. Returns the Appointment or a redirect. */
-    private function place(Request $request, array $v, int|callable $patient, string $status, bool $ignoreNotice = false)
+    private function createBooking(Request $request, array $v, int $patientId, string $status, bool $ignoreNotice, string $mode): Appointment
     {
         $emergency = $request->boolean('emergency');
         $notes = trim(($emergency ? '[EMERGENCY] '.($v['emergency_details'] ?? '').' ' : '').($v['notes'] ?? ''));
 
-        try {
-            $a = DB::transaction(fn () => $this->booking->book([
-                'patient_id' => is_callable($patient) ? $patient() : $patient, 'service_id' => $v['service_id'],
-                'dentist_id' => $v['dentist_id'] ?? null,
-                'start' => Carbon::parse($v['date'].' '.$v['time']),
-                'emergency' => $emergency, 'notes' => $notes ?: null, 'status' => $status,
-                'booked_by' => $request->user()->user_id, 'confirmed_by' => $status === 'confirmed' ? $request->user()->user_id : null,
-                'session' => $request->session()->getId(), 'ignore_notice' => $ignoreNotice,
-            ]));
-        } catch (SlotUnavailable $e) {
-            return back()->withInput()->withErrors(['time' => $e->getMessage()]);
-        }
+        return $this->booking->book([
+            'patient_id' => $patientId, 'service_id' => $v['service_id'],
+            'dentist_id' => $v['dentist_id'] ?? null,
+            'start' => Carbon::parse($v['date'].' '.$v['time']),
+            'emergency' => $emergency, 'notes' => $notes ?: null, 'status' => $status,
+            'booked_by' => $request->user()->user_id, 'confirmed_by' => $status === 'confirmed' ? $request->user()->user_id : null,
+            'session' => $request->session()->getId(), 'ignore_notice' => $ignoreNotice,
+            'booking_mode' => $mode,
+        ]);
+    }
 
+    private function notifyBooking(Appointment $a, string $status): void
+    {
         if ($status === 'confirmed') {
             Notifier::forAppointment('booking_confirmed', $a);
             $this->booking->queueReminder($a);
         } else {
             Notifier::forAppointment('booking_received', $a);
         }
-        return $a;
     }
 }

@@ -57,7 +57,7 @@ class BookingService
      *
      * @param array{patient_id:int,service_id:int,dentist_id?:?int,start:Carbon,emergency?:bool,notes?:?string,status?:string,
      *              booked_by?:?int,confirmed_by?:?int,session?:?string,exclude?:?int,rescheduled_from?:?int,
-     *              treatment_plan_id?:?int,visit_number?:?int,ignore_notice?:bool} $d
+     *              treatment_plan_id?:?int,visit_number?:?int,ignore_notice?:bool,booking_mode?:?string} $d
      */
     public function book(array $d): Appointment
     {
@@ -85,6 +85,7 @@ class BookingService
                 'end_at' => $d['start']->copy()->addMinutes($dur + Settings::int('buffer_after_minutes')),
                 'status' => $d['status'] ?? 'pending',
                 'is_emergency' => $emergency,
+                'booking_mode' => ($d['booking_mode'] ?? 'online') === 'at_clinic' ? 'at_clinic' : 'online',
                 'rescheduled_from_appointment_id' => $d['rescheduled_from'] ?? null,
                 'patient_notes' => isset($d['notes']) ? mb_substr($d['notes'], 0, 500) : null,
                 'booked_by_user_id' => $d['booked_by'] ?? null,
@@ -115,7 +116,7 @@ class BookingService
                 'booked_by' => $byUserId, 'confirmed_by' => $byUserId, 'session' => $session, 'exclude' => $old->appointment_id,
                 'rescheduled_from' => $old->appointment_id,
                 'treatment_plan_id' => $old->treatment_plan_id, 'visit_number' => $old->visit_number,
-                'ignore_notice' => $ignoreNotice,
+                'ignore_notice' => $ignoreNotice, 'booking_mode' => $old->booking_mode,
             ]);
             $old->update(['status' => 'rescheduled', 'needs_reschedule' => 0]);
             Notifier::cancelQueued($old->appointment_id);
@@ -180,6 +181,7 @@ class BookingService
                 'patient_id' => $prev->patient_id, 'service_id' => $prev->service_id, 'dentist_id' => $prev->assigned_dentist_id,
                 'start' => $start, 'status' => 'confirmed', 'booked_by' => $byUserId, 'confirmed_by' => $byUserId,
                 'treatment_plan_id' => $plan->treatment_plan_id, 'visit_number' => $next, 'ignore_notice' => $ignoreNotice,
+                'booking_mode' => $prev->booking_mode,
             ]);
             return $a;
         });
