@@ -31,8 +31,7 @@ class PaymentController extends Controller
                 'id' => $service->service_id, 'name' => $service->service_name, 'price' => (float) $service->price_min_amount,
                 'unit' => $service->pricing_unit, 'extra' => (float) ($service->additional_unit_price_amount ?? 0),
             ])->values(),
-            'discounts' => Discount::where('is_active', 1)->where('discount_name', '!=', 'RCT Restoration Promo')->orderBy('discount_name')->get(),
-            'appointments' => Appointment::whereIn('status', ['confirmed', 'completed'])->with('patient')->orderByDesc('start_at')->limit(300)->get()]);
+            'discounts' => Discount::where('is_active', 1)->where('discount_name', '!=', 'RCT Restoration Promo')->orderBy('discount_name')->get()]);
     }
 
     public function store(Request $request, PaymentService $service)
@@ -50,7 +49,7 @@ class PaymentController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1'], 'items.*.unit_price_amount' => ['required', 'numeric', 'min:0'],
             'items.*.tooth_number' => ['nullable', 'integer', 'between:1,32'],
         ]);
-        if ($data['appointment_id'] && Appointment::whereKey($data['appointment_id'])->value('patient_id') != $data['patient_id']) {
+        if (!empty($data['appointment_id']) && Appointment::whereKey($data['appointment_id'])->value('patient_id') != $data['patient_id']) {
             return back()->withErrors(['appointment_id' => 'The selected appointment belongs to a different patient.'])->withInput();
         }
         $payment = $service->create($data, (int) $request->user()->user_id);

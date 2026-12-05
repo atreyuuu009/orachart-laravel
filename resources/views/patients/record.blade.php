@@ -3,264 +3,497 @@
 @section('page_title', $patient->full_name)
 @section('page_subtitle', 'Patient record · '.$patient->patient_code)
 @section('page_actions')
-  <a class="btn btn-outline-secondary bg-white" href="{{ route('dashboard') }}">Back to dashboard</a>
+  <a class="btn rec-btn-secondary" href="{{ route('dashboard') }}">
+    <i class="bi bi-arrow-left me-1"></i>Back to dashboard
+  </a>
 @endsection
 @section('content')
 @php
   $hp = $patient->healthProfile;
-  $healthChecklist = ['heart_condition'=>'Heart condition','high_blood_pressure'=>'High blood pressure','diabetes'=>'Diabetes','asthma'=>'Asthma','bleeding_disorder'=>'Bleeding disorder','medication_allergy'=>'Medication allergy','pregnancy'=>'Pregnancy','smoking'=>'Smoking','other'=>'Other'];
+  $healthChecklist = [
+    'heart_condition' => 'Heart condition',
+    'high_blood_pressure' => 'High blood pressure',
+    'diabetes' => 'Diabetes',
+    'asthma' => 'Asthma',
+    'bleeding_disorder' => 'Bleeding disorder',
+    'medication_allergy' => 'Medication allergy',
+    'pregnancy' => 'Pregnancy',
+    'smoking' => 'Smoking',
+    'other' => 'Other',
+  ];
   $storedChecklist = $hp?->structured_checklist ?? [];
   $selectedChecklist = array_is_list($storedChecklist) ? $storedChecklist : ($storedChecklist['items'] ?? []);
   $selectedChecklist = old('checklist', $selectedChecklist);
   $otherDetails = old('checklist_other', array_is_list($storedChecklist) ? '' : ($storedChecklist['other_details'] ?? ''));
   $plan = $appointment->treatmentPlan;
   $notes = e($appointment->patient_notes ?? '');
-  $notes = preg_replace('/\[emergency\]/i', '<span class="badge text-bg-danger">EMERGENCY</span>', $notes);
+  $notes = preg_replace('/\[emergency\]/i', '<span class="apt-badge apt-badge-emergency">Emergency</span>', $notes);
   $arrivalTime = $appointment->visitRecord?->created_at;
+  $bloodType = $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown';
+  $initials = strtoupper(mb_substr($patient->first_name, 0, 1).mb_substr($patient->last_name, 0, 1));
 @endphp
 
-{{-- a. Patient strip --}}
-<div class="card mb-3">
-  <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+{{-- Patient hero strip --}}
+<div class="rec-hero-card mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div class="d-flex align-items-center gap-3">
-      <div class="record-avatar">{{ strtoupper(mb_substr($patient->first_name, 0, 1).mb_substr($patient->last_name, 0, 1)) }}</div>
+      <div class="rec-avatar">{{ $initials }}</div>
       <div>
-        <h2 class="h4 mb-1">{{ $patient->full_name }}</h2>
-        <div class="text-secondary small">
-          {{ $patient->age }} years old · {{ $patient->patient_code }} ·
-          Blood type {{ $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown' }}
+        <h2 class="rec-hero-name">{{ $patient->full_name }}</h2>
+        <div class="rec-meta-chips">
+          <span class="rec-meta-chip">{{ $patient->patient_code }}</span>
+          <span class="rec-meta-chip">{{ $patient->age }} years old</span>
+          @if (filled($patient->sex))
+            <span class="rec-meta-chip">{{ ucfirst($patient->sex) }}</span>
+          @endif
+          <span class="rec-meta-chip">Blood type: {{ $bloodType }}</span>
         </div>
       </div>
     </div>
-    <div class="d-flex align-items-center gap-2">
+
+    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
       @if ($appointment->isOngoing())
-        <span class="apt-badge apt-badge-ongoing fs-6">On going</span>
+        <span class="apt-badge apt-badge-ongoing">On going</span>
         @if ($arrivalTime)
           <span class="small text-secondary">Arrived {{ $arrivalTime->format('g:i A') }}</span>
         @endif
+      @endif
+      @if ($canStart && $appointment->isOngoing())
+        <form method="POST" action="{{ route('appointments.start', $appointment) }}" class="ms-sm-2">
+          @csrf
+          <button class="btn btn-sm rec-btn-primary" type="submit">
+            <i class="bi bi-play-circle me-1"></i>Start procedure
+          </button>
+        </form>
       @endif
     </div>
   </div>
 </div>
 
-{{-- a. RED health alert: deliberately impossible to miss --}}
-<section class="card health-alert border-danger mb-3">
-  <div class="card-header bg-danger text-white fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <span class="fs-6"><i class="bi bi-exclamation-triangle-fill me-2"></i>HEALTH ALERT — CHECK BEFORE TREATMENT</span>
-    <span class="small fw-normal">
-      @if ($hp?->last_reviewed_at)
-        Last reviewed {{ $hp->last_reviewed_at->format('M j, Y g:i A') }}
-      @else
-        Health profile not reviewed yet
-      @endif
+{{-- Clinical safety alert strip --}}
+<section class="rec-alert-card mb-3" aria-label="Health alert">
+  <div class="rec-alert-head">
+    <span class="rec-alert-title">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>Health alert &mdash; check before treatment</span>
     </span>
+    @if ($hp?->last_reviewed_at)
+      <span class="apt-badge rec-badge-reviewed">
+        Reviewed {{ $hp->last_reviewed_at->format('M j, Y g:i A') }}
+      </span>
+    @else
+      <span class="apt-badge rec-badge-unreviewed">
+        Health profile not reviewed yet
+      </span>
+    @endif
   </div>
-  <div class="card-body bg-danger-subtle">
-    <div class="row g-3">
-      <div class="col-md-4">
-        <div class="health-alert-label">Allergies</div>
-        <div class="health-alert-value">{{ $hp?->allergies ?: 'None recorded' }}</div>
+  <div class="rec-alert-grid">
+    <div class="rec-alert-cell">
+      <div class="rec-alert-label">Allergies</div>
+      <div class="rec-alert-value {{ filled($hp?->allergies) ? '' : 'rec-alert-empty' }}">
+        {{ $hp?->allergies ?: 'None recorded' }}
       </div>
-      <div class="col-md-4">
-        <div class="health-alert-label">Medical conditions</div>
-        <div class="health-alert-value">{{ $hp?->medical_conditions ?: 'None recorded' }}</div>
+    </div>
+    <div class="rec-alert-cell">
+      <div class="rec-alert-label">Medical conditions</div>
+      <div class="rec-alert-value {{ filled($hp?->medical_conditions) ? '' : 'rec-alert-empty' }}">
+        {{ $hp?->medical_conditions ?: 'None recorded' }}
       </div>
-      <div class="col-md-4">
-        <div class="health-alert-label">Current medications</div>
-        <div class="health-alert-value">{{ $hp?->current_medications ?: 'None recorded' }}</div>
+    </div>
+    <div class="rec-alert-cell">
+      <div class="rec-alert-label">Current medications</div>
+      <div class="rec-alert-value {{ filled($hp?->current_medications) ? '' : 'rec-alert-empty' }}">
+        {{ $hp?->current_medications ?: 'None recorded' }}
       </div>
     </div>
   </div>
 </section>
 
-{{-- Full chart details, available directly from the arrival screen. --}}
-<div class="row g-3 mb-3">
-  <div class="col-lg-7"><section class="card h-100">
-    <div class="card-header bg-white fw-bold"><i class="bi bi-person-vcard me-2"></i>Identity and contact</div>
-    <div class="card-body"><div class="row g-3 small">
-      @foreach ([
-        'First name' => $patient->first_name, 'Middle name' => $patient->middle_name,
-        'Last name' => $patient->last_name, 'Date of birth' => $patient->birth_date?->format('M j, Y'),
-        'Age' => $patient->age.' years', 'Sex' => ucfirst($patient->sex ?? ''),
-        'Contact number' => $patient->contact_number, 'Email' => $patient->email,
-        'Address' => $patient->address, 'Emergency contact' => $patient->emergency_contact_name,
-        'Relationship' => $patient->emergency_contact_relationship, 'Emergency phone' => $patient->emergency_contact_number,
-        'Guardian' => $patient->guardian_name, 'Guardian relationship' => $patient->guardian_relationship,
-        'Linked account' => $patient->user?->email,
-      ] as $label => $value)
-        <div class="col-sm-6"><div class="text-secondary">{{ $label }}</div><div class="fw-semibold">{{ filled($value) ? $value : '—' }}</div></div>
-      @endforeach
-    </div></div>
-  </section></div>
-  <div class="col-lg-5"><section class="card h-100">
-    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-start gap-2"><span><i class="bi bi-heart-pulse me-2"></i>Health profile</span>@if($hp?->last_reviewed_at)<span class="small fw-normal text-secondary text-end">Reviewed {{ $hp->last_reviewed_at->format('M j, Y') }}@if($hp->updatedBy)<br>by {{ $hp->updatedBy->name }}@endif</span>@endif</div>
-    <div class="card-body small">
-      @if($canEditHealth)
-        <form method="POST" action="{{ route('patients.health', $patient) }}">
-          @csrf @method('PUT')
-          <div class="text-uppercase text-secondary fw-semibold small mb-2">Medical alerts</div>
-          <div class="mb-2"><label class="form-label small">Blood type</label><select class="form-select form-select-sm" name="blood_type">@foreach(['unknown','A+','A-','B+','B-','AB+','AB-','O+','O-'] as $blood)<option value="{{ $blood }}" @selected(old('blood_type',$hp?->blood_type ?? 'unknown')===$blood)>{{ $blood === 'unknown' ? 'Unknown' : $blood }}</option>@endforeach</select></div>
-          @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)
-            <div class="mb-2"><label class="form-label small">{{ $label }}</label><textarea class="form-control form-control-sm" rows="2" name="{{ $field }}">{{ old($field,$hp?->$field) }}</textarea></div>
-          @endforeach
-          <hr class="my-2">
-          <div class="text-uppercase text-secondary fw-semibold small mb-2">Dental history</div>
-          <div class="mb-2"><label class="form-label small">Oral / dental history</label><textarea class="form-control form-control-sm" rows="2" name="oral_history">{{ old('oral_history',$hp?->oral_history) }}</textarea></div>
-          <hr class="my-2">
-          <div class="text-uppercase text-secondary fw-semibold small mb-2">Screening checklist</div>
-          <div class="d-flex flex-wrap gap-2">@foreach($healthChecklist as $key=>$label)<label class="form-check form-check-inline small me-1"><input id="record-checklist-{{ $key }}" class="form-check-input" type="checkbox" name="checklist[]" value="{{ $key }}" @checked(in_array($key,$selectedChecklist,true))> <span class="form-check-label">{{ $label }}</span></label>@endforeach</div>
-          <div id="record-checklist-other-details" class="mt-2 {{ in_array('other',$selectedChecklist,true)?'':'d-none' }}"><label for="record-checklist-other-text" class="form-label small">Please specify other condition</label><input id="record-checklist-other-text" type="text" name="checklist_other" class="form-control form-control-sm" maxlength="1000" value="{{ $otherDetails }}" placeholder="Describe the condition"></div>
-          <button class="btn btn-sm btn-primary mt-3">Save health profile</button>
-        </form>
-      @else
-        <div class="text-secondary">Blood type</div><div class="mb-2">{{ $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown' }}</div>
-        @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)<div class="text-secondary">{{ $label }}</div><div class="mb-2">{!! nl2br(e($hp?->$field ?: '—')) !!}</div>@endforeach
-        <div class="text-secondary">Dental history</div><div class="mb-3">{!! nl2br(e($hp?->oral_history ?: '—')) !!}</div>
-        <div class="text-secondary">Screening checklist</div><div class="mb-2">{{ count($selectedChecklist) ? collect($selectedChecklist)->map(fn ($item) => $healthChecklist[$item] ?? $item)->join(', ') : 'None recorded' }}</div>
-        <div class="text-secondary">Other health details</div><div>{!! nl2br(e($otherDetails ?: '—')) !!}</div>
-      @endif
-    </div>
-  </section></div>
-</div>
-{{-- b. Today's appointment --}}
-<div class="card mb-3">
-  <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-calendar-check me-2"></i>Today's appointment</span>
-    @if ($plan && $appointment->visit_number)
-      <span class="badge text-bg-primary">Visit {{ $appointment->visit_number }} of {{ $plan->planned_visits }}</span>
-    @endif
-  </div>
-  <div class="card-body">
-    <div class="row g-3 small">
-      <div class="col-md-5">
-        <div class="text-secondary fw-semibold">Service</div>
-        <div class="fs-6 fw-semibold">{{ $appointment->service?->service_name }}</div>
+{{-- Balanced main clinical overview: Visit + Identity on left, Health Profile on right --}}
+<div class="row g-3 align-items-start mb-3">
+  <div class="col-lg-7 d-flex flex-column gap-3">
+    {{-- Today's appointment --}}
+    <section class="rec-card">
+      <div class="rec-card-header">
+        <span><i class="bi bi-calendar-check me-2"></i>Today's appointment</span>
+        @if ($plan && $appointment->visit_number)
+          <span class="apt-badge rec-badge-indigo">Visit {{ $appointment->visit_number }} of {{ $plan->planned_visits }}</span>
+        @else
+          <span class="rec-card-header-meta">{{ $appointment->start_at->format('l, M j') }}</span>
+        @endif
       </div>
-      <div class="col-md-4">
-        <div class="text-secondary fw-semibold">Time</div>
-        <div class="fs-6 fw-semibold">
-          {{ $appointment->start_at->format('g:i A') }}
-          @if ($appointment->service)
-            – {{ $appointment->start_at->copy()->addMinutes((int) $appointment->service->duration_minutes)->format('g:i A') }}
-          @endif
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="text-secondary fw-semibold">Dentist</div>
-        <div class="fs-6 fw-semibold">{{ $appointment->dentist?->name ?? 'Unassigned' }}</div>
-      </div>
-    </div>
-
-    @if (filled($appointment->patient_notes) || $appointment->is_emergency)
-      <div class="alert {{ $appointment->is_emergency ? 'alert-danger' : 'alert-warning' }} mt-3 mb-0">
-        <div class="fw-bold mb-1">
-          <i class="bi bi-chat-left-text me-1"></i>Patient notes
-          @if ($appointment->is_emergency)
-            <span class="badge text-bg-danger ms-1">EMERGENCY</span>
-          @endif
-        </div>
-        <div>{!! nl2br($notes ?: 'No notes provided.') !!}</div>
-      </div>
-    @endif
-  </div>
-</div>
-
-{{-- c. Past records (excludes the arrival record for this appointment) --}}
-<div class="card mb-3">
-  <div class="card-header bg-white fw-bold"><i class="bi bi-journal-medical me-2"></i>Past records</div>
-  @if ($pastRecords->isEmpty())
-    <div class="card-body text-secondary">First visit, no past records</div>
-  @else
-    <div class="list-group list-group-flush">
-      @foreach ($pastRecords as $record)
-        <div class="list-group-item">
-          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-            <div>
-              <span class="fw-bold">{{ $record->visit_date?->format('M j, Y') }}</span>
-              @if ($record->appointment_id)
-                <span class="badge text-bg-light ms-1">Appointment #{{ $record->appointment_id }}</span>
+      <div class="rec-card-body">
+        <div class="rec-kv-grid">
+          <div>
+            <div class="rec-kv-label">Service</div>
+            <div class="rec-kv-value">{{ $appointment->service?->service_name ?? '—' }}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Time</div>
+            <div class="rec-kv-value">
+              {{ $appointment->start_at->format('g:i A') }}
+              @if ($appointment->service)
+                – {{ $appointment->start_at->copy()->addMinutes((int) $appointment->service->duration_minutes)->format('g:i A') }}
               @endif
             </div>
-            <span class="small text-secondary">{{ $record->dentist?->name ?? 'Dentist' }}</span>
           </div>
-          <div class="row g-2 small">
-            <div class="col-md-4"><div class="text-secondary fw-semibold">Chief complaint</div><div>{!! nl2br(e($record->chief_complaint ?: '—')) !!}</div></div>
-            <div class="col-md-4"><div class="text-secondary fw-semibold">Diagnosis</div><div>{!! nl2br(e($record->diagnosis ?: '—')) !!}</div></div>
-            <div class="col-md-4"><div class="text-secondary fw-semibold">Clinical notes</div><div>{!! nl2br(e($record->clinical_notes ?: '—')) !!}</div></div>
-            <div class="col-md-4"><div class="text-secondary fw-semibold">Blood pressure</div><div>{{ $record->blood_pressure ?: '—' }}</div></div>
-            <div class="col-md-4"><div class="text-secondary fw-semibold">Pulse</div><div>{{ $record->pulse ? $record->pulse.' bpm' : '—' }}</div></div>
-            <div class="col-md-4"><div class="text-secondary fw-semibold">Last X-ray</div><div>{{ $record->last_xray_date?->format('M j, Y') ?? '—' }}</div></div>
-            @foreach ($record->prescriptions as $rx)
-              <div class="col-12"><div class="text-secondary fw-semibold">Prescription</div><div>{{ $rx->medication_name }} {{ $rx->dosage }} · {{ $rx->frequency }} · {{ $rx->duration }}@if($rx->instructions) — {{ $rx->instructions }}@endif</div></div>
-            @endforeach
-            @foreach ($record->labRequests as $lab)
-              <div class="col-12"><div class="text-secondary fw-semibold">Lab / scan</div><div>{{ $lab->scan_type }} · {{ ucfirst($lab->status) }}@if($lab->reason) — {{ $lab->reason }}@endif</div></div>
-            @endforeach
+          <div>
+            <div class="rec-kv-label">Dentist</div>
+            <div class="rec-kv-value">{{ $appointment->dentist?->name ?? 'Unassigned' }}</div>
           </div>
         </div>
-      @endforeach
+
+        @if (filled($appointment->patient_notes) || $appointment->is_emergency)
+          <div class="rec-callout {{ $appointment->is_emergency ? 'rec-callout-emergency' : '' }}">
+            <div class="rec-callout-title">
+              <i class="bi bi-chat-left-text"></i>
+              <span>Patient notes</span>
+              @if ($appointment->is_emergency)
+                <span class="apt-badge apt-badge-emergency ms-1">Emergency</span>
+              @endif
+            </div>
+            <div>{!! nl2br($notes ?: 'No notes provided.') !!}</div>
+          </div>
+        @endif
+      </div>
+    </section>
+
+    {{-- Identity & contact --}}
+    <section class="rec-card">
+      <div class="rec-card-header">
+        <span><i class="bi bi-person-vcard me-2"></i>Identity and contact</span>
+        <span class="rec-card-header-meta">{{ $patient->patient_code }}</span>
+      </div>
+
+      <div class="rec-group">
+        <div class="rec-group-title">Personal details</div>
+        <div class="rec-kv-grid">
+          <div>
+            <div class="rec-kv-label">Full name</div>
+            <div class="rec-kv-value">{{ trim(collect([$patient->first_name, $patient->middle_name, $patient->last_name])->filter()->join(' ')) ?: '—' }}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Date of birth</div>
+            <div class="rec-kv-value {{ $patient->birth_date ? '' : 'rec-kv-muted' }}">
+              {{ $patient->birth_date?->format('M j, Y') ?? '—' }}
+              @if ($patient->age)
+                <span class="text-secondary fw-normal">({{ $patient->age }} yrs)</span>
+              @endif
+            </div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Sex</div>
+            <div class="rec-kv-value {{ filled($patient->sex) ? '' : 'rec-kv-muted' }}">{{ filled($patient->sex) ? ucfirst($patient->sex) : '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rec-group">
+        <div class="rec-group-title">Contact</div>
+        <div class="rec-kv-grid">
+          <div>
+            <div class="rec-kv-label">Contact number</div>
+            <div class="rec-kv-value {{ filled($patient->contact_number) ? '' : 'rec-kv-muted' }}">{{ $patient->contact_number ?: '—' }}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Email</div>
+            <div class="rec-kv-value {{ filled($patient->email) ? '' : 'rec-kv-muted' }}">{{ $patient->email ?: '—' }}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Address</div>
+            <div class="rec-kv-value {{ filled($patient->address) ? '' : 'rec-kv-muted' }}">{{ $patient->address ?: '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rec-group">
+        <div class="rec-group-title">Emergency, guardian &amp; account</div>
+        <div class="rec-kv-grid">
+          <div>
+            <div class="rec-kv-label">Emergency contact</div>
+            <div class="rec-kv-value {{ filled($patient->emergency_contact_name) ? '' : 'rec-kv-muted' }}">
+              {{ $patient->emergency_contact_name ?: '—' }}
+              @if (filled($patient->emergency_contact_relationship) || filled($patient->emergency_contact_number))
+                <div class="small text-secondary fw-normal mt-1">
+                  {{ collect([$patient->emergency_contact_relationship, $patient->emergency_contact_number])->filter()->join(' · ') }}
+                </div>
+              @endif
+            </div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Guardian</div>
+            <div class="rec-kv-value {{ filled($patient->guardian_name) ? '' : 'rec-kv-muted' }}">
+              {{ $patient->guardian_name ?: '—' }}
+              @if (filled($patient->guardian_relationship))
+                <div class="small text-secondary fw-normal mt-1">{{ $patient->guardian_relationship }}</div>
+              @endif
+            </div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Linked account</div>
+            <div class="rec-kv-value {{ filled($patient->user?->email) ? '' : 'rec-kv-muted' }}">{{ $patient->user?->email ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  {{-- Health profile --}}
+  <div class="col-lg-5">
+    <section class="rec-card">
+      <div class="rec-card-header">
+        <span><i class="bi bi-heart-pulse me-2"></i>Health profile</span>
+        @if ($hp?->last_reviewed_at)
+          <span class="rec-card-header-meta">
+            Reviewed {{ $hp->last_reviewed_at->format('M j, Y') }}
+            @if ($hp->updatedBy) · {{ $hp->updatedBy->name }} @endif
+          </span>
+        @endif
+      </div>
+      <div class="rec-card-body small">
+        @if ($canEditHealth)
+          <form method="POST" action="{{ route('patients.health', $patient) }}">
+            @csrf @method('PUT')
+            <div class="rec-field-group">
+              <div class="rec-group-title">Medical alerts</div>
+              <div class="mb-2">
+                <label class="form-label small mb-1" for="record-blood-type">Blood type</label>
+                <select id="record-blood-type" class="form-select form-select-sm rec-input" name="blood_type">
+                  @foreach (['unknown','A+','A-','B+','B-','AB+','AB-','O+','O-'] as $blood)
+                    <option value="{{ $blood }}" @selected(old('blood_type', $hp?->blood_type ?? 'unknown') === $blood)>
+                      {{ $blood === 'unknown' ? 'Unknown' : $blood }}
+                    </option>
+                  @endforeach
+                </select>
+              </div>
+              @foreach (['allergies' => 'Allergies', 'medical_conditions' => 'Medical conditions', 'current_medications' => 'Current medications'] as $field => $label)
+                <div class="mb-2">
+                  <label class="form-label small mb-1" for="record-{{ $field }}">{{ $label }}</label>
+                  <textarea id="record-{{ $field }}" class="form-control form-control-sm rec-input" rows="2" name="{{ $field }}" placeholder="None recorded">{{ old($field, $hp?->$field) }}</textarea>
+                </div>
+              @endforeach
+            </div>
+
+            <div class="rec-field-group">
+              <div class="rec-group-title">Dental history</div>
+              <label class="form-label small mb-1" for="record-oral-history">Oral / dental history</label>
+              <textarea id="record-oral-history" class="form-control form-control-sm rec-input" rows="2" name="oral_history" placeholder="Previous procedures, sensitivity, or notes">{{ old('oral_history', $hp?->oral_history) }}</textarea>
+            </div>
+
+            <div class="rec-field-group">
+              <div class="rec-group-title">Screening checklist</div>
+              <div class="rec-check-grid">
+                @foreach ($healthChecklist as $key => $label)
+                  <label class="rec-check-chip" for="record-checklist-{{ $key }}">
+                    <input id="record-checklist-{{ $key }}" type="checkbox" name="checklist[]" value="{{ $key }}" @checked(in_array($key, $selectedChecklist, true))>
+                    <span>{{ $label }}</span>
+                  </label>
+                @endforeach
+              </div>
+              <div id="record-checklist-other-details" class="mt-2 {{ in_array('other', $selectedChecklist, true) ? '' : 'd-none' }}">
+                <label for="record-checklist-other-text" class="form-label small mb-1">Please specify other condition</label>
+                <input id="record-checklist-other-text" type="text" name="checklist_other" class="form-control form-control-sm rec-input" maxlength="1000" value="{{ $otherDetails }}" placeholder="Describe the condition">
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2 border-top d-flex justify-content-end">
+              <button class="btn btn-sm rec-btn-primary" type="submit">
+                <i class="bi bi-check2 me-1"></i>Save health profile
+              </button>
+            </div>
+          </form>
+        @else
+          <div class="rec-field-group">
+            <div class="rec-group-title">Medical alerts</div>
+            <div class="mb-2">
+              <div class="rec-kv-label">Blood type</div>
+              <div class="rec-kv-value">{{ $bloodType }}</div>
+            </div>
+            @foreach (['allergies' => 'Allergies', 'medical_conditions' => 'Medical conditions', 'current_medications' => 'Current medications'] as $field => $label)
+              <div class="mb-2">
+                <div class="rec-kv-label">{{ $label }}</div>
+                <div class="rec-kv-value {{ filled($hp?->$field) ? '' : 'rec-kv-muted' }}">{!! nl2br(e($hp?->$field ?: '—')) !!}</div>
+              </div>
+            @endforeach
+          </div>
+          <div class="rec-field-group">
+            <div class="rec-group-title">Dental history</div>
+            <div class="rec-kv-value {{ filled($hp?->oral_history) ? '' : 'rec-kv-muted' }}">{!! nl2br(e($hp?->oral_history ?: '—')) !!}</div>
+          </div>
+          <div class="rec-field-group">
+            <div class="rec-group-title">Screening checklist</div>
+            @if (count($selectedChecklist))
+              <div class="d-flex flex-wrap gap-1">
+                @foreach ($selectedChecklist as $item)
+                  <span class="apt-badge rec-badge-indigo">{{ $healthChecklist[$item] ?? $item }}</span>
+                @endforeach
+              </div>
+            @else
+              <span class="rec-kv-muted">None recorded</span>
+            @endif
+            @if (filled($otherDetails))
+              <div class="mt-2 small text-secondary">Other: <span class="text-dark fw-semibold">{{ $otherDetails }}</span></div>
+            @endif
+          </div>
+        @endif
+      </div>
+    </section>
+  </div>
+</div>
+
+{{-- Clinical records & odontogram filter bar --}}
+<div class="apt-status-bar">
+  <div class="apt-status-tabs" role="tablist" aria-label="Clinical history filter">
+    <button type="button" class="apt-status-tab active bg-transparent border-0" data-rec-tab="all">
+      <span>All clinical records</span>
+      <span class="apt-tab-count">{{ $pastRecords->count() + $findings->count() }}</span>
+    </button>
+    <button type="button" class="apt-status-tab bg-transparent border-0" data-rec-tab="past">
+      <span>Past records</span>
+      <span class="apt-tab-count">{{ $pastRecords->count() }}</span>
+    </button>
+    <button type="button" class="apt-status-tab bg-transparent border-0" data-rec-tab="odontogram">
+      <span>Odontogram summary</span>
+      <span class="apt-tab-count">{{ $findings->count() }}</span>
+    </button>
+  </div>
+</div>
+
+{{-- Past records (excludes the arrival record for this appointment) --}}
+<section class="rec-card mb-3" data-rec-panel="past">
+  <div class="rec-card-header">
+    <span><i class="bi bi-journal-medical me-2"></i>Past records</span>
+    <span class="rec-card-header-meta">{{ $pastRecords->count() }} {{ \Illuminate\Support\Str::plural('visit', $pastRecords->count()) }}</span>
+  </div>
+  @if ($pastRecords->isEmpty())
+    <div class="rec-card-body text-secondary small">First visit, no past records.</div>
+  @else
+    @foreach ($pastRecords as $record)
+      <div class="rec-visit-row">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold text-dark">{{ $record->visit_date?->format('M j, Y') }}</span>
+            @if ($record->appointment_id)
+              <span class="apt-badge rec-badge-slate">Appointment #{{ $record->appointment_id }}</span>
+            @endif
+          </div>
+          <span class="small text-secondary fw-medium">{{ $record->dentist?->name ?? 'Dentist' }}</span>
+        </div>
+        <div class="rec-kv-grid small">
+          <div>
+            <div class="rec-kv-label">Chief complaint</div>
+            <div class="rec-kv-value {{ filled($record->chief_complaint) ? '' : 'rec-kv-muted' }}">{!! nl2br(e($record->chief_complaint ?: '—')) !!}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Diagnosis</div>
+            <div class="rec-kv-value {{ filled($record->diagnosis) ? '' : 'rec-kv-muted' }}">{!! nl2br(e($record->diagnosis ?: '—')) !!}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Clinical notes</div>
+            <div class="rec-kv-value {{ filled($record->clinical_notes) ? '' : 'rec-kv-muted' }}">{!! nl2br(e($record->clinical_notes ?: '—')) !!}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Blood pressure</div>
+            <div class="rec-kv-value {{ filled($record->blood_pressure) ? '' : 'rec-kv-muted' }}">{{ $record->blood_pressure ?: '—' }}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Pulse</div>
+            <div class="rec-kv-value {{ $record->pulse ? '' : 'rec-kv-muted' }}">{{ $record->pulse ? $record->pulse.' bpm' : '—' }}</div>
+          </div>
+          <div>
+            <div class="rec-kv-label">Last X-ray</div>
+            <div class="rec-kv-value {{ $record->last_xray_date ? '' : 'rec-kv-muted' }}">{{ $record->last_xray_date?->format('M j, Y') ?? '—' }}</div>
+          </div>
+        </div>
+        @if ($record->prescriptions->isNotEmpty() || $record->labRequests->isNotEmpty())
+          <div class="mt-2 pt-2 border-top d-flex flex-column gap-1 small">
+            @foreach ($record->prescriptions as $rx)
+              <div>
+                <span class="apt-badge rec-badge-indigo me-1">Rx</span>
+                <span class="fw-semibold text-dark">{{ $rx->medication_name }}</span>
+                <span class="text-secondary">{{ collect([$rx->dosage, $rx->frequency, $rx->duration])->filter()->join(' · ') }}@if($rx->instructions) — {{ $rx->instructions }}@endif</span>
+              </div>
+            @endforeach
+            @foreach ($record->labRequests as $lab)
+              <div>
+                <span class="apt-badge rec-badge-slate me-1">Lab / Scan</span>
+                <span class="fw-semibold text-dark">{{ $lab->scan_type }}</span>
+                <span class="text-secondary">· {{ ucfirst($lab->status) }}@if($lab->reason) — {{ $lab->reason }}@endif</span>
+              </div>
+            @endforeach
+          </div>
+        @endif
+      </div>
+    @endforeach
+  @endif
+</section>
+
+{{-- Read-only odontogram summary --}}
+<section class="rec-card mb-3" data-rec-panel="odontogram">
+  <div class="rec-card-header">
+    <span><i class="bi bi-grid-3x3-gap me-2"></i>Odontogram summary <span class="fw-normal opacity-75">(read-only)</span></span>
+    @if (auth()->user()->hasRole('admin', 'dentist'))
+      <a class="rec-card-header-meta text-decoration-none" href="{{ route('odontogram', ['patient' => $patient->patient_id]) }}">
+        Open odontogram <i class="bi bi-box-arrow-up-right ms-1"></i>
+      </a>
+    @endif
+  </div>
+  @if ($findings->isEmpty())
+    <div class="rec-card-body text-secondary small">No recorded odontogram findings.</div>
+  @else
+    <div class="table-responsive">
+      <table class="table rec-table align-middle">
+        <thead>
+          <tr><th>Tooth</th><th>Surface</th><th>Condition</th></tr>
+        </thead>
+        <tbody>
+          @foreach ($findings as $finding)
+            <tr>
+              <td><span class="apt-badge rec-badge-indigo">Tooth {{ $finding->tooth_number }}</span></td>
+              <td>{{ ucfirst($finding->surface) }}</td>
+              <td>
+                <span class="d-inline-flex align-items-center gap-2">
+                  <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#94a3b8' }}"></span>
+                  <span class="fw-medium">{{ $finding->condition?->label ?? '—' }}</span>
+                </span>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
     </div>
   @endif
-</div>
+</section>
 
-{{-- d. Read-only odontogram summary --}}
-<div class="card mb-3">
-  <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-grid-3x3-gap me-2"></i>Odontogram summary <span class="fw-normal text-secondary small">(read-only)</span></span>
-    @if (auth()->user()->hasRole('admin', 'dentist'))
-      <a class="small" href="{{ route('odontogram', ['patient' => $patient->patient_id]) }}">Open odontogram</a>
-    @endif
-  </div>
-  <div class="card-body p-0">
-    @if ($findings->isEmpty())
-      <div class="p-3 text-secondary">No recorded odontogram findings.</div>
-    @else
-      <div class="table-responsive">
-        <table class="table table-sm table-hover mb-0 align-middle">
-          <thead>
-            <tr><th>Tooth</th><th>Surface</th><th>Condition</th></tr>
-          </thead>
-          <tbody>
-            @foreach ($findings as $finding)
-              <tr>
-                <td class="fw-semibold">{{ $finding->tooth_number }}</td>
-                <td>{{ ucfirst($finding->surface) }}</td>
-                <td>{{ $finding->condition?->label ?? '—' }}</td>
-              </tr>
-            @endforeach
-          </tbody>
-        </table>
-      </div>
-    @endif
-  </div>
-</div>
-
-{{-- e. Start procedure --}}
+{{-- Start procedure CTA --}}
 @if ($canStart && $appointment->isOngoing())
-  <div class="card border-primary mb-4">
-    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div class="rec-cta-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <div class="fw-bold fs-5">Ready to treat {{ $patient->first_name }}?</div>
-        <div class="small text-secondary">The procedure screen opens with notes, odontogram and prescriptions for this visit.</div>
+        <div class="fw-bold fs-5 text-dark">Ready to treat {{ $patient->first_name }}?</div>
+        <div class="small text-secondary">The procedure screen opens with clinical notes, odontogram and prescriptions for this visit.</div>
       </div>
       <form method="POST" action="{{ route('appointments.start', $appointment) }}">
         @csrf
-        <button class="btn btn-primary btn-lg px-5" type="submit">
+        <button class="btn btn-lg rec-btn-primary px-4" type="submit">
           <i class="bi bi-play-circle me-2"></i>Start procedure
         </button>
       </form>
     </div>
   </div>
 @elseif ($canStart)
-  <div class="alert alert-info mb-4">
-    <i class="bi bi-hourglass-split me-2"></i>The procedure screen opens after clinic staff marks the patient as arrived.
+  <div class="rec-callout mb-4" style="border-color:#d2e0fc;border-left-color:#243b8f;background:#f8faff;color:#1e3a8a;">
+    <div class="rec-callout-title"><i class="bi bi-hourglass-split"></i><span>Waiting for arrival</span></div>
+    <div>The procedure screen opens after clinic staff marks the patient as arrived.</div>
   </div>
 @else
-  <div class="alert alert-secondary mb-4">
-    <i class="bi bi-eye me-2"></i>Admin view is read-only. A dentist assigned to this appointment can start the procedure.
+  <div class="rec-callout mb-4" style="border-color:#e2e8f0;border-left-color:#64748b;background:#f8fafc;color:#475569;">
+    <div class="rec-callout-title"><i class="bi bi-eye"></i><span>Read-only view</span></div>
+    <div>Admin view is read-only. The dentist assigned to this appointment can start the procedure.</div>
   </div>
 @endif
 @endsection
+
 @push('scripts')
 <script>
   const otherChecklist = document.getElementById('record-checklist-other');
@@ -274,5 +507,17 @@
     otherChecklist.addEventListener('change', syncOtherDetails);
     syncOtherDetails();
   }
+
+  const recTabs = document.querySelectorAll('[data-rec-tab]');
+  const recPanels = document.querySelectorAll('[data-rec-panel]');
+  recTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.recTab;
+      recTabs.forEach((t) => t.classList.toggle('active', t === tab));
+      recPanels.forEach((panel) => {
+        panel.classList.toggle('d-none', target !== 'all' && panel.dataset.recPanel !== target);
+      });
+    });
+  });
 </script>
 @endpush

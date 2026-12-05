@@ -101,7 +101,7 @@ class CalendarController extends Controller
         abort_unless(in_array($appointment->status, ['pending','confirmed'], true) && $appointment->start_at->isFuture(), 422, 'Only future pending or confirmed appointments can be rescheduled.');
         $v = $request->validate(['date'=>'required|date_format:Y-m-d|after_or_equal:today','time'=>'required|date_format:H:i','dentist_id'=>'required|exists:usr_dentists,dentist_id','reason'=>'nullable|string|max:500']);
         try {
-            $new = $booking->reschedule($appointment, Carbon::parse($v['date'].' '.$v['time']), (int)$v['dentist_id'], $user->user_id, $request->session()->getId(), $v['reason'] ?? null);
+            $new = $booking->reschedule($appointment, Carbon::parse($v['date'].' '.$v['time']), (int)$v['dentist_id'], $user->user_id, $request->session()->getId(), $v['reason'] ?? null, true);
         } catch (SlotUnavailable $e) { return response()->json(['message'=>$e->getMessage()], 409); }
         $new->load('patient.user','service','dentist.user');
         $hasEmail = (bool) ($new->patient->email || $new->patient->user?->email);
