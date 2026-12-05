@@ -245,6 +245,7 @@ class PatientController extends Controller
         ]);
         $checklist = $v['checklist'] ?? [];
         $profile = HealthProfile::firstOrNew(['patient_id' => $patient->patient_id]);
+        $oldHealth = $profile->only(['allergies','medical_conditions','current_medications']);
         $profile->fill([
             'blood_type' => $v['blood_type'], 'allergies' => $v['allergies'] ?? null,
             'medical_conditions' => $v['medical_conditions'] ?? null, 'current_medications' => $v['current_medications'] ?? null,
@@ -255,7 +256,7 @@ class PatientController extends Controller
             ],
             'last_reviewed_at' => now(), 'updated_by_user_id' => $request->user()->user_id,
         ])->save();
-        Audit::log('update', 'pat_health_profiles', $profile->health_profile_id, 'Patient health profile reviewed');
+        Audit::log('update', 'pat_health_profiles', $profile->health_profile_id, 'Clinic correction / full health review', $oldHealth, $profile->only(['allergies','medical_conditions','current_medications']));
         return back()->with('status', 'Health profile saved and review date updated.');
     }
 

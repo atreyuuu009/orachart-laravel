@@ -136,6 +136,13 @@
     @if(in_array('other',$selectedChecklist,true)&&$otherDetails)<div class="small mt-1"><strong>Other:</strong> {{ $otherDetails }}</div>@endif
   </div>
 @endif
+@if(!empty($hp?->reported_intake_data))
+  <div class="record-section"><h3 class="record-section-title">Patient-reported intake (latest full review)</h3><dl class="row record-list mb-0 small">
+    @foreach($hp->reported_intake_data as $key=>$value)
+      <dt class="col-sm-5">{{ \Illuminate\Support\Str::headline($key) }}</dt><dd class="col-sm-7">{{ is_array($value) ? (count($value) ? implode(', ', array_map(fn($item)=>\Illuminate\Support\Str::headline($item), $value)) : 'None selected') : ($value !== '' ? $value : '—') }}</dd>
+    @endforeach
+  </dl></div>
+@endif
   </div>
 </section></div>
 
