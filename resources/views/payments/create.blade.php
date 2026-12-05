@@ -2,6 +2,9 @@
 @section('title', 'Record Bill')
 @section('page_title', 'Record a Bill')
 @section('page_subtitle', 'Enter services, discount, and the amount received now.')
+@section('page_actions')
+  <a class="btn btn-outline-secondary bg-white" href="{{ route('payments.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Payments</a>
+@endsection
 @section('content')
 @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 <form method="POST" action="{{ route('payments.store') }}" id="bill-form">@csrf

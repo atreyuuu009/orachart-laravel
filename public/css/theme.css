@@ -557,3 +557,25 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
   .inst-summary-cell { border-right: 0; border-bottom: 1px solid #f1f5f9; }
   .inst-summary-cell:last-child { border-bottom: 0; }
 }
+/* ---------- create appointment staff workspace ---------- */
+.booking-section-card { background: #fff; border: 1px solid #e2e8f0; border-radius: .85rem; box-shadow: 0 1px 3px rgba(15, 23, 42, .04); overflow: hidden; }
+.booking-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1.25rem; background: #fff; border-bottom: 1px solid #f1f5f9; font-weight: 700; font-size: .95rem; color: #0f172a; }
+.booking-section-head i { color: var(--gs-primary); }
+.booking-step-pill { display: inline-flex; align-items: center; justify-content: center; padding: .18rem .58rem; border-radius: 999px; background: #eaf1ff; color: var(--gs-primary); font-size: .72rem; font-weight: 700; letter-spacing: .02em; }
+.booking-patient-chip { display: flex; align-items: center; gap: .75rem; padding: .7rem .9rem; border-radius: .7rem; background: #f8fafc; border: 1px solid #e2e8f0; }
+.booking-patient-chip .record-avatar { width: 40px; height: 40px; font-size: .88rem; }
+.booking-proc-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border: 1px solid #d8dde6; border-radius: .75rem; background: #fff; text-align: left; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.booking-proc-trigger:hover { border-color: var(--gs-primary); background: #f8fbff; box-shadow: 0 2px 8px rgba(36, 59, 143, .08); }
+.booking-proc-trigger.is-selected { border-color: var(--gs-primary); background: #f3f7ff; }
+.booking-proc-icon { width: 40px; height: 40px; border-radius: .65rem; background: var(--gs-blue-light); color: var(--gs-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; flex: none; }
+.booking-summary-sticky { position: sticky; top: 1rem; }
+.booking-summary-list { display: flex; flex-direction: column; gap: .8rem; }
+.booking-summary-row { padding-bottom: .75rem; border-bottom: 1px solid #f1f5f9; }
+.booking-summary-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.booking-summary-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #64748b; margin-bottom: .2rem; }
+.booking-summary-value { font-size: .92rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+.booking-summary-sub { font-size: .78rem; color: #64748b; margin-top: .15rem; }
+.booking-emergency-card { border: 1px solid #e2e8f0; border-radius: .7rem; padding: .75rem .9rem; background: #f8fafc; transition: border-color .15s ease, background-color .15s ease; }
+.booking-emergency-card.is-active { border-color: #fca5a5; background: #fef2f2; }
+.proc-option.is-picked { border-color: var(--gs-primary); background: var(--gs-blue-light); }
+@media (max-width: 991.98px) { .booking-summary-sticky { position: static; } }
