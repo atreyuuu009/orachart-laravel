@@ -25,7 +25,7 @@ class PaymentService
             if ($paid <= 0 || $paid > $total) throw ValidationException::withMessages(['amount_paid' => 'Payment must be greater than zero and no more than the bill total.']);
             $status = $data['payment_method'] === 'cash' ? 'verified' : 'pending_verification';
             $payment = Payment::create([
-                'patient_id' => $data['patient_id'], 'appointment_id' => $data['appointment_id'] ?: null,
+                'patient_id' => $data['patient_id'], 'appointment_id' => ($data['appointment_id'] ?? null) ?: null,
                 'invoice_number' => $data['invoice_number'] ?: null, 'subtotal_amount' => $subtotal,
                 'discount_id' => $discountId, 'discount_amount' => $discountAmount, 'total_amount' => $total,
                 'amount_paid' => $paid, 'balance_amount' => round($total - $paid, 2),
