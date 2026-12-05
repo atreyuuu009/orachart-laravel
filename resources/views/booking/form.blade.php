@@ -229,5 +229,5 @@
 @endsection
 @push('scripts')
 <script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), exclude: null, mode: @json($mode)};</script>
-<script src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
+<script defer src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
 @endpush

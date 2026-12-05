@@ -68,11 +68,15 @@ class CalendarController extends Controller
         $appointments = Appointment::visibleTo($request->user())->with('patient', 'service', 'dentist.user')
             ->whereIn('status', ['pending', 'confirmed', 'completed'])->whereDate('start_at', $date)->orderBy('start_at')->get();
         $hours = $availability->clinicWindows($date);
-        $dentistWindows = $dentists->mapWithKeys(function ($dentist) use ($date, $hours) {
-            $override = ScheduleOverride::where('dentist_id', $dentist->dentist_id)->where('override_date', $date->toDateString())->first();
+        $overridesByDentist = ScheduleOverride::whereIn('dentist_id', $dentists->pluck('dentist_id'))
+            ->where('override_date', $date->toDateString())->get()->keyBy('dentist_id');
+        $schedulesByDentist = DentistSchedule::whereIn('dentist_id', $dentists->pluck('dentist_id'))
+            ->where('is_active', 1)->where('day_of_week', $date->dayOfWeek)->get()->groupBy('dentist_id');
+        $dentistWindows = $dentists->mapWithKeys(function ($dentist) use ($date, $hours, $overridesByDentist, $schedulesByDentist) {
+            $override = $overridesByDentist->get($dentist->dentist_id);
             if ($override) $windows = ($override->is_closed || ! $override->start_time || ! $override->end_time) ? [] : [[self::minutes($override->start_time), self::minutes($override->end_time)]];
             else {
-                $schedule = DentistSchedule::where('dentist_id', $dentist->dentist_id)->where('is_active', 1)->where('day_of_week', $date->dayOfWeek)->get();
+                $schedule = $schedulesByDentist->get($dentist->dentist_id, collect());
                 $windows = $schedule->isEmpty() ? $hours : $schedule->map(fn ($row) => [self::minutes($row->start_time), self::minutes($row->end_time)])->all();
             }
             $windows = collect($windows)->flatMap(function ($window) use ($hours) {

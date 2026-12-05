@@ -144,7 +144,7 @@
                                   {{ \App\Support\Settings::get('gcash_account_name') }} &middot; {{ \App\Support\Settings::get('gcash_account_number') }}
                                 </div>
                                 @if (\App\Support\Settings::get('gcash_qr_path'))
-                                  <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url(\App\Support\Settings::get('gcash_qr_path')) }}" alt="Clinic GCash QR" class="img-fluid rounded" style="max-height:240px;">
+                                  <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url(\App\Support\Settings::get('gcash_qr_path')) }}" alt="Clinic GCash QR" width="240" height="240" loading="lazy" class="img-fluid rounded" style="max-height:240px;">
                                 @else
                                   <div class="alert alert-warning mb-0 small">GCash QR is not configured yet. Please contact the clinic.</div>
                                 @endif
@@ -182,7 +182,7 @@
                             @if (strtolower(pathinfo($row->proof_file_path, PATHINFO_EXTENSION)) === 'pdf')
                               <iframe src="{{ route('installments.proof', $row) }}" title="Payment proof PDF" style="width:100%;height:70vh;border:0"></iframe>
                             @else
-                              <img src="{{ route('installments.proof', $row) }}" alt="Submitted payment proof" class="img-fluid rounded">
+                              <img src="{{ route('installments.proof', $row) }}" alt="Submitted payment proof" width="640" height="480" loading="lazy" class="img-fluid rounded">
                             @endif
                           </div>
                         </div>

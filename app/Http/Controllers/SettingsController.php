@@ -289,6 +289,7 @@ class SettingsController extends Controller
             }
         });
         Audit::log('update', 'usr_dentists', null, 'Dentist specialties / availability updated');
+        LandingController::clearCache();
         return back()->with('tab', 'dentists')->with('status', 'Dentist settings saved.');
     }
 
