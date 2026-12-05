@@ -653,6 +653,21 @@ body:has(.landing-nav) .landing-main { background: radial-gradient(ellipse at 8%
 .landing-nav .landing-login-link { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .55rem; padding: .55rem 1.25rem; border: 1px solid rgba(191,219,235,.38); border-radius: 999px; background: rgba(18,71,102,.58); color: #fff; font-size: .9rem; font-weight: 600; text-decoration: none; }
 .landing-nav .btn.landing-register-link { display: inline-flex; min-height: 50px; align-items: center; gap: .75rem; padding: .35rem .4rem .35rem 1.35rem; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #73bde5; color: #102b37; font-size: .9rem; font-weight: 600; text-decoration: none; }
 .landing-register-arrow { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 50%; background: #07395d; color: #fff; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-nav .landing-login-link,
+  .landing-nav .btn.landing-register-link { transition: transform .25s ease, box-shadow .25s ease; }
+  .landing-nav .landing-register-arrow { transition: transform .3s ease; }
+  .landing-nav .landing-login-link:hover,
+  .landing-nav .landing-login-link:focus-visible { transform: translateY(-4px); box-shadow: 0 10px 18px rgba(0,0,0,.35); }
+  .landing-nav .btn.landing-register-link:hover,
+  .landing-nav .btn.landing-register-link:focus-visible { transform: translateY(-5px); box-shadow: 0 12px 22px rgba(0,0,0,.35); }
+  .landing-nav .btn.landing-register-link:hover .landing-register-arrow,
+  .landing-nav .btn.landing-register-link:focus-visible .landing-register-arrow { transform: translateX(3px); }
+  .landing-nav .landing-login-link:focus-visible,
+  .landing-nav .btn.landing-register-link:focus-visible { outline: 3px solid #8bd3ff; outline-offset: 3px; }
+  .landing-nav .landing-login-link:active,
+  .landing-nav .btn.landing-register-link:active { transform: scale(.96); }
+}
 .landing-hero { min-height: 100vh; padding: 8.5rem 0 5rem; text-align: left; background: transparent; }
 .landing-hero .container { width: 100%; max-width: 1380px; margin: 0 auto; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: clamp(2rem,5vw,6rem); }
 .hero-copy { position: relative; z-index: 1; flex: 0 1 56%; min-width: 0; }
