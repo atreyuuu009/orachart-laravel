@@ -18,6 +18,9 @@
   @if ($patientCount !== null)
     <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Patients</div><div class="stat-value">{{ $patientCount }}</div></div></div></div>
   @endif
+  @if ($needsBillingCount !== null)
+    <div class="col-6 col-md"><div class="card stat-card h-100 {{ $needsBillingCount > 0 ? 'border-warning bg-warning bg-opacity-10' : '' }}"><div class="card-body"><div class="text-secondary small mb-1">Needs Billing</div><div class="stat-value {{ $needsBillingCount > 0 ? 'text-warning-emphasis' : '' }}">{{ $needsBillingCount }}</div></div></div></div>
+  @endif
   @if (! $isPatient && $needsReschedule > 0)
     <div class="col-6 col-md"><div class="card stat-card border-danger bg-danger bg-opacity-10 h-100"><div class="card-body"><div class="text-danger fw-bold small mb-1">Needs Reschedule</div><div class="stat-value text-danger">{{ $needsReschedule }}</div></div></div></div>
   @endif
@@ -63,6 +66,31 @@
   <div class="card mb-4"><div class="card-header bg-white fw-bold">Today's appointments ({{ now()->format('M j') }})</div>
     @include('appointments._table', ['rows' => $today, 'actions' => false, 'empty' => 'No open appointments today.'])</div>
 @endunless
+
+@if ($needsBillingCount !== null && $needsBillingCount > 0)
+  <div class="card mb-4">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-cash-coin me-2"></i>Needs billing ({{ $needsBillingCount }})</span>
+      <a class="small" href="{{ route('billing.index') }}">View all</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Date</th><th>Patient</th><th>Service</th><th>Dentist</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          @foreach ($needsBilling as $billable)
+            <tr>
+              <td class="text-nowrap">{{ $billable->start_at->format('M j, Y') }}</td>
+              <td>{{ $billable->patient?->full_name }}</td>
+              <td>{{ $billable->service?->service_name }}</td>
+              <td>{{ $billable->dentist?->name }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-primary" href="{{ route('billing.show', $billable) }}">Bill</a></td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+@endif
 
 <div class="card mb-4"><div class="card-header bg-white fw-bold">{{ $isPatient ? 'Your upcoming appointments' : 'Upcoming appointments' }}</div>
   @include('appointments._table', ['rows' => $upcoming, 'actions' => false, 'empty' => 'Nothing scheduled.'])</div>

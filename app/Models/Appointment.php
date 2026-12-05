@@ -27,6 +27,7 @@ class Appointment extends Model
     public function replacement() { return $this->hasOne(self::class, 'rescheduled_from_appointment_id', 'appointment_id'); }
     public function emailLogs() { return $this->hasMany(EmailLog::class, 'related_appointment_id'); }
     public function visitRecord() { return $this->hasOne(PatVisitRecord::class, 'appointment_id', 'appointment_id'); }
+    public function payments() { return $this->hasMany(Payment::class, 'appointment_id', 'appointment_id'); }
 
     /** The patient has physically arrived: a visit record exists for this appointment. */
     public function isArrived(): bool

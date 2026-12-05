@@ -41,6 +41,20 @@ class DashboardController extends Controller
         }
         $needsReschedule = $user->hasRole('patient') ? 0 : $base()->open()->where('needs_reschedule', 1)->count();
         $patientCount = $user->hasRole('admin', 'clinic_staff') ? Patient::count() : null;
+
+        $needsBillingCount = null;
+        $needsBilling = collect();
+        if ($user->hasRole('admin', 'clinic_staff')) {
+            $needsBillingCount = Appointment::where('status', 'completed')->whereDoesntHave('payments')->count();
+            $needsBilling = Appointment::with(['patient', 'service', 'dentist.user', 'visitRecord'])
+                ->where('status', 'completed')
+                ->whereDoesntHave('payments')
+                ->orderByDesc('start_at')
+                ->orderByDesc('appointment_id')
+                ->limit(6)
+                ->get();
+        }
+
         $installmentDue = $user->hasRole('patient') && $user->patient
             ? InstallmentPayment::whereHas('plan', fn ($q) => $q->where('patient_id', $user->patient->patient_id)->where('status', 'active'))
                 ->whereIn('status', ['unpaid', 'overdue'])->whereDate('due_date', '<=', today()->addDays(7))->oldest('due_date')->first()
@@ -50,6 +64,6 @@ class DashboardController extends Controller
             ? ServiceCategory::with(['services' => fn ($q) => $q->listed()->with('packageTerm')])->orderBy('category_id')->get()->filter(fn ($c) => $c->services->isNotEmpty())
             : collect();
 
-        return view('dashboard', compact('user', 'stats', 'recent', 'upcoming', 'today', 'needsReschedule', 'patientCount', 'categories', 'installmentDue', 'ongoingArrivals'));
+        return view('dashboard', compact('user', 'stats', 'recent', 'upcoming', 'today', 'needsReschedule', 'patientCount', 'categories', 'installmentDue', 'ongoingArrivals', 'needsBillingCount', 'needsBilling'));
     }
 }

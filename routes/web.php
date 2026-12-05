@@ -3,6 +3,7 @@
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
@@ -110,6 +111,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/{payment}/verify', [PaymentController::class, 'verify'])->name('verify');
         Route::post('/{payment}/reject', [PaymentController::class, 'reject'])->name('reject');
         Route::get('/{payment}/receipt', [PaymentController::class, 'receipt'])->name('receipt');
+    });
+
+    // ---- billing for finished procedures (Task 3) — staff and admin only
+    Route::middleware('role:admin,clinic_staff')->prefix('billing')->name('billing.')->group(function () {
+        Route::get('/', [BillingController::class, 'index'])->name('index');
+        Route::get('/{appointment}', [BillingController::class, 'show'])->name('show');
+        Route::post('/{appointment}', [BillingController::class, 'store'])->name('store');
+        Route::get('/{appointment}/receipt', [BillingController::class, 'receipt'])->name('receipt');
     });
     Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::put('/patients/{patient}/health', [PatientController::class, 'health'])->name('patients.health');
