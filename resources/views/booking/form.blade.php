@@ -273,5 +273,5 @@ if(hf){
   hf.querySelectorAll('.health-answer,.health-details,[name^="intake["]').forEach(e=>{e.addEventListener('input',refresh);e.addEventListener('change',refresh);});
 }
 </script>
-<script src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
+<script defer src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
 @endpush
