@@ -680,6 +680,24 @@ body:has(.landing-nav) .landing-main { background: radial-gradient(ellipse at 8%
 .treatment-all-link { display: inline-flex; align-items: center; gap: .35rem; margin: .8rem 0 0 .65rem; color: #9cd8ff; font-size: .86rem; text-decoration: none; }
 body:has(.landing-nav) .landing-hero .hero-actions .book-appointment-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: 15px 28px; border: 1px solid rgba(255,255,255,.88); border-radius: 14px; background: linear-gradient(180deg,#fff 0%,#cfeaff 45%,#8fcfff 100%); box-shadow: inset 0 1.5px rgba(255,255,255,.95), inset 0 -4px 8px rgba(30,110,200,.35), 0 4px 0 #4a9be0, 0 14px 22px rgba(5,40,120,.45); color: #06265a; font-size: 15px; font-weight: 600; }
 body:has(.landing-nav) .landing-hero .hero-actions .see-services-btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: 15px 28px; border: 1px solid rgba(113,190,255,.72); border-radius: 14px; background: linear-gradient(180deg,#167bc5 0%,#0b5dae 55%,#084581 100%); box-shadow: inset 0 1.5px rgba(255,255,255,.48), inset 0 -4px 8px rgba(2,24,81,.48), 0 4px 0 #03346f, 0 14px 22px rgba(3,38,106,.42); color: #fff; font-size: 15px; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  body:has(.landing-nav) .landing-hero .hero-actions :is(.book-appointment-btn, .see-services-btn) {
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  body:has(.landing-nav) .landing-hero .hero-actions :is(.book-appointment-arrow, .see-services-arrow) {
+    transition: transform .25s ease;
+  }
+  body:has(.landing-nav) .landing-hero .hero-actions :is(.book-appointment-btn, .see-services-btn):hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 22px rgba(0,0,0,.35);
+  }
+  body:has(.landing-nav) .landing-hero .hero-actions :is(.book-appointment-btn, .see-services-btn):hover :is(.book-appointment-arrow, .see-services-arrow) {
+    transform: translateX(6px);
+  }
+  body:has(.landing-nav) .landing-hero .hero-actions :is(.book-appointment-btn, .see-services-btn):active {
+    transform: scale(.96);
+  }
+}
 
 body:has(.landing-nav) #services { position: relative; isolation: isolate; overflow: hidden; padding: clamp(3.5rem,7vw,6rem) 0; background: radial-gradient(ellipse at 12% 5%,#073e62 0,transparent 45%), linear-gradient(118deg,#03273e 0%,#011b2b 48%,#020b12 100%); }
 body:has(.landing-nav) #services > .container { max-width: 1080px; padding: 0 24px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
