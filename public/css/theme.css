@@ -661,6 +661,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .privacy-dialog-body { padding: 18px 22px 4px; font-size: .88rem; line-height: 1.55; }
 .privacy-dialog-body p { margin-bottom: 12px; }
 .privacy-dialog-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px; background: #fff; }
+.privacy-dialog-actions [data-privacy-agree]:disabled { cursor: not-allowed; opacity: .5; }
 .auth-brand-area { margin-bottom: 17px; }
 .auth-brand-lockup { min-height: 46px; display: flex; align-items: center; gap: 12px; border-radius: 0; background: transparent; color: #126bad; }
 .auth-brand-name { color: #126bad; font-size: 1.08rem; font-weight: 800; letter-spacing: .14em; line-height: 1.1; white-space: nowrap; }

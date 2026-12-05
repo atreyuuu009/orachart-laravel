@@ -64,7 +64,7 @@
       <strong>Data Privacy Consent</strong>
       <p>I consent to the collection and processing of my personal information for dental appointment scheduling and clinic-related services.</p>
       <div class="form-check">
-        <input class="form-check-input" type="checkbox" name="privacy_consent" value="1" id="pc" @checked(old('privacy_consent')) required>
+        <input class="form-check-input" type="checkbox" name="privacy_consent" value="1" id="pc" required disabled>
         <label class="form-check-label" for="pc">I have read and agree to the <button class="privacy-open-button" type="button" data-privacy-open>Informed Consent Form</button>.</label>
       </div>
       @error('privacy_consent')<div class="register-error">{{ $message }}</div>@enderror
@@ -96,7 +96,7 @@
     </div>
     <div class="privacy-dialog-actions">
       <button class="btn btn-outline-secondary" type="button" data-privacy-close>Close</button>
-      <button class="btn btn-primary" type="button" data-privacy-agree>I Agree</button>
+      <button class="btn btn-primary" type="button" data-privacy-agree disabled>I Agree</button>
     </div>
   </dialog>
 </div>

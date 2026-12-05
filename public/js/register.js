@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const matchMessage = document.getElementById('passwordMatchMessage');
   const consent = document.getElementById('pc');
   const dialog = document.getElementById('privacyDialog');
+  const agreeButton = dialog.querySelector('[data-privacy-agree]');
 
   const setError = (input, messageElement, message) => {
     input.setCustomValidity(message);
@@ -103,10 +104,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!form.reportValidity()) event.preventDefault();
   });
 
-  document.querySelector('[data-privacy-open]').addEventListener('click', () => dialog.showModal());
+  const updateConsentReading = () => {
+    const reachedEnd = dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 4;
+    agreeButton.disabled = !reachedEnd;
+  };
+
+  document.querySelector('[data-privacy-open]').addEventListener('click', () => {
+    dialog.scrollTop = 0;
+    agreeButton.disabled = true;
+    dialog.showModal();
+    requestAnimationFrame(updateConsentReading);
+  });
+  dialog.addEventListener('scroll', updateConsentReading);
   dialog.querySelectorAll('[data-privacy-close]').forEach((button) => button.addEventListener('click', () => dialog.close()));
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-  dialog.querySelector('[data-privacy-agree]').addEventListener('click', () => {
+  agreeButton.addEventListener('click', () => {
+    if (agreeButton.disabled) return;
+    consent.disabled = false;
     consent.checked = true;
     consent.dispatchEvent(new Event('change', { bubbles: true }));
     dialog.close();
