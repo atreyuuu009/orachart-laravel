@@ -62,6 +62,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/my-profile/edit', [PatientController::class, 'editOwn'])->name('patients.own.edit');
         Route::put('/my-profile', [PatientController::class, 'updateOwn'])->name('patients.own.update');
         Route::get('/my-profile/attachments/{attachment}', [PatientController::class, 'download'])->name('patients.attachments.download');
+        Route::get('/my-profile/attachments/{attachment}/view', [PatientController::class, 'viewOwnAttachment'])->name('patients.attachments.view.own');
         Route::get('/book', [BookingController::class, 'create'])->name('booking.create');
         Route::post('/book', [BookingController::class, 'store'])->name('booking.store');
         Route::get('/my-appointments', [AppointmentController::class, 'mine'])->name('appointments.mine');

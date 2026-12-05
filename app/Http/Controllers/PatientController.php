@@ -407,7 +407,12 @@ class PatientController extends Controller
     public function viewAttachment(Request $request, Patient $patient, PatientAttachment $attachment)
     {
         abort_unless((int) $patient->patient_id === (int) $attachment->patient_id, 404);
-        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
+        return $this->streamAttachment($request, $patient, $attachment, 'inline');
+    }
+
+    public function viewOwnAttachment(Request $request, PatientAttachment $attachment)
+    {
+        $patient = Patient::withTrashed()->findOrFail($attachment->patient_id);
         return $this->streamAttachment($request, $patient, $attachment, 'inline');
     }
 

@@ -200,9 +200,23 @@
   <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center"><span><i class="bi bi-paperclip me-2"></i>Attachments</span><span class="small fw-normal text-secondary">{{ $patient->attachments->count() }} total</span></div>
   <div class="card-body">
     @forelse($patient->attachments as $file)
-    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-      <div><span class="badge text-bg-light">{{ str_replace('_',' ',$file->attachment_type) }}</span> {{ $file->original_file_name }}<div class="small text-secondary">{{ $file->created_at?->format('M j, Y') }}</div></div>
-      <div class="d-flex gap-2">@unless($me->hasRole('patient'))<a class="btn btn-sm btn-outline-primary" href="{{ route('patients.attachments.view',['patient'=>$patient->patient_id,'attachment'=>$file->attachment_id]) }}" target="_blank" rel="noopener">View</a>@endunless<a class="btn btn-sm btn-outline-secondary" href="{{ $me->hasRole('patient') ? route('patients.attachments.download',['attachment'=>$file->attachment_id]) : route('patients.attachments.download.clinic',['patient'=>$patient->patient_id,'attachment'=>$file->attachment_id]) }}">Download</a></div>
+    <div class="border-bottom py-3">
+      <div class="d-flex justify-content-between align-items-center gap-3">
+        <div><span class="badge text-bg-light">{{ str_replace('_',' ',$file->attachment_type) }}</span> {{ $file->original_file_name }}<div class="small text-secondary">{{ $file->created_at?->format('M j, Y') }}</div></div>
+        <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ $me->hasRole('patient') ? route('patients.attachments.download',['attachment'=>$file->attachment_id]) : route('patients.attachments.download.clinic',['patient'=>$patient->patient_id,'attachment'=>$file->attachment_id]) }}">Download</a></div>
+      </div>
+      @if(str_starts_with((string) $file->mime_type, 'image/'))
+        @php
+          $previewUrl = $me->hasRole('patient')
+            ? route('patients.attachments.view.own', ['attachment' => $file->attachment_id])
+            : route('patients.attachments.view', ['patient' => $patient->patient_id, 'attachment' => $file->attachment_id]);
+        @endphp
+        <div class="d-flex justify-content-center mt-3">
+          <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="d-inline-block" aria-label="Open {{ $file->original_file_name }}">
+            <img src="{{ $previewUrl }}" alt="Preview of {{ $file->original_file_name }}" class="img-fluid rounded border" style="max-height: 360px; object-fit: contain;">
+          </a>
+        </div>
+      @endif
     </div>
     @empty
     <p class="small text-secondary mb-0">No attachments.</p>
