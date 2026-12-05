@@ -163,6 +163,24 @@ class ProcedureFlowTest extends TestCase
             ->postJson(route('procedure.prescriptions.store', $appointment), ['medication_name' => 'Ibuprofen'])
             ->assertCreated();
 
+        // 4b. Lab / scan requests can be added, listed and removed.
+        $lab = $this->actingAs($dentist)
+            ->postJson(route('procedure.lab_requests.store', $appointment), [
+                'scan_type' => 'Panoramic X-ray',
+                'reason' => 'Evaluate root morphology before RCT',
+            ])
+            ->assertCreated()
+            ->json('lab_request');
+
+        $this->actingAs($dentist)
+            ->get(route('procedure.show', $appointment))
+            ->assertSee('Panoramic X-ray');
+
+        $this->actingAs($dentist)
+            ->deleteJson(route('procedure.lab_requests.destroy', [$appointment, $lab['id']]))
+            ->assertOk();
+        $this->assertDatabaseMissing('pat_lab_requests', ['lab_request_id' => $lab['id']]);
+
         // 5. Finish warns, then completes and queues the two e-mails.
         $this->actingAs($dentist)
             ->postJson(route('procedure.finish', $appointment), [

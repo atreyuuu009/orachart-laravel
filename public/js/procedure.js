@@ -104,7 +104,7 @@
     tr.dataset.empty = '1';
     const td = document.createElement('td');
     td.colSpan = cfg.readOnly ? 5 : 6;
-    td.className = 'text-secondary small';
+    td.className = 'proc-empty';
     td.textContent = 'No prescriptions for this visit yet.';
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -253,6 +253,98 @@
   window.addEventListener('odonto:findings-changed', (e) => {
     renderTodayFindings(e.detail?.findings || []);
   });
+
+  // ------------------------------------------------------- lab / scan requests
+  function emptyLabRow() {
+    const tbody = $('labRequestRows');
+    if (!tbody) return;
+    const tr = document.createElement('tr');
+    tr.dataset.empty = '1';
+    const td = document.createElement('td');
+    td.colSpan = cfg.readOnly ? 3 : 4;
+    td.className = 'proc-empty';
+    td.textContent = 'No lab or scan requests for this visit yet.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  function appendLabRow(lab) {
+    const tbody = $('labRequestRows');
+    if (!tbody) return;
+
+    const empty = tbody.querySelector('[data-empty]');
+    if (empty) empty.remove();
+
+    const tr = document.createElement('tr');
+    tr.dataset.labId = lab.id;
+
+    const tdScan = document.createElement('td');
+    tdScan.className = 'fw-semibold';
+    tdScan.textContent = lab.scan_type || '—';
+    tr.appendChild(tdScan);
+
+    const tdReason = document.createElement('td');
+    tdReason.textContent = lab.reason || '—';
+    tr.appendChild(tdReason);
+
+    const tdStatus = document.createElement('td');
+    tdStatus.textContent = lab.status || 'Requested';
+    tr.appendChild(tdStatus);
+
+    if (!cfg.readOnly) {
+      const tdAction = document.createElement('td');
+      tdAction.className = 'text-end';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-link text-danger p-0';
+      btn.dataset.removeLab = lab.id;
+      btn.textContent = 'Remove';
+      tdAction.appendChild(btn);
+      tr.appendChild(tdAction);
+    }
+
+    tbody.appendChild(tr);
+  }
+
+  const labRequestForm = $('labRequestForm');
+  if (labRequestForm && !cfg.readOnly && cfg.labRequestsUrl) {
+    labRequestForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submit = labRequestForm.querySelector('button[type="submit"]');
+      const body = Object.fromEntries(new FormData(labRequestForm).entries());
+      if (!String(body.scan_type || '').trim()) return;
+
+      submit.disabled = true;
+      try {
+        const data = await request(cfg.labRequestsUrl, 'POST', body);
+        appendLabRow(data.lab_request);
+        labRequestForm.reset();
+      } catch (err) {
+        window.alert(err.message);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  const labRequestRows = $('labRequestRows');
+  if (labRequestRows && !cfg.readOnly && cfg.labRequestsUrl) {
+    labRequestRows.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-remove-lab]');
+      if (!btn) return;
+      if (!window.confirm('Remove this lab / scan request?')) return;
+
+      btn.disabled = true;
+      try {
+        await request(cfg.labRequestsUrl + '/' + btn.dataset.removeLab, 'DELETE');
+        btn.closest('tr')?.remove();
+        if (!labRequestRows.querySelector('tr')) emptyLabRow();
+      } catch (err) {
+        window.alert(err.message);
+        btn.disabled = false;
+      }
+    });
+  }
 
   // ---------------------------------------------------------- finish
   async function finishProcedure(confirmIncomplete = false) {

@@ -168,6 +168,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('/notes', [ProcedureController::class, 'updateNotes'])->name('notes');
         Route::post('/prescriptions', [ProcedureController::class, 'storePrescription'])->name('prescriptions.store');
         Route::delete('/prescriptions/{prescription}', [ProcedureController::class, 'destroyPrescription'])->name('prescriptions.destroy');
+        Route::post('/lab-requests', [ProcedureController::class, 'storeLabRequest'])->name('lab_requests.store');
+        Route::delete('/lab-requests/{labRequest}', [ProcedureController::class, 'destroyLabRequest'])->name('lab_requests.destroy');
         Route::post('/finish', [ProcedureController::class, 'finish'])->name('finish');
     });
 
