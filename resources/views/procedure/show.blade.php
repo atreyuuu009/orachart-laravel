@@ -81,6 +81,10 @@
       <span>Prescriptions</span>
       <span class="apt-tab-count">{{ $prescriptions->count() }}</span>
     </button>
+    <button type="button" class="apt-status-tab bg-transparent border-0" data-proc-tab="labs">
+      <span>Lab / Scan requests</span>
+      <span class="apt-tab-count">{{ $labRequests->count() }}</span>
+    </button>
   </div>
 </div>
 
@@ -319,23 +323,69 @@
   </div>
 </section>
 
-{{-- 5. Coming later tabs --}}
-<section class="rec-card mb-3" data-proc-panel="prescriptions">
-  <div class="px-3 pt-2 border-bottom bg-light">
-    <div class="apt-status-tabs">
-      <button class="apt-status-tab active bg-transparent border-0" type="button">Prescription</button>
-      <button class="apt-status-tab bg-transparent border-0 opacity-50" type="button" disabled>
-        <span>Lab / Scan request</span>
-        <span class="apt-badge rec-badge-slate">Coming later</span>
-      </button>
-      <button class="apt-status-tab bg-transparent border-0 opacity-50" type="button" disabled>
-        <span>Attachments</span>
-        <span class="apt-badge rec-badge-slate">Coming later</span>
-      </button>
-    </div>
+{{-- 5. Lab / scan requests --}}
+<section class="rec-card mb-3" data-proc-panel="labs">
+  <div class="rec-card-header">
+    <span><i class="bi bi-clipboard2-pulse me-2"></i>Lab / Scan request</span>
+    @unless ($readOnly)
+      <span class="rec-card-header-meta">What the patient needs for the next appointment</span>
+    @endunless
   </div>
-  <div class="rec-card-body py-2 small text-secondary">
-    Lab/scan requests and attachments are not part of this release.
+  <div class="p-0">
+    <div class="table-responsive">
+      <table class="table rec-table align-middle">
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Reason / instructions</th>
+            @unless ($readOnly)<th class="text-end">Action</th>@endunless
+          </tr>
+        </thead>
+        <tbody id="labRequestRows">
+          @forelse ($labRequests as $labRequest)
+            <tr data-lab-request-id="{{ $labRequest->lab_request_id }}">
+              <td class="fw-semibold">{{ $labRequest->scan_type }}</td>
+              <td>{{ $labRequest->reason ?: '—' }}</td>
+              @unless ($readOnly)
+                <td class="text-end">
+                  <button type="button" class="btn btn-link text-danger p-0 text-decoration-none fw-semibold small" data-remove-lab-request="{{ $labRequest->lab_request_id }}">Remove</button>
+                </td>
+              @endunless
+            </tr>
+          @empty
+            <tr data-empty>
+              <td colspan="{{ $readOnly ? 2 : 3 }}" class="text-secondary small">No lab or scan requests for this visit yet.</td>
+            </tr>
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+
+    @unless ($readOnly)
+      <form id="labRequestForm" class="p-3 bg-light border-top">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="scan_type">Request</label>
+            <input class="form-control form-control-sm rec-input" id="scan_type" name="scan_type" maxlength="100" required list="labRequestSuggestions" placeholder="e.g. Panoramic X-ray, CBCT, Blood test">
+            <datalist id="labRequestSuggestions">
+              <option value="Panoramic X-ray"></option>
+              <option value="Periapical X-ray"></option>
+              <option value="CBCT scan"></option>
+              <option value="Blood test"></option>
+              <option value="Biopsy"></option>
+            </datalist>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small mb-1" for="lab_reason">Reason / instructions</label>
+            <input class="form-control form-control-sm rec-input" id="lab_reason" name="reason" maxlength="500" placeholder="e.g. Needed before root canal on the next visit">
+          </div>
+          <div class="col-12 mt-2">
+            <button class="btn btn-sm rec-btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Add lab / scan request</button>
+          </div>
+        </div>
+        <div class="small text-secondary mt-2">Free-text request only &mdash; this does not book the scan or check clinic inventory.</div>
+      </form>
+    @endunless
   </div>
 </section>
 
@@ -373,6 +423,7 @@ window.PROCEDURE = {
   readOnly: @json($readOnly),
   notesUrl: @json(route('procedure.notes', $appointment)),
   prescriptionsUrl: @json(route('procedure.prescriptions.store', $appointment)),
+  labRequestsUrl: @json(route('procedure.lab-requests.store', $appointment)),
   finishUrl: @json(route('procedure.finish', $appointment))
 };
 
