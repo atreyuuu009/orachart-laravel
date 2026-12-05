@@ -3,6 +3,7 @@
 @section('page_title', $patient->full_name)
 @section('page_subtitle', $patient->patient_code.' · '.($patient->birth_date?->format('M j, Y') ?? 'Birth date unavailable').' · '.($patient->age ?? '—').' years old')
 @section('page_actions')
+  @if(!auth()->user()->hasRole('patient'))<a class="btn btn-outline-secondary bg-white" href="{{ route('patients.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Patients</a>@endif
   @if($canEditIdentity)<a class="btn btn-outline-primary" href="{{ auth()->user()->hasRole('patient') ? route('patients.own.edit') : route('patients.edit',$patient) }}">Edit identity</a>@endif
   @if(auth()->user()->hasRole('admin','dentist'))<a class="btn btn-outline-primary" href="{{ route('odontogram',['patient'=>$patient->patient_id]) }}">Odontogram</a>@endif
 @endsection

@@ -3,6 +3,14 @@
 @section('title', 'Bill #'.$payment->payment_id)
 @section('page_title', 'Bill #'.$payment->payment_id)
 @section('page_subtitle', $payment->patient?->full_name.' · '.$payment->payment_date?->format('F j, Y'))
+@section('page_actions')
+  <div class="d-flex align-items-center gap-2">
+    <a class="btn btn-outline-secondary bg-white" href="{{ route('payments.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Payments</a>
+    @if($payment->receipt)
+      <a class="btn btn-primary" target="_blank" href="{{ route('payments.receipt', $payment) }}">Print receipt</a>
+    @endif
+  </div>
+@endsection
 
 @section('content')
   @if($errors->any())
@@ -12,13 +20,6 @@
       @endforeach
     </div>
   @endif
-
-  <div class="d-flex justify-content-end gap-2 mb-3">
-    <a class="btn btn-outline-secondary" href="{{ route('payments.index') }}">All payments</a>
-    @if($payment->receipt)
-      <a class="btn btn-primary" target="_blank" href="{{ route('payments.receipt', $payment) }}">Print receipt</a>
-    @endif
-  </div>
 
   <div class="row g-3">
     <div class="col-lg-7">

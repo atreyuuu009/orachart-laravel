@@ -1,6 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Create installment plan')
 @section('page_title', 'Create installment plan')
+@section('page_actions')
+  <a class="btn btn-outline-secondary bg-white" href="{{ route('installments.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Installments</a>
+@endsection
 
 @section('content')
 <div class="card">

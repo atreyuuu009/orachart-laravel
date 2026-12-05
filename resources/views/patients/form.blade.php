@@ -2,9 +2,16 @@
 @section('title', $mode === 'create' ? 'Add Patient' : 'Edit Patient')
 @section('page_title', $mode === 'create' ? 'Add Patient' : 'Edit Patient')
 @section('page_subtitle', 'General information, contact information, and health profile')
-@section('content')
 @php
   $ownProfile = $ownProfile ?? false;
+  $patientFormBackUrl = $ownProfile ? route('patients.own') : ($mode === 'edit' ? route('patients.show', $patient) : route('patients.index'));
+  $patientFormBackLabel = $ownProfile ? 'Back to Profile' : ($mode === 'edit' ? 'Back to Patient' : 'Back to Patients');
+@endphp
+@section('page_actions')
+  <a class="btn btn-outline-secondary bg-white" href="{{ $patientFormBackUrl }}"><i class="bi bi-arrow-left me-1"></i>{{ $patientFormBackLabel }}</a>
+@endsection
+@section('content')
+@php
   $canEditHealthProfile = $mode === 'edit' && auth()->user()->hasRole('admin', 'clinic_staff', 'dentist');
   $healthProfile = $patient->healthProfile;
   $healthChecklist = ['heart_condition'=>'Heart condition','high_blood_pressure'=>'High blood pressure','diabetes'=>'Diabetes','asthma'=>'Asthma','bleeding_disorder'=>'Bleeding disorder','medication_allergy'=>'Medication allergy','pregnancy'=>'Pregnancy','smoking'=>'Smoking','other'=>'Other'];
