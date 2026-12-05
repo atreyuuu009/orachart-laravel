@@ -598,6 +598,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 
 /* Auth */
 .auth-wrap:has(.auth-style-page) { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); padding: 24px 16px; }
+.auth-wrap:has(.nav-tabs) { background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); }
 .auth-card:has(.auth-style-page) { max-width: 495px; min-height: calc(100vh - 48px); margin: 0 auto; padding: 20px 24px !important; border: 1px solid #dce6f3; border-radius: 16px; box-shadow: 0 18px 48px rgba(1,22,39,.22); }
 .auth-brand-area { margin-bottom: 17px; }
 .auth-brand-lockup { min-height: 46px; display: flex; align-items: center; gap: 12px; border-radius: 0; background: transparent; color: #126bad; }
