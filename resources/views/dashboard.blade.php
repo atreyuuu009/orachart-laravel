@@ -12,8 +12,6 @@
   $appointmentListUrl = $isPatient ? route('appointments.mine') : route('appointments.index');
   $statusUrl = fn ($status) => $isPatient ? null : route('appointments.index', ['status' => $status]);
   $statCards = [
-    ['Total', $stats['total'], 'total', 'bi-calendar3', $appointmentListUrl],
-    ['Pending', $stats['pending'], 'pending', 'bi-hourglass-split', $statusUrl('pending')],
     ['Confirmed', $stats['confirmed'], 'confirmed', 'bi-calendar-check', $statusUrl('confirmed')],
     ['Completed', $stats['completed'], 'completed', 'bi-check2-circle', $statusUrl('completed')],
     ['Cancelled', $stats['cancelled'], 'cancelled', 'bi-calendar-x', $statusUrl('cancelled')],
