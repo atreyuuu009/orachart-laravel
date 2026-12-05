@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\SchSetting;
 use App\Models\SysSetting;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * One place to read/write clinic settings. Keys live in sch_settings (scheduling rules)
@@ -31,13 +32,17 @@ class Settings
     ];
 
     private static array $cache = [];
+    private const CACHE_KEY = 'settings.all';
 
     public static function get(string $key): string
     {
         if (array_key_exists($key, self::$cache)) return self::$cache[$key];
-        $model = in_array($key, self::SCH, true) ? SchSetting::class : SysSetting::class;
-        $row = $model::find($key);
-        return self::$cache[$key] = $row ? (string) $row->setting_value : (self::DEFAULTS[$key] ?? '');
+        $settings = Cache::store('file')->remember(self::CACHE_KEY, 60, function () {
+            return SchSetting::query()->pluck('setting_value', 'setting_key')->all()
+                + SysSetting::query()->pluck('setting_value', 'setting_key')->all();
+        });
+        foreach ($settings as $settingKey => $value) self::$cache[$settingKey] = (string) $value;
+        return self::$cache[$key] = (string) ($settings[$key] ?? self::DEFAULTS[$key] ?? '');
     }
 
     public static function int(string $key): int { return (int) self::get($key); }
@@ -51,6 +56,13 @@ class Settings
         } else {
             SysSetting::updateOrCreate(['setting_key' => $key], ['setting_value' => $value]);
         }
+        Cache::store('file')->forget(self::CACHE_KEY);
+        self::$cache = [];
+        $settings = Cache::store('file')->remember(self::CACHE_KEY, 60, function () {
+            return SchSetting::query()->pluck('setting_value', 'setting_key')->all()
+                + SysSetting::query()->pluck('setting_value', 'setting_key')->all();
+        });
+        self::$cache = array_map('strval', $settings);
         self::$cache[$key] = $value;
     }
 }
