@@ -26,4 +26,6 @@ class PatVisitRecord extends Model
     public function patient() { return $this->belongsTo(Patient::class, 'patient_id')->withTrashed(); }
     public function appointment() { return $this->belongsTo(Appointment::class, 'appointment_id'); }
     public function dentist() { return $this->belongsTo(Dentist::class, 'dentist_id'); }
+    public function prescriptions() { return $this->hasMany(Prescription::class, 'visit_record_id'); }
+    public function labRequests() { return $this->hasMany(LabRequest::class, 'visit_record_id'); }
 }

@@ -8,6 +8,11 @@
 @section('content')
 @php
   $hp = $patient->healthProfile;
+  $healthChecklist = ['heart_condition'=>'Heart condition','high_blood_pressure'=>'High blood pressure','diabetes'=>'Diabetes','asthma'=>'Asthma','bleeding_disorder'=>'Bleeding disorder','medication_allergy'=>'Medication allergy','pregnancy'=>'Pregnancy','smoking'=>'Smoking','other'=>'Other'];
+  $storedChecklist = $hp?->structured_checklist ?? [];
+  $selectedChecklist = array_is_list($storedChecklist) ? $storedChecklist : ($storedChecklist['items'] ?? []);
+  $selectedChecklist = old('checklist', $selectedChecklist);
+  $otherDetails = old('checklist_other', array_is_list($storedChecklist) ? '' : ($storedChecklist['other_details'] ?? ''));
   $plan = $appointment->treatmentPlan;
   $notes = e($appointment->patient_notes ?? '');
   $notes = preg_replace('/\[emergency\]/i', '<span class="badge text-bg-danger">EMERGENCY</span>', $notes);
@@ -68,6 +73,55 @@
   </div>
 </section>
 
+{{-- Full chart details, available directly from the arrival screen. --}}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><section class="card h-100">
+    <div class="card-header bg-white fw-bold"><i class="bi bi-person-vcard me-2"></i>Identity and contact</div>
+    <div class="card-body"><div class="row g-3 small">
+      @foreach ([
+        'First name' => $patient->first_name, 'Middle name' => $patient->middle_name,
+        'Last name' => $patient->last_name, 'Date of birth' => $patient->birth_date?->format('M j, Y'),
+        'Age' => $patient->age.' years', 'Sex' => ucfirst($patient->sex ?? ''),
+        'Contact number' => $patient->contact_number, 'Email' => $patient->email,
+        'Address' => $patient->address, 'Emergency contact' => $patient->emergency_contact_name,
+        'Relationship' => $patient->emergency_contact_relationship, 'Emergency phone' => $patient->emergency_contact_number,
+        'Guardian' => $patient->guardian_name, 'Guardian relationship' => $patient->guardian_relationship,
+        'Linked account' => $patient->user?->email,
+      ] as $label => $value)
+        <div class="col-sm-6"><div class="text-secondary">{{ $label }}</div><div class="fw-semibold">{{ filled($value) ? $value : '—' }}</div></div>
+      @endforeach
+    </div></div>
+  </section></div>
+  <div class="col-lg-5"><section class="card h-100">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-start gap-2"><span><i class="bi bi-heart-pulse me-2"></i>Health profile</span>@if($hp?->last_reviewed_at)<span class="small fw-normal text-secondary text-end">Reviewed {{ $hp->last_reviewed_at->format('M j, Y') }}@if($hp->updatedBy)<br>by {{ $hp->updatedBy->name }}@endif</span>@endif</div>
+    <div class="card-body small">
+      @if($canEditHealth)
+        <form method="POST" action="{{ route('patients.health', $patient) }}">
+          @csrf @method('PUT')
+          <div class="text-uppercase text-secondary fw-semibold small mb-2">Medical alerts</div>
+          <div class="mb-2"><label class="form-label small">Blood type</label><select class="form-select form-select-sm" name="blood_type">@foreach(['unknown','A+','A-','B+','B-','AB+','AB-','O+','O-'] as $blood)<option value="{{ $blood }}" @selected(old('blood_type',$hp?->blood_type ?? 'unknown')===$blood)>{{ $blood === 'unknown' ? 'Unknown' : $blood }}</option>@endforeach</select></div>
+          @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)
+            <div class="mb-2"><label class="form-label small">{{ $label }}</label><textarea class="form-control form-control-sm" rows="2" name="{{ $field }}">{{ old($field,$hp?->$field) }}</textarea></div>
+          @endforeach
+          <hr class="my-2">
+          <div class="text-uppercase text-secondary fw-semibold small mb-2">Dental history</div>
+          <div class="mb-2"><label class="form-label small">Oral / dental history</label><textarea class="form-control form-control-sm" rows="2" name="oral_history">{{ old('oral_history',$hp?->oral_history) }}</textarea></div>
+          <hr class="my-2">
+          <div class="text-uppercase text-secondary fw-semibold small mb-2">Screening checklist</div>
+          <div class="d-flex flex-wrap gap-2">@foreach($healthChecklist as $key=>$label)<label class="form-check form-check-inline small me-1"><input id="record-checklist-{{ $key }}" class="form-check-input" type="checkbox" name="checklist[]" value="{{ $key }}" @checked(in_array($key,$selectedChecklist,true))> <span class="form-check-label">{{ $label }}</span></label>@endforeach</div>
+          <div id="record-checklist-other-details" class="mt-2 {{ in_array('other',$selectedChecklist,true)?'':'d-none' }}"><label for="record-checklist-other-text" class="form-label small">Please specify other condition</label><input id="record-checklist-other-text" type="text" name="checklist_other" class="form-control form-control-sm" maxlength="1000" value="{{ $otherDetails }}" placeholder="Describe the condition"></div>
+          <button class="btn btn-sm btn-primary mt-3">Save health profile</button>
+        </form>
+      @else
+        <div class="text-secondary">Blood type</div><div class="mb-2">{{ $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown' }}</div>
+        @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)<div class="text-secondary">{{ $label }}</div><div class="mb-2">{!! nl2br(e($hp?->$field ?: '—')) !!}</div>@endforeach
+        <div class="text-secondary">Dental history</div><div class="mb-3">{!! nl2br(e($hp?->oral_history ?: '—')) !!}</div>
+        <div class="text-secondary">Screening checklist</div><div class="mb-2">{{ count($selectedChecklist) ? collect($selectedChecklist)->map(fn ($item) => $healthChecklist[$item] ?? $item)->join(', ') : 'None recorded' }}</div>
+        <div class="text-secondary">Other health details</div><div>{!! nl2br(e($otherDetails ?: '—')) !!}</div>
+      @endif
+    </div>
+  </section></div>
+</div>
 {{-- b. Today's appointment --}}
 <div class="card mb-3">
   <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
@@ -130,14 +184,18 @@
             <span class="small text-secondary">{{ $record->dentist?->name ?? 'Dentist' }}</span>
           </div>
           <div class="row g-2 small">
-            <div class="col-md-4">
-              <div class="text-secondary fw-semibold">Diagnosis</div>
-              <div>{!! nl2br(e($record->diagnosis ?: '—')) !!}</div>
-            </div>
-            <div class="col-md-8">
-              <div class="text-secondary fw-semibold">Clinical notes</div>
-              <div>{!! nl2br(e($record->clinical_notes ?: '—')) !!}</div>
-            </div>
+            <div class="col-md-4"><div class="text-secondary fw-semibold">Chief complaint</div><div>{!! nl2br(e($record->chief_complaint ?: '—')) !!}</div></div>
+            <div class="col-md-4"><div class="text-secondary fw-semibold">Diagnosis</div><div>{!! nl2br(e($record->diagnosis ?: '—')) !!}</div></div>
+            <div class="col-md-4"><div class="text-secondary fw-semibold">Clinical notes</div><div>{!! nl2br(e($record->clinical_notes ?: '—')) !!}</div></div>
+            <div class="col-md-4"><div class="text-secondary fw-semibold">Blood pressure</div><div>{{ $record->blood_pressure ?: '—' }}</div></div>
+            <div class="col-md-4"><div class="text-secondary fw-semibold">Pulse</div><div>{{ $record->pulse ? $record->pulse.' bpm' : '—' }}</div></div>
+            <div class="col-md-4"><div class="text-secondary fw-semibold">Last X-ray</div><div>{{ $record->last_xray_date?->format('M j, Y') ?? '—' }}</div></div>
+            @foreach ($record->prescriptions as $rx)
+              <div class="col-12"><div class="text-secondary fw-semibold">Prescription</div><div>{{ $rx->medication_name }} {{ $rx->dosage }} · {{ $rx->frequency }} · {{ $rx->duration }}@if($rx->instructions) — {{ $rx->instructions }}@endif</div></div>
+            @endforeach
+            @foreach ($record->labRequests as $lab)
+              <div class="col-12"><div class="text-secondary fw-semibold">Lab / scan</div><div>{{ $lab->scan_type }} · {{ ucfirst($lab->status) }}@if($lab->reason) — {{ $lab->reason }}@endif</div></div>
+            @endforeach
           </div>
         </div>
       @endforeach
@@ -203,3 +261,18 @@
   </div>
 @endif
 @endsection
+@push('scripts')
+<script>
+  const otherChecklist = document.getElementById('record-checklist-other');
+  const otherDetails = document.getElementById('record-checklist-other-details');
+  const otherText = document.getElementById('record-checklist-other-text');
+  if (otherChecklist && otherDetails) {
+    const syncOtherDetails = () => {
+      otherDetails.classList.toggle('d-none', !otherChecklist.checked);
+      if (otherText) otherText.required = otherChecklist.checked;
+    };
+    otherChecklist.addEventListener('change', syncOtherDetails);
+    syncOtherDetails();
+  }
+</script>
+@endpush

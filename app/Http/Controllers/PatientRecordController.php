@@ -38,7 +38,7 @@ class PatientRecordController extends Controller
         $patient->load('healthProfile.updatedBy');
 
         // Past clinical visits, excluding the arrival record for the appointment being opened.
-        $pastRecords = PatVisitRecord::with('dentist.user')
+        $pastRecords = PatVisitRecord::with(['dentist.user', 'appointment', 'prescriptions', 'labRequests'])
             ->where('patient_id', $patient->patient_id)
             ->where(function ($q) use ($appointment) {
                 $q->whereNull('appointment_id')
@@ -63,6 +63,7 @@ class PatientRecordController extends Controller
             'pastRecords' => $pastRecords,
             'findings' => $findings,
             'canStart' => $canStart,
+            'canEditHealth' => $user->hasRole('dentist'),
             'isAdmin' => $user->hasRole('admin'),
         ]);
     }
