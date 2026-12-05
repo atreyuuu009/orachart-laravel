@@ -18,6 +18,27 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+/* Sidebar accordion groups: one open at a time; opening navigates to first sub-item. */
+document.addEventListener('DOMContentLoaded', () => {
+  const setGroup = (btn, open) => {
+    const group = btn.closest('.sidebar-group');
+    const sub = group.querySelector('.sidebar-subnav');
+    btn.setAttribute('aria-expanded', String(open));
+    if (sub) sub.hidden = !open;
+  };
+  document.querySelectorAll('.sidebar-group-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      document.querySelectorAll('.sidebar-group-toggle[aria-expanded="true"]').forEach(b => setGroup(b, false));
+      if (!isOpen) {
+        setGroup(btn, true);
+        const first = btn.closest('.sidebar-group').querySelector('.sidebar-subnav a');
+        if (first && !first.classList.contains('active')) window.location.href = first.href;
+      }
+    });
+  });
+});
+
 // Reveal landing page content gently as it enters the viewport.
 document.addEventListener('DOMContentLoaded', () => {
   if (!document.querySelector('.landing-nav')) return;
