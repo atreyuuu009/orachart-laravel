@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * Task 2: the dentist's procedure screen.
  *
- * On-going = confirmed appointment + a pat_visit_records row (created at arrival).
+ * On-going = confirmed or rescheduled appointment + a pat_visit_records row (created at arrival).
  * Dentists may only open/edit their own on-going appointment; admins are read-only.
  * After BookingService::complete() the same screen can be reopened read-only.
  */
@@ -33,7 +33,7 @@ class ProcedureController extends Controller
         $visit = $appointment->visitRecord;
         abort_if(! $visit, 404, 'This appointment has not been marked as arrived yet.');
         abort_unless(
-            in_array($appointment->status, ['confirmed', 'completed'], true),
+            in_array($appointment->status, ['confirmed', 'rescheduled', 'completed'], true),
             404,
             'This appointment is not on going.'
         );
@@ -252,7 +252,7 @@ class ProcedureController extends Controller
 
         $visit = $appointment->visitRecord;
         abort_if(! $visit, 404, 'This appointment has not been marked as arrived yet.');
-        abort_unless($appointment->status === 'confirmed', 409, 'This procedure is no longer editable.');
+        abort_unless(in_array($appointment->status, Appointment::ACTIVE_VISIT, true), 409, 'This procedure is no longer editable.');
 
         return $visit;
     }

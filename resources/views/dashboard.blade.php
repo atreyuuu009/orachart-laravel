@@ -19,25 +19,27 @@
     <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Patients</div><div class="stat-value">{{ $patientCount }}</div></div></div></div>
   @endif
   @if ($needsBillingCount !== null)
-    <div class="col-6 col-md"><div class="card stat-card h-100 {{ $needsBillingCount > 0 ? 'border-warning bg-warning bg-opacity-10' : '' }}"><div class="card-body"><div class="text-secondary small mb-1">Needs Billing</div><div class="stat-value {{ $needsBillingCount > 0 ? 'text-warning-emphasis' : '' }}">{{ $needsBillingCount }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Needs Billing</div><div class="stat-value">{{ $needsBillingCount }}</div></div></div></div>
   @endif
   @if (! $isPatient && $needsReschedule > 0)
-    <div class="col-6 col-md"><div class="card stat-card border-danger bg-danger bg-opacity-10 h-100"><div class="card-body"><div class="text-danger fw-bold small mb-1">Needs Reschedule</div><div class="stat-value text-danger">{{ $needsReschedule }}</div></div></div></div>
+    <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Needs Reschedule</div><div class="stat-value">{{ $needsReschedule }}</div></div></div></div>
   @endif
 </div>
 
 @if ($needsReschedule > 0)
-  <div class="alert alert-danger shadow-sm border-danger d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <div class="d-flex align-items-center gap-2">
-      <span class="fs-4">🚨</span>
-      <div>
-        <strong class="fs-6 text-danger">{{ $needsReschedule }} appointment(s) need rescheduling</strong>
-        <div class="small text-secondary">Appointments affected by clinic closures or schedule adjustments awaiting resolution.</div>
+  <div class="card mb-4">
+    <div class="card-body py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-calendar-event text-warning-emphasis fs-5"></i>
+        <div>
+          <strong class="text-dark">{{ $needsReschedule }} appointment(s) need rescheduling</strong>
+          <div class="small text-secondary">Appointments affected by clinic closures or schedule adjustments awaiting resolution.</div>
+        </div>
       </div>
+      <a href="{{ route('appointments.index', ['status' => 'needs_reschedule']) }}" class="btn btn-outline-primary btn-sm fw-semibold">
+        Open Reschedule Queue ({{ $needsReschedule }})
+      </a>
     </div>
-    <a href="{{ route('appointments.index', ['status' => 'needs_reschedule']) }}" class="btn btn-danger btn-sm fw-bold">
-      Open Reschedule Queue ({{ $needsReschedule }})
-    </a>
   </div>
 @endif
 

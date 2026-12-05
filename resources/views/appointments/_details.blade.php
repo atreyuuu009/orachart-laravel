@@ -3,11 +3,17 @@
   $isNeedsResched = $a->needs_reschedule && $a->isOpen();
   $latestEmail = $isNeedsResched && ! $patientView ? $a->latestRescheduleEmail() : null;
 @endphp
-<div class="d-flex flex-wrap gap-2 mb-3">
-  <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
-  @if ($a->isOngoing())<span class="apt-badge apt-badge-ongoing">On going</span>@endif
-  @if ($a->is_emergency)<span class="apt-badge apt-badge-emergency">Emergency</span>@endif
-  @if ($isNeedsResched)<span class="apt-badge apt-badge-needs-reschedule">Needs reschedule</span>@endif
+<div class="mb-3">
+  @if ($isNeedsResched)
+    <span class="apt-badge apt-badge-needs-reschedule">Needs reschedule</span>
+  @elseif ($a->isOngoing())
+    <span class="apt-badge apt-badge-ongoing">On going</span>
+  @else
+    <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
+  @endif
+  @if (! $isNeedsResched && $a->is_emergency)
+    <div class="small fw-semibold text-danger mt-1">Emergency</div>
+  @endif
 </div>
 <dl class="row mb-0 small">
   <dt class="col-sm-4 text-secondary">Date &amp; Time</dt>
