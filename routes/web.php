@@ -102,10 +102,10 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::post('/patients/{patient}/attachments', [PatientController::class, 'upload'])->name('patients.attachments.store');
     });
-    Route::middleware('role:clinic_staff,dentist')->prefix('payments')->name('payments.')->group(function () {
+    // Payments ledger (verify / settle / receipts); bills are created under /billing
+    Route::middleware('role:admin,clinic_staff')->prefix('payments')->name('payments.')->group(function () {
         Route::get('/', [PaymentController::class, 'index'])->name('index');
-        Route::get('/create', [PaymentController::class, 'create'])->name('create');
-        Route::post('/', [PaymentController::class, 'store'])->name('store');
+        Route::get('/create', fn () => redirect()->route('billing.create'))->name('create');
         Route::get('/{payment}', [PaymentController::class, 'show'])->name('show');
         Route::post('/{payment}/settle', [PaymentController::class, 'settle'])->name('settle');
         Route::post('/{payment}/verify', [PaymentController::class, 'verify'])->name('verify');
@@ -113,12 +113,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/{payment}/receipt', [PaymentController::class, 'receipt'])->name('receipt');
     });
 
-    // ---- billing for finished procedures (Task 3) — staff and admin only
+    // ---- billing: completed procedures and manual bills (staff and admin only)
     Route::middleware('role:admin,clinic_staff')->prefix('billing')->name('billing.')->group(function () {
         Route::get('/', [BillingController::class, 'index'])->name('index');
-        Route::get('/{appointment}', [BillingController::class, 'show'])->name('show');
-        Route::post('/{appointment}', [BillingController::class, 'store'])->name('store');
-        Route::get('/{appointment}/receipt', [BillingController::class, 'receipt'])->name('receipt');
+        Route::get('/new', [BillingController::class, 'create'])->name('create');
+        Route::post('/new', [BillingController::class, 'storeManual'])->name('store-manual');
+        Route::get('/{appointment}', [BillingController::class, 'show'])->whereNumber('appointment')->name('show');
+        Route::post('/{appointment}', [BillingController::class, 'store'])->whereNumber('appointment')->name('store');
+        Route::get('/{appointment}/receipt', [BillingController::class, 'receipt'])->whereNumber('appointment')->name('receipt');
     });
     Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::put('/patients/{patient}/health', [PatientController::class, 'health'])->name('patients.health');

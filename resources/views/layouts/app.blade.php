@@ -18,8 +18,7 @@
       ['booking.staff', 'Create Appointment', 'booking.staff*', 'bi-calendar-plus'],
       ['appointments.index', 'Manage Appointments', 'appointments.index', 'bi-calendar-check'],
       ['patients.index', 'Patient', 'patients.*', 'bi-people'],
-      ['payments.index', 'Payments', 'payments.*', 'bi-receipt'],
-      ['billing.index', 'Billing', 'billing.*', 'bi-cash-coin'],
+      ['billing.index', 'Billing', 'billing.*,payments.*', 'bi-cash-coin'],
       ['installments.index', 'Installments', 'installments.*', 'bi-credit-card'],
     ],
     'dentist' => [
@@ -27,7 +26,6 @@
       ['appointments.index', 'My Appointments', 'appointments.index', 'bi-calendar-check'],
       ['odontogram', 'Digital Odontogram', 'odontogram*', 'bi-clipboard2-pulse'],
       ['patients.index', 'Patients', 'patients.*', 'bi-people'],
-      ['payments.index', 'Payments', 'payments.*', 'bi-receipt'],
       ['installments.index', 'Installments', 'installments.*', 'bi-credit-card'],
     ],
     'admin' => [
@@ -42,7 +40,7 @@
       ['admin.logs', 'Audit & E-mail Logs', 'admin.logs', 'bi-journal-text'],
       ['admin.revenue', 'Revenue', 'admin.revenue*', 'bi-graph-up-arrow'],
       ['admin.demographics', 'Patient Demographics', 'admin.demographics*', 'bi-pie-chart'],
-      ['billing.index', 'Billing', 'billing.*', 'bi-cash-coin'],
+      ['billing.index', 'Billing', 'billing.*,payments.*', 'bi-cash-coin'],
       ['installments.index', 'Installments', 'installments.*', 'bi-credit-card'],
     ],
     default => [['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2']],

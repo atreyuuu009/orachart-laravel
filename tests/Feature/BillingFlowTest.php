@@ -96,6 +96,7 @@ class BillingFlowTest extends TestCase
                 'quantity' => 2,
                 'unit_price_amount' => 700,
             ]],
+            'discount_type' => 'preset',
             'discount_id' => $senior->discount_id,
             'payment_method' => 'cash',
             'payment_date' => today()->toDateString(),
@@ -103,12 +104,12 @@ class BillingFlowTest extends TestCase
             'invoice_number' => $invoice,
         ];
 
-        $this->actingAs($staff)
-            ->post(route('billing.store', $appointment), $payload)
-            ->assertRedirect(route('billing.receipt', $appointment))
-            ->assertSessionHasNoErrors();
+        $response = $this->actingAs($staff)
+            ->post(route('billing.store', $appointment), $payload);
 
         $payment = Payment::where('appointment_id', $appointment->appointment_id)->firstOrFail();
+        $response->assertRedirect(route('payments.show', $payment))
+            ->assertSessionHasNoErrors();
 
         $this->assertSame('verified', $payment->status);
         $this->assertSame((int) $staff->user_id, (int) $payment->recorded_by_user_id);
@@ -154,7 +155,82 @@ class BillingFlowTest extends TestCase
 
         $this->actingAs($staff)
             ->get(route('billing.show', $appointment))
-            ->assertRedirect(route('billing.receipt', $appointment));
+            ->assertRedirect(route('payments.show', $payment));
+    }
+
+    public function test_non_cash_bill_waits_for_verification(): void
+    {
+        [$appointment, , $service] = $this->makeCompletedAppointment('Simple Extraction');
+        $staff = User::where('role_id', 3)->firstOrFail();
+
+        $this->actingAs($staff)
+            ->post(route('billing.store', $appointment), [
+                'items' => [[
+                    'service_id' => $service->service_id,
+                    'quantity' => 1,
+                    'unit_price_amount' => 1500,
+                ]],
+                'discount_type' => 'none',
+                'payment_method' => 'gcash',
+                'payment_date' => today()->toDateString(),
+                'amount_paid' => 1500,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $payment = Payment::where('appointment_id', $appointment->appointment_id)->firstOrFail();
+
+        $this->assertSame('pending_verification', $payment->status);
+        $this->assertFalse($payment->receipt()->exists());
+
+        $this->actingAs($staff)
+            ->post(route('payments.verify', $payment))
+            ->assertRedirect();
+
+        $payment->refresh();
+        $this->assertSame('verified', $payment->status);
+        $this->assertTrue($payment->receipt()->exists());
+    }
+
+    public function test_staff_can_record_a_manual_bill_for_any_patient(): void
+    {
+        $staff = User::where('role_id', 3)->firstOrFail();
+        $patient = Patient::where('email', 'patient@demo.com')->firstOrFail();
+        $service = Service::where('is_active', 1)->where('price_min_amount', '>', 0)->firstOrFail();
+
+        $this->actingAs($staff)->get(route('billing.create'))->assertOk()->assertSee('Choose patient');
+
+        $this->actingAs($staff)
+            ->post(route('billing.store-manual'), [
+                'patient_id' => $patient->patient_id,
+                'items' => [[
+                    'service_id' => $service->service_id,
+                    'quantity' => 1,
+                    'unit_price_amount' => 800,
+                ]],
+                'discount_type' => 'custom_percent',
+                'custom_discount_value' => 10,
+                'discount_reason' => 'Goodwill adjustment',
+                'payment_method' => 'cash',
+                'payment_date' => today()->toDateString(),
+                'amount_paid' => 720,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $payment = Payment::where('patient_id', $patient->patient_id)->whereNull('appointment_id')->latest('payment_id')->firstOrFail();
+
+        $this->assertNull($payment->appointment_id);
+        $this->assertSame('verified', $payment->status);
+        $this->assertEquals(800.0, (float) $payment->subtotal_amount);
+        $this->assertEquals(80.0, (float) $payment->discount_amount);
+        $this->assertEquals(720.0, (float) $payment->total_amount);
+        $this->assertTrue($payment->receipt()->exists());
+    }
+
+    public function test_dentists_cannot_access_the_payments_ledger(): void
+    {
+        $dentist = User::where('email', 'Guda@gmail.com')->firstOrFail();
+
+        $this->actingAs($dentist)->get(route('payments.index'))->assertForbidden();
     }
 
     public function test_duplicate_invoice_gets_a_friendly_error(): void
@@ -170,6 +246,7 @@ class BillingFlowTest extends TestCase
                 'quantity' => 1,
                 'unit_price_amount' => 1000,
             ]],
+            'discount_type' => 'none',
             'payment_method' => 'cash',
             'payment_date' => today()->toDateString(),
             'amount_paid' => 1000,
