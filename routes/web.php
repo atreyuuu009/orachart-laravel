@@ -1,17 +1,26 @@
 <?php
 
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\InstallmentController;
+use App\Http\Controllers\InstallmentReviewController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\OdontogramController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PatientRecordController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProcedureController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\RevenueDashboardController;
+use App\Http\Controllers\DemographicsDashboardController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 // ---------------------------------------------------------------- public
@@ -42,6 +51,11 @@ Route::middleware('auth')->group(function () {
 
     // ---- patient
     Route::middleware('role:patient')->group(function () {
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/seen', [NotificationController::class, 'seen'])->name('notifications.seen');
+        Route::get('/my-installments', [InstallmentController::class, 'mine'])->name('installments.mine');
+        Route::post('/my-installment-payments/{row}/proof', [InstallmentController::class, 'pay'])->middleware('throttle:5,1')->name('installments.pay');
+        Route::get('/my-installment-payments/{row}/proof', [InstallmentController::class, 'proof'])->name('installments.proof');
         Route::get('/my-profile', [PatientController::class, 'own'])->name('patients.own');
         Route::get('/my-profile/edit', [PatientController::class, 'editOwn'])->name('patients.own.edit');
         Route::put('/my-profile', [PatientController::class, 'updateOwn'])->name('patients.own.update');
@@ -51,23 +65,53 @@ Route::middleware('auth')->group(function () {
         Route::get('/my-appointments', [AppointmentController::class, 'mine'])->name('appointments.mine');
     });
 
+    Route::middleware('role:admin,clinic_staff,dentist')->get('/installments', [InstallmentReviewController::class, 'index'])->name('installments.index');
+    Route::middleware('role:admin,clinic_staff,dentist')->prefix('installments')->name('installments.')->group(function () {
+        Route::get('/new-for-patient', [InstallmentReviewController::class, 'createForPatient'])->name('create-for-patient');
+        Route::post('/new-for-patient', [InstallmentReviewController::class, 'storeForPatient'])->name('store-for-patient');
+    });
+    Route::middleware('role:admin')->prefix('installments')->name('installments.')->group(function () {
+        Route::get('/{plan}/schedule', [InstallmentReviewController::class, 'schedule'])->name('schedule');
+        Route::post('/payments/{row}/move', [InstallmentReviewController::class, 'movePayment'])->name('schedule.move');
+        Route::post('/payments/{row}/split', [InstallmentReviewController::class, 'splitPayment'])->name('schedule.split');
+        Route::post('/{plan}/extend', [InstallmentReviewController::class, 'extendPlan'])->name('schedule.extend');
+    });
+    Route::middleware('role:admin,clinic_staff')->get('/installment-proofs/{row}/file', [InstallmentReviewController::class, 'proof'])->name('installments.proof.view');
+    Route::middleware('role:admin,clinic_staff')->group(function () {
+        Route::post('/installment-proofs/{row}/verify', [InstallmentReviewController::class, 'verify'])->name('installments.verify');
+        Route::post('/installment-proofs/{row}/reject', [InstallmentReviewController::class, 'rejectProof'])->name('installments.proof.reject');
+    });
+
     // ---- clinic side
     Route::middleware('role:admin,clinic_staff')->group(function () {
         Route::get('/patients/create', [PatientController::class, 'create'])->name('patients.create');
         Route::post('/patients', [PatientController::class, 'store'])->name('patients.store');
+    });
+    Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::get('/patients/{patient}/edit', [PatientController::class, 'edit'])->name('patients.edit');
         Route::put('/patients/{patient}', [PatientController::class, 'update'])->name('patients.update');
     });
     Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::get('/patients', [PatientController::class, 'index'])->name('patients.index');
+        Route::get('/patients/{patient}/record', [PatientRecordController::class, 'show'])->middleware('role:admin,dentist')->name('patients.record');
         Route::get('/patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
         Route::get('/patients/{patient}/attachments/{attachment}', [PatientController::class, 'downloadClinic'])->name('patients.attachments.download.clinic');
         Route::get('/patients/{patient}/attachments/{attachment}/view', [PatientController::class, 'viewAttachment'])->name('patients.attachments.view');
     });
-    Route::middleware('role:clinic_staff,dentist')->group(function () {
+    Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::post('/patients/{patient}/attachments', [PatientController::class, 'upload'])->name('patients.attachments.store');
     });
-    Route::middleware('role:clinic_staff,dentist')->group(function () {
+    Route::middleware('role:clinic_staff,dentist')->prefix('payments')->name('payments.')->group(function () {
+        Route::get('/', [PaymentController::class, 'index'])->name('index');
+        Route::get('/create', [PaymentController::class, 'create'])->name('create');
+        Route::post('/', [PaymentController::class, 'store'])->name('store');
+        Route::get('/{payment}', [PaymentController::class, 'show'])->name('show');
+        Route::post('/{payment}/settle', [PaymentController::class, 'settle'])->name('settle');
+        Route::post('/{payment}/verify', [PaymentController::class, 'verify'])->name('verify');
+        Route::post('/{payment}/reject', [PaymentController::class, 'reject'])->name('reject');
+        Route::get('/{payment}/receipt', [PaymentController::class, 'receipt'])->name('receipt');
+    });
+    Route::middleware('role:admin,clinic_staff,dentist')->group(function () {
         Route::put('/patients/{patient}/health', [PatientController::class, 'health'])->name('patients.health');
     });
     Route::middleware('role:clinic_staff')->group(function () {
@@ -87,6 +131,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/appointments/{appointment}/follow-up', [AppointmentController::class, 'followUp'])->name('appointments.followup');
         Route::get('/appointments/{appointment}/suggested-slots', [AppointmentController::class, 'suggestedSlots'])->name('appointments.suggested_slots');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
+        Route::get('/calendar/day-data', [CalendarController::class, 'dayData'])->name('calendar.day-data');
+        Route::post('/calendar/reschedule/{appointment}', [CalendarController::class, 'reschedule'])->name('calendar.reschedule');
+    });
+    Route::middleware('role:admin,clinic_staff')->group(function () {
+        Route::post('/appointments/{appointment}/arrive', [AppointmentController::class, 'arrive'])->name('appointments.arrive');
+    });
+    Route::middleware('role:dentist')->group(function () {
+        Route::post('/appointments/{appointment}/start', [AppointmentController::class, 'start'])->name('appointments.start');
     });
     Route::middleware('role:admin,clinic_staff')->group(function () {
         Route::get('/appointments/create', [BookingController::class, 'createForPatient'])->name('booking.staff');
@@ -98,14 +150,28 @@ Route::middleware('auth')->group(function () {
     Route::get('/appointments/{appointment}/reschedule', [AppointmentController::class, 'rescheduleForm'])->name('appointments.reschedule');
     Route::post('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule.store');
 
-    // ---- dentist schedule + time off (dentist: own, admin: any)
-    Route::middleware('role:admin,dentist')->group(function () {
+    // ---- procedure screen (Task 2)
+    Route::middleware('role:admin,dentist')->prefix('procedure')->name('procedure.')->group(function () {
+        Route::get('/{appointment}/finished', [ProcedureController::class, 'finished'])->name('finished');
+        Route::get('/{appointment}', [ProcedureController::class, 'show'])->name('show');
+    });
+    Route::middleware('role:dentist')->prefix('procedure/{appointment}')->name('procedure.')->group(function () {
+        Route::patch('/notes', [ProcedureController::class, 'updateNotes'])->name('notes');
+        Route::post('/prescriptions', [ProcedureController::class, 'storePrescription'])->name('prescriptions.store');
+        Route::delete('/prescriptions/{prescription}', [ProcedureController::class, 'destroyPrescription'])->name('prescriptions.destroy');
+        Route::post('/finish', [ProcedureController::class, 'finish'])->name('finish');
+    });
+
+    // ---- admin-managed dentist schedules and days off
+    Route::middleware('role:admin')->group(function () {
         Route::get('/schedule/{dentist?}', [ScheduleController::class, 'show'])->name('schedule');
         Route::post('/schedule/{dentist}/hours', [ScheduleController::class, 'saveHours'])->name('schedule.hours');
         Route::post('/schedule/{dentist}/time-off', [ScheduleController::class, 'storeTimeOff'])->name('schedule.timeoff.store');
         Route::delete('/schedule/time-off/{timeOff}', [ScheduleController::class, 'destroyTimeOff'])->name('schedule.timeoff.destroy');
+    });
 
-        // odontogram (dentists write, admin is read-only)
+    Route::middleware('role:admin,dentist')->group(function () {
+        // odontogram (dentists and admins can record findings)
         Route::get('/odontogram', [OdontogramController::class, 'index'])->name('odontogram');
         Route::get('/odontogram/{patient}/findings', [OdontogramController::class, 'findings'])->name('odontogram.findings');
         Route::get('/odontogram/{patient}/history', [OdontogramController::class, 'history'])->name('odontogram.history');
@@ -116,6 +182,11 @@ Route::middleware('auth')->group(function () {
 
     // ---- admin
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/revenue', [RevenueDashboardController::class, 'index'])->name('admin.revenue');
+        Route::get('/revenue/data', [RevenueDashboardController::class, 'data'])->name('admin.revenue.data');
+        Route::get('/revenue/export', [RevenueDashboardController::class, 'export'])->name('admin.revenue.export');
+        Route::get('/demographics', [DemographicsDashboardController::class, 'index'])->name('admin.demographics');
+        Route::get('/demographics/data', [DemographicsDashboardController::class, 'data'])->name('admin.demographics.data');
         Route::get('/users', [UserManagementController::class, 'index'])->name('admin.users');
         Route::get('/users/create', [UserManagementController::class, 'create'])->name('admin.users.create');
         Route::post('/users', [UserManagementController::class, 'store'])->name('admin.users.store');
@@ -129,6 +200,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', [SettingsController::class, 'show'])->name('admin.settings');
         Route::post('/settings/hours', [SettingsController::class, 'saveHours'])->name('admin.settings.hours');
         Route::post('/settings/rules', [SettingsController::class, 'saveRules'])->name('admin.settings.rules');
+        Route::post('/settings/gcash-qr', [SettingsController::class, 'saveGcashQr'])->name('admin.settings.gcash');
         Route::post('/settings/overrides/preview', [SettingsController::class, 'previewOverride'])->name('admin.settings.overrides.preview');
         Route::get('/settings/overrides/{override}/call-list', [SettingsController::class, 'callList'])->name('admin.settings.overrides.calllist');
         Route::post('/settings/overrides', [SettingsController::class, 'storeOverride'])->name('admin.settings.overrides.store');

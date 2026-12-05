@@ -60,10 +60,13 @@ class BookingController extends Controller
             'exclude' => 'nullable|integer',
         ]);
         $svc = Service::bookable()->findOrFail($v['service_id']);
-        return response()->json($this->availability->slots(
+        $result = $this->availability->slots(
             $svc, Carbon::parse($v['date']), $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false),
-            $v['exclude'] ?? null, $request->session()->getId()
-        ));
+            $v['exclude'] ?? null, $request->session()->getId(), false, $this->clinicSide($request)
+        );
+        $names = Dentist::with('user')->whereIn('dentist_id', collect($result['slots'])->pluck('dentist_id')->filter()->unique())->get()->mapWithKeys(fn ($d) => [$d->dentist_id => $d->name]);
+        foreach ($result['slots'] as &$slot) $slot['dentist_name'] = $slot['dentist_id'] ? ($names[$slot['dentist_id']] ?? 'Dentist') : null;
+        return response()->json($result);
     }
 
     public function hold(Request $request)
@@ -80,7 +83,8 @@ class BookingController extends Controller
         try {
             $lock = $this->booking->hold(
                 $request->session()->getId(), $svc, Carbon::parse($v['date'].' '.$v['time']),
-                $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false), $v['exclude'] ?? null
+                $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false), $v['exclude'] ?? null,
+                $this->clinicSide($request)
             );
         } catch (SlotUnavailable $e) {
             return response()->json(['message' => $e->getMessage()], 409);
@@ -158,14 +162,20 @@ class BookingController extends Controller
         $patient = $v['patient_mode'] === 'existing'
             ? (int) $v['patient_id']
             : fn () => $patients->create($v, null, $request->user())->patient_id;
-        $a = $this->place($request, $v, $patient, 'confirmed');
+        $a = $this->place($request, $v, $patient, 'confirmed', true);
         if (! $a instanceof Appointment) return $a;
 
         return redirect()->route('appointments.index')->with('status', 'Appointment created and confirmed.');
     }
 
+    /** Clinic-side users may schedule inside the minimum-notice window. */
+    private function clinicSide(Request $request): bool
+    {
+        return $request->user()->hasRole('admin', 'clinic_staff', 'dentist');
+    }
+
     /** Shared: parse the slot, book it, send the right e-mail. Returns the Appointment or a redirect. */
-    private function place(Request $request, array $v, int|callable $patient, string $status)
+    private function place(Request $request, array $v, int|callable $patient, string $status, bool $ignoreNotice = false)
     {
         $emergency = $request->boolean('emergency');
         $notes = trim(($emergency ? '[EMERGENCY] '.($v['emergency_details'] ?? '').' ' : '').($v['notes'] ?? ''));
@@ -177,7 +187,7 @@ class BookingController extends Controller
                 'start' => Carbon::parse($v['date'].' '.$v['time']),
                 'emergency' => $emergency, 'notes' => $notes ?: null, 'status' => $status,
                 'booked_by' => $request->user()->user_id, 'confirmed_by' => $status === 'confirmed' ? $request->user()->user_id : null,
-                'session' => $request->session()->getId(),
+                'session' => $request->session()->getId(), 'ignore_notice' => $ignoreNotice,
             ]));
         } catch (SlotUnavailable $e) {
             return back()->withInput()->withErrors(['time' => $e->getMessage()]);

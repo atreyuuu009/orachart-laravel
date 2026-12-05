@@ -2,38 +2,46 @@
 @php
   $u = auth()->user();
   $role = $u->roleName();
+  $patientNotificationTabs = $u->role_id === 4
+    ? app(\App\Services\PatientNotifications::class)->forPatient($u)['unread_by_tab']
+    : [];
   $nav = match ($role) {
     'patient' => [
-      ['dashboard', 'Home', 'dashboard', 'bi-house-door'],
       ['booking.create', 'Book Appointment', 'booking.*', 'bi-calendar-plus'],
       ['appointments.mine', 'My Appointments', 'appointments.mine', 'bi-calendar-check'],
+      ['installments.mine', 'My Installments', 'installments.*', 'bi-credit-card'],
       ['patients.own', 'My Patient Record', 'patients.own', 'bi-file-earmark-medical'],
     ],
     'clinic_staff' => [
       ['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'],
+      ['patients.index', 'Patients', 'patients.*', 'bi-people'],
       ['booking.staff', 'Create Appointment', 'booking.staff*', 'bi-calendar-plus'],
       ['appointments.index', 'Manage Appointments', 'appointments.index', 'bi-calendar-check'],
-      ['calendar', 'Appointment Calendar', 'calendar', 'bi-calendar3'],
+      ['patients.index', 'Patient', 'patients.*', 'bi-people'],
+      ['payments.index', 'Payments', 'payments.*', 'bi-receipt'],
+      ['installments.index', 'Installments', 'installments.*', 'bi-credit-card'],
     ],
     'dentist' => [
       ['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'],
       ['appointments.index', 'My Appointments', 'appointments.index', 'bi-calendar-check'],
-      ['calendar', 'My Schedule', 'calendar', 'bi-calendar3'],
-      ['schedule', 'Hours & Time Off', 'schedule*', 'bi-clock-history'],
       ['odontogram', 'Digital Odontogram', 'odontogram*', 'bi-clipboard2-pulse'],
       ['patients.index', 'Patients', 'patients.*', 'bi-people'],
+      ['payments.index', 'Payments', 'payments.*', 'bi-receipt'],
+      ['installments.index', 'Installments', 'installments.*', 'bi-credit-card'],
     ],
     'admin' => [
       ['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'],
       ['appointments.index', 'View Appointments', 'appointments.index', 'bi-calendar-check'],
       ['patients.index', 'Patients', 'patients.*', 'bi-people'],
       ['booking.staff', 'Create Appointment', 'booking.staff*', 'bi-calendar-plus'],
-      ['calendar', 'Appointment Calendar', 'calendar', 'bi-calendar3'],
       ['odontogram', 'Digital Odontogram', 'odontogram*', 'bi-clipboard2-pulse'],
       ['schedule', 'Dentist Schedules', 'schedule*', 'bi-clock-history'],
       ['admin.settings', 'Clinic Settings', 'admin.settings*', 'bi-gear'],
       ['admin.users', 'User Management', 'admin.users*', 'bi-person-gear'],
       ['admin.logs', 'Audit & E-mail Logs', 'admin.logs', 'bi-journal-text'],
+      ['admin.revenue', 'Revenue', 'admin.revenue*', 'bi-graph-up-arrow'],
+      ['admin.demographics', 'Patient Demographics', 'admin.demographics*', 'bi-pie-chart'],
+      ['installments.index', 'Installments', 'installments.*', 'bi-credit-card'],
     ],
     default => [['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2']],
   };
@@ -56,10 +64,22 @@
   </div>
   <ul class="nav nav-pills flex-column gap-1 mb-auto">
     @foreach ($nav as [$route, $label, $pattern, $icon])
+      @php
+        $notificationTab = match ($route) {
+          'appointments.mine' => 'appointments',
+          'installments.mine' => 'installments',
+          'patients.own' => 'patient_record',
+          default => null,
+        };
+        $tabUnread = $notificationTab ? ($patientNotificationTabs[$notificationTab] ?? 0) : 0;
+      @endphp
       <li class="nav-item">
         <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}">
           <i class="bi {{ $icon }}"></i>
           <span>{{ $label }}</span>
+          @if ($u->role_id === 4 && $notificationTab)
+            <span class="nav-notification-count {{ $tabUnread < 1 ? 'd-none' : '' }}" data-notification-tab="{{ $notificationTab }}" aria-label="{{ $tabUnread }} unread notifications">{{ $tabUnread > 9 ? '9+' : $tabUnread }}</span>
+          @endif
         </a>
       </li>
     @endforeach
@@ -82,7 +102,12 @@
       <h1 class="h4 mb-0">@yield('page_title')</h1>
       <small class="text-secondary">@yield('page_subtitle')</small>
     </div>
-    <div class="ms-auto">@yield('page_actions')</div>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      @yield('page_actions')
+      @if ($u->role_id === 4)
+        @include('partials.notification-bell')
+      @endif
+    </div>
   </header>
   <main class="p-3 p-lg-4">
     @include('partials.flash')

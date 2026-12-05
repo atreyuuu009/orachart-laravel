@@ -55,7 +55,7 @@ class AvailabilityService
     /**
      * @return array{closed:bool,message:?string,slots:array<int,array{time:string,label:string,state:string,dentist_id:?int}>}
      */
-    public function slots(Service $svc, Carbon $date, ?int $dentistId = null, bool $emergency = false, ?int $excludeAppointmentId = null, ?string $sessionId = null, bool $isClosureReschedule = false): array
+    public function slots(Service $svc, Carbon $date, ?int $dentistId = null, bool $emergency = false, ?int $excludeAppointmentId = null, ?string $sessionId = null, bool $isClosureReschedule = false, bool $ignoreNotice = false): array
     {
         $day = $date->copy()->startOfDay();
         $dayEnd = $day->copy()->endOfDay();
@@ -68,6 +68,7 @@ class AvailabilityService
             }
         }
         $bypassNoticeAndCap = $emergency || $isClosureReschedule;
+        $bypassNotice = $bypassNoticeAndCap || $ignoreNotice;
 
         $clinic = $this->clinicWindows($day);
         if (! $clinic) return ['closed' => true, 'message' => 'The clinic is closed on this date.', 'slots' => []];
@@ -136,7 +137,7 @@ class AvailabilityService
             $avail = array_values(array_filter($ids, fn ($id) => isset($free[$id][$t])));
 
             if ($avail) {
-                if (! $bypassNoticeAndCap && $startAt->lt($noticeAt)) {
+                if (! $bypassNotice && $startAt->lt($noticeAt)) {
                     $row['state'] = 'notice';
                 } elseif (! $bypassNoticeAndCap && $maxPerDay > 0 && $dayTotal >= $maxPerDay) {
                     $row['state'] = 'full';

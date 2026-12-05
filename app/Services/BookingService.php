@@ -18,9 +18,9 @@ class BookingService
     public function __construct(private AvailabilityService $availability) {}
 
     /** Re-run availability for one exact start time; returns the open slot or throws. */
-    public function resolveSlot(Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, ?string $session = null): array
+    public function resolveSlot(Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, ?string $session = null, bool $ignoreNotice = false): array
     {
-        $r = $this->availability->slots($svc, $start->copy()->startOfDay(), $dentistId, $emergency, $exclude, $session);
+        $r = $this->availability->slots($svc, $start->copy()->startOfDay(), $dentistId, $emergency, $exclude, $session, false, $ignoreNotice);
         foreach ($r['slots'] as $s) {
             if ($s['time'] === $start->format('H:i')) {
                 if ($s['state'] === 'open') return $s;
@@ -31,12 +31,12 @@ class BookingService
     }
 
     /** Temporary hold (apt_slot_locks) while the patient fills in the form. One hold per browser session. */
-    public function hold(string $session, Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null): SlotLock
+    public function hold(string $session, Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, bool $ignoreNotice = false): SlotLock
     {
         SlotLock::where('expires_at', '<', now())->delete();
         SlotLock::where('session_id', $session)->delete();
 
-        $slot = $this->resolveSlot($svc, $start, $dentistId, $emergency, $exclude, $session);
+        $slot = $this->resolveSlot($svc, $start, $dentistId, $emergency, $exclude, $session, $ignoreNotice);
         $dur = (int) $svc->duration_minutes ?: 30;
         try {
             return SlotLock::create([
@@ -57,20 +57,21 @@ class BookingService
      *
      * @param array{patient_id:int,service_id:int,dentist_id?:?int,start:Carbon,emergency?:bool,notes?:?string,status?:string,
      *              booked_by?:?int,confirmed_by?:?int,session?:?string,exclude?:?int,rescheduled_from?:?int,
-     *              treatment_plan_id?:?int,visit_number?:?int} $d
+     *              treatment_plan_id?:?int,visit_number?:?int,ignore_notice?:bool} $d
      */
     public function book(array $d): Appointment
     {
         $svc = Service::findOrFail($d['service_id']);
         $dentistId = $d['dentist_id'] ?? null;
         $emergency = (bool) ($d['emergency'] ?? false);
+        $ignoreNotice = (bool) ($d['ignore_notice'] ?? false);
 
-        return DB::transaction(function () use ($d, $svc, $dentistId, $emergency) {
+        return DB::transaction(function () use ($d, $svc, $dentistId, $emergency, $ignoreNotice) {
             $pool = $this->availability->eligibleDentists($svc, $dentistId);
             if ($pool->isNotEmpty()) {
                 Dentist::whereIn('dentist_id', $pool->pluck('dentist_id'))->orderBy('dentist_id')->lockForUpdate()->get();
             }
-            $slot = $this->resolveSlot($svc, $d['start'], $dentistId, $emergency, $d['exclude'] ?? null, $d['session'] ?? null);
+            $slot = $this->resolveSlot($svc, $d['start'], $dentistId, $emergency, $d['exclude'] ?? null, $d['session'] ?? null, $ignoreNotice);
             $dur = (int) $svc->duration_minutes ?: 30;
 
             $a = Appointment::create([
@@ -98,9 +99,15 @@ class BookingService
     }
 
     /** Move to a new time: the old row becomes 'rescheduled' (frees the slot), a new linked row is created. */
-    public function reschedule(Appointment $old, Carbon $start, ?int $dentistId, ?int $byUserId, ?string $session = null): Appointment
+    public function reschedule(Appointment $old, Carbon $start, ?int $dentistId, ?int $byUserId, ?string $session = null, ?string $reason = null, bool $ignoreNotice = false): Appointment
     {
-        return DB::transaction(function () use ($old, $start, $dentistId, $byUserId, $session) {
+        $oldDate = $old->start_at->format('l, F j, Y');
+        $oldTime = $old->start_at->format('g:i A');
+        $new = DB::transaction(function () use ($old, $start, $dentistId, $byUserId, $session, $reason, $ignoreNotice) {
+            $old = Appointment::where('appointment_id', $old->appointment_id)->lockForUpdate()->firstOrFail();
+            if (! in_array($old->status, ['pending', 'confirmed'], true) || ! $old->start_at->isFuture()) {
+                throw new SlotUnavailable('This appointment has already changed and can no longer be rescheduled.');
+            }
             $new = $this->book([
                 'patient_id' => $old->patient_id, 'service_id' => $old->service_id, 'dentist_id' => $dentistId,
                 'start' => $start, 'emergency' => $old->is_emergency, 'notes' => $old->patient_notes,
@@ -108,12 +115,16 @@ class BookingService
                 'booked_by' => $byUserId, 'confirmed_by' => $byUserId, 'session' => $session, 'exclude' => $old->appointment_id,
                 'rescheduled_from' => $old->appointment_id,
                 'treatment_plan_id' => $old->treatment_plan_id, 'visit_number' => $old->visit_number,
+                'ignore_notice' => $ignoreNotice,
             ]);
             $old->update(['status' => 'rescheduled', 'needs_reschedule' => 0]);
             Notifier::cancelQueued($old->appointment_id);
-            Audit::log('update', 'apt_appointments', $old->appointment_id, "Rescheduled to appointment #{$new->appointment_id}");
+            Audit::log('update', 'apt_appointments', $old->appointment_id, "Rescheduled to appointment #{$new->appointment_id}".($reason ? '; reason: '.mb_substr($reason, 0, 500) : ''));
             return $new;
         });
+        Notifier::forAppointment('appointment_rescheduled', $new, ['old_date' => $oldDate, 'old_time' => $oldTime]);
+        if ($new->status === 'confirmed') $this->queueReminder($new);
+        return $new;
     }
 
     public function confirm(Appointment $a, int $userId): void
@@ -151,9 +162,9 @@ class BookingService
     }
 
     /** Linked follow-up visit for multi-visit treatments (creates the treatment plan on first use). */
-    public function followUp(Appointment $prev, Carbon $start, int $byUserId): Appointment
+    public function followUp(Appointment $prev, Carbon $start, int $byUserId, bool $ignoreNotice = false): Appointment
     {
-        return DB::transaction(function () use ($prev, $start, $byUserId) {
+        return DB::transaction(function () use ($prev, $start, $byUserId, $ignoreNotice) {
             $plan = $prev->treatmentPlan;
             if (! $plan) {
                 $plan = TreatmentPlan::create([
@@ -168,7 +179,7 @@ class BookingService
             $a = $this->book([
                 'patient_id' => $prev->patient_id, 'service_id' => $prev->service_id, 'dentist_id' => $prev->assigned_dentist_id,
                 'start' => $start, 'status' => 'confirmed', 'booked_by' => $byUserId, 'confirmed_by' => $byUserId,
-                'treatment_plan_id' => $plan->treatment_plan_id, 'visit_number' => $next,
+                'treatment_plan_id' => $plan->treatment_plan_id, 'visit_number' => $next, 'ignore_notice' => $ignoreNotice,
             ]);
             return $a;
         });

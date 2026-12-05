@@ -2,6 +2,12 @@
 @section('title', 'Reschedule')
 @section('page_title', 'Reschedule Appointment')
 @section('page_subtitle', 'Pick a new date and time. Your current slot is released once the new one is saved.')
+@php
+  $rescheduleBackUrl = auth()->user()->hasRole('patient') ? route('appointments.mine') : route('appointments.index');
+@endphp
+@section('page_actions')
+  <a class="btn btn-outline-secondary bg-white" href="{{ $rescheduleBackUrl }}"><i class="bi bi-arrow-left me-1"></i>Back to Appointments</a>
+@endsection
 @section('content')
 <form method="POST" action="{{ route('appointments.reschedule.store', $appointment) }}" id="bookingForm" class="card"><div class="card-body p-4">@csrf
   @if ($appointment->needs_reschedule)
@@ -29,7 +35,7 @@
   <input type="hidden" name="service_id" id="serviceId" value="{{ $appointment->service_id }}">
   @include('booking._picker', ['dentists' => $dentists, 'dentistValue' => $appointment->assigned_dentist_id])
   <div class="d-flex justify-content-end gap-2 mt-4">
-    <a class="btn btn-light" href="{{ url()->previous() }}">Back</a>
+    <a class="btn btn-light" href="{{ $rescheduleBackUrl }}">Back</a>
     <button class="btn btn-primary px-4" id="submitBtn">Save new time</button>
   </div>
 </div></form>
