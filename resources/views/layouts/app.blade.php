@@ -7,6 +7,7 @@
     : [];
   $nav = match ($role) {
     'patient' => [
+      ['dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'],
       ['booking.create', 'Book Appointment', 'booking.*', 'bi-calendar-plus'],
       ['appointments.mine', 'My Appointments', 'appointments.mine', 'bi-calendar-check'],
       ['installments.mine', 'My Installments', 'installments.*', 'bi-credit-card'],
