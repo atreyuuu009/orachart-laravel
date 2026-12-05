@@ -850,7 +850,8 @@ INSERT INTO odo_condition_codes (code, label, category, applies_to, color_hex) V
   ('EXTRACTED','Extracted','treatment','tooth','#212121'),
   ('IMPLANT','Implant','treatment','tooth','#388E3C'),
   ('VENEER','Veneer','treatment','tooth','#26A69A'),
-  ('BRACES','Orthodontic braces','treatment','tooth','#3F51B5');
+  ('BRACES','Orthodontic braces','treatment','tooth','#3F51B5'),
+  ('BABY_TOOTH','Baby tooth','condition','tooth','#FF1493');
 
 -- ---------------------------------------------------------------------
 -- SERVICE CATALOG (from the clinic's price list)

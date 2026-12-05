@@ -4,6 +4,10 @@
     'Upper left' => [21, 22, 23, 24, 25, 26, 27, 28],
     'Lower right' => [48, 47, 46, 45, 44, 43, 42, 41],
     'Lower left' => [31, 32, 33, 34, 35, 36, 37, 38],
+    'Baby upper right' => [55, 54, 53, 52, 51],
+    'Baby upper left' => [61, 62, 63, 64, 65],
+    'Baby lower right' => [85, 84, 83, 82, 81],
+    'Baby lower left' => [71, 72, 73, 74, 75],
   ];
   $canEdit = (bool) ($canEdit ?? false);
   $selected = (int) ($selected ?? 0);
@@ -12,10 +16,6 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
   <div id="patientInfo" class="text-secondary flex-grow-1">Select a patient to load the chart.</div>
-  <div class="form-check form-switch mb-0">
-    <input class="form-check-input" type="checkbox" role="switch" id="showPrimary">
-    <label class="form-check-label small" for="showPrimary">Show primary (baby) teeth</label>
-  </div>
   <button class="btn btn-outline-primary btn-sm" id="historyBtn" type="button" disabled>View history</button>
 </div>
 
@@ -44,17 +44,6 @@
             @endforeach
           </select>
           <span class="small text-secondary ms-auto" id="selectedToothLabel"></span>
-        </div>
-
-        <div id="primaryWrap" class="d-none mt-3">
-          <hr>
-          <div class="small text-secondary mb-2">Primary (baby) teeth &mdash; 2D reference (not part of the 3D model)</div>
-          <div class="odonto-scroll">
-            <div class="text-center small text-secondary">Upper (right &rarr; left)</div>
-            <div class="tooth-row mb-2" id="rowUpperP"></div>
-            <div class="tooth-row mb-3" id="rowLowerP"></div>
-            <div class="text-center small text-secondary">Lower</div>
-          </div>
         </div>
 
         <hr>

@@ -11,11 +11,6 @@
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const PRIMARY_LAYOUT = {
-    upperP: [[55, 54, 53, 52, 51], [61, 62, 63, 64, 65]],
-    lowerP: [[85, 84, 83, 82, 81], [71, 72, 73, 74, 75]],
-  };
-
   let patientId = null, findings = [], selected = null, editing = null;
   let viewerReady = false;
   const visitRecordId = cfg.visitRecordId ? Number(cfg.visitRecordId) : null;
@@ -72,42 +67,8 @@
     }
   });
 
-  // ---------------------------------------------------------- primary 2D chart
-  function primaryVisible() {
-    const wrap = $('primaryWrap');
-    return wrap && !wrap.classList.contains('d-none');
-  }
-
-  function drawPrimaryRow(el, halves) {
-    if (!el) return;
-    el.replaceChildren();
-    halves.forEach((half, i) => {
-      if (i) { const g = document.createElement('div'); g.className = 'tooth-gap'; el.appendChild(g); }
-      half.forEach((n) => {
-        const list = findings.filter((f) => f.tooth === n);
-        const t = document.createElement('div');
-        t.className = 'tooth' + (selected === n ? ' selected' : '') + (list.some((f) => f.code === 'MISSING' || f.code === 'EXTRACTED') ? ' missing' : '');
-        const whole = list.find((f) => f.surface === 'whole');
-        const main = whole || list[0];
-        t.innerHTML = '<div>' + n + '</div><div class="crown"' + (main ? ' style="background:' + main.color + '"' : '') + '>' +
-          (main ? '<span class="mark">' + esc(main.code.slice(0, 3)) + '</span>' : '') + '</div>' +
-          (list.length > 1 ? '<div class="dots">' + list.slice(0, 3).map((f) => '<i style="background:' + f.color + '"></i>').join('') + '</div>' : '');
-        t.title = list.map((f) => f.label + (f.surface !== 'whole' ? ' (' + f.surface + ')' : '')).join(', ') || 'No findings';
-        t.addEventListener('click', () => select(n));
-        el.appendChild(t);
-      });
-    });
-  }
-
-  function drawPrimaryRows() {
-    if (!primaryVisible()) return;
-    drawPrimaryRow($('rowUpperP'), PRIMARY_LAYOUT.upperP);
-    drawPrimaryRow($('rowLowerP'), PRIMARY_LAYOUT.lowerP);
-  }
-
   // --------------------------------------------------------------- page state
   function draw() {
-    drawPrimaryRows();
     renderPanel();
     updateSelectionUI();
     if (viewerReady) syncViewerFindings();
@@ -178,10 +139,6 @@
     const d = await api(cfg.findingsUrl + '/' + patientId + '/findings');
     findings = d.findings;
     $('patientInfo').innerHTML = '<strong>' + esc(d.patient.name) + '</strong> · ' + esc(d.patient.code) + ' · Age ' + d.patient.age + (d.patient.sex ? ' · ' + esc(d.patient.sex) : '');
-    if (d.patient.age < 13 && $('showPrimary')) $('showPrimary').checked = true;
-    if ($('primaryWrap') && $('showPrimary')) {
-      $('primaryWrap').classList.toggle('d-none', !$('showPrimary').checked);
-    }
     draw();
     selectInViewer();
     notifyChanged();
@@ -190,12 +147,6 @@
   // ------------------------------------------------------------------- events
   if ($('patientSelect')) {
     $('patientSelect').addEventListener('change', (e) => loadPatient(e.target.value).catch((err) => alert(err.message)));
-  }
-  if ($('showPrimary')) {
-    $('showPrimary').addEventListener('change', (e) => {
-      $('primaryWrap').classList.toggle('d-none', !e.target.checked);
-      draw();
-    });
   }
   if ($('toothJump')) {
     $('toothJump').addEventListener('change', (e) => {

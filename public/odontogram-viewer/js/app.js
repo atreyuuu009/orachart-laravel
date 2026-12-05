@@ -110,6 +110,10 @@
     veneer: {
       name: 'Veneer', short: 'Veneer',
       color: '#14b8a6', ink: '#062f2b', group: 'treatment'
+    },
+    babytooth: {
+      name: 'Baby tooth', short: 'Baby tooth',
+      color: '#ff1493', ink: '#ffffff', group: 'condition'
     }
   };
 
@@ -132,14 +136,29 @@
     EXTRACTED: 'extraction',
     IMPLANT: 'implant',
     VENEER: 'veneer',
-    BRACES: 'braces'
+    BRACES: 'braces',
+    BABY_TOOTH: 'babytooth'
   };
 
   var TREATMENT_PRIORITY = [
-    'extraction', 'missing', 'implant', 'crown', 'rootcanal', 'bridge',
+    'babytooth', 'extraction', 'missing', 'implant', 'crown', 'rootcanal', 'bridge',
     'impacted', 'unerupted', 'mobility', 'caries', 'fractured',
     'veneer', 'sealant', 'filling'
   ];
+
+  /* Primary (baby) teeth are not in the 3D model, so a BABY_TOOTH finding on
+   * tooth 51-85 highlights the permanent tooth sitting at that position:
+   * primary quadrant 5-8 maps to permanent 1-4, and the five primary slots
+   * map onto permanent slots 1,2,3,5,6 (baby molars sit where the premolars
+   * and first molars will erupt). */
+  var BABY_QUAD_MAP = { 5: 1, 6: 2, 7: 3, 8: 4 };
+  var BABY_SLOT_MAP = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 6 };
+
+  function guideFdi(primaryFdi) {
+    var q = Math.floor(primaryFdi / 10);
+    var n = primaryFdi % 10;
+    return (BABY_QUAD_MAP[q] || q) * 10 + (BABY_SLOT_MAP[n] || n);
+  }
 
 
   /* ---------------------------------------------------------------- *
@@ -2184,6 +2203,10 @@
       makeSealant(t);
     } else if (type === 'veneer') {
       makeVeneer(t);
+    } else if (type === 'babytooth') {
+      // No geometry — just tint the crown pink.
+      t.fx.colorTo = new THREE.Color(0xff1493);
+      t.fx.envTo = 0.1;
     }
 
     updateTooltipContent();
@@ -2231,17 +2254,23 @@
     if (!state.ready) return;
 
     var byTooth = new Map();
+    var babyGuides = new Map();
     var bracesJaws = { upper: false, lower: false };
 
     state.pendingFindings.forEach(function (f) {
       var n = Number(f.tooth);
       if (!n) return;
+      if (n >= 51 && n <= 85 && f.code === 'BABY_TOOTH') {
+        var g = guideFdi(n);
+        if (!babyGuides.has(g)) babyGuides.set(g, []);
+        babyGuides.get(g).push(f);
+      }
       if (!byTooth.has(n)) byTooth.set(n, []);
       byTooth.get(n).push(f);
     });
 
     state.teeth.forEach(function (t) {
-      var fs = byTooth.get(t.fdi) || [];
+      var fs = (byTooth.get(t.fdi) || []).concat(babyGuides.get(t.fdi) || []);
       t.findings = fs;
 
       var best = null;
