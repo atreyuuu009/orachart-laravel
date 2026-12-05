@@ -86,14 +86,23 @@ class AuthController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email|max:255|unique:usr_users,email',
-            'contact_number' => ['required', 'regex:/^[0-9+\-\s()]{7,20}$/'],
-            'birth_date' => 'required|date|before:today|after:1900-01-01',
+            'contact_number' => ['required', 'string', 'max:18', function ($attribute, $value, $fail) {
+                if (! preg_match('/^[0-9+ -]+$/D', $value)) {
+                    $fail('Use only digits, +, spaces, and dashes in your phone number.');
+                    return;
+                }
+                $normalized = preg_replace('/[ -]+/', '', $value);
+                if (! preg_match('/^(?:09\d{9}|\+639\d{9})$/D', $normalized)) {
+                    $fail('Enter a Philippine mobile number: 09XX XXX XXXX or +63 9XX XXX XXXX.');
+                }
+            }],
+            'birth_date' => 'required|date|before_or_equal:today|after_or_equal:1900-01-01',
             'sex' => 'nullable|in:male,female,other',
             'password' => 'required|string|min:8|confirmed',
             'privacy_consent' => 'accepted',
         ], [
             'privacy_consent.accepted' => 'You must accept the Data Privacy Consent to create an account.',
-            'contact_number.regex' => 'Enter a valid phone number.',
+            'birth_date.after_or_equal' => 'Date of birth must be January 1, 1900 or later.',
         ]);
 
         $user = DB::transaction(function () use ($data, $request, $patients) {

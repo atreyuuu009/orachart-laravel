@@ -598,8 +598,51 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 
 /* Auth */
 .auth-wrap:has(.auth-style-page) { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); padding: 24px 16px; }
-.auth-wrap:has(.nav-tabs) { background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); }
+.auth-wrap:has(.register-page) { background: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%); }
+.auth-card:has(.register-page) { max-width: 520px; min-height: 0; margin: auto; padding: 30px 32px !important; border: 1px solid #dce6f3; border-radius: 18px; box-shadow: 0 18px 48px rgba(1,22,39,.22); }
 .auth-card:has(.auth-style-page) { max-width: 495px; min-height: calc(100vh - 48px); margin: 0 auto; padding: 20px 24px !important; border: 1px solid #dce6f3; border-radius: 16px; box-shadow: 0 18px 48px rgba(1,22,39,.22); }
+.register-page { color: #101c38; }
+.register-page .register-tabs { margin-bottom: 22px; }
+.register-page .register-tabs a { color: #243b8f; font-weight: 500; }
+.register-page .register-tabs a.active { color: #102b37; }
+.register-title { margin: 0; color: #101c38; font-size: 1.35rem; font-weight: 700; letter-spacing: -.025em; }
+.register-page .register-intro { margin: 0 0 18px; color: #66748a !important; font-size: .9rem; }
+.register-form .form-label { display: block; margin-bottom: 6px; color: #101c38; font-size: .78rem; font-weight: 600; }
+.register-form .form-control { min-height: 41px; border: 1px solid #dce4ef; border-radius: 11px; background: #f7f9fc; color: #15233f; font-size: .88rem; }
+.register-form .form-control::placeholder { color: #91a1b8; opacity: 1; }
+.register-form .form-control:focus { border-color: #829bd9; background-color: #fff; box-shadow: 0 0 0 .2rem rgba(36,59,143,.12); }
+.register-fields { row-gap: 1.15rem !important; }
+.register-error { margin-top: 5px; color: #b42318; font-size: .76rem; }
+.register-error[hidden] { display: none; }
+.register-password-wrap { position: relative; }
+.register-password-wrap .form-control { padding-right: 2.65rem; }
+.register-password-toggle { position: absolute; top: 50%; right: 9px; display: grid; width: 30px; height: 30px; transform: translateY(-50%); place-items: center; border: 0; border-radius: 7px; background: transparent; color: #8293ad; }
+.register-password-toggle:hover, .register-password-toggle:focus-visible { color: #243b8f; }
+.password-strength { min-height: 11px; display: flex; align-items: center; gap: 7px; padding-top: 6px; }
+.password-strength-track { display: flex; flex: 1; gap: 3px; }
+.password-strength-track span { height: 4px; flex: 1; border-radius: 99px; background: #e1e7f0; transition: background-color .2s ease; }
+.password-strength-label { color: #718096; font-size: .67rem; white-space: nowrap; }
+.password-strength[data-level="1"] .password-strength-track span:nth-child(-n+1) { background: #dc3545; }
+.password-strength[data-level="2"] .password-strength-track span:nth-child(-n+2) { background: #e9a23b; }
+.password-strength[data-level="3"] .password-strength-track span:nth-child(-n+3) { background: #4c9f70; }
+.password-strength[data-level="4"] .password-strength-track span { background: #198754; }
+.password-match-message { min-height: 11px; padding-top: 4px; font-size: .68rem; }
+.password-match-message.is-match { color: #198754; }
+.password-match-message.is-mismatch { color: #b42318; }
+.register-consent { margin: 18px 0 14px !important; padding: 14px 16px !important; border-radius: 14px !important; background: #dff1ff !important; color: #102b37; font-size: .82rem; }
+.register-consent > p { margin: 3px 0 10px; font-size: .75rem; line-height: 1.45; }
+.register-consent .form-check { display: flex; align-items: flex-start; gap: 4px; min-height: 0; padding-left: 0; }
+.register-consent .form-check-input { float: none; flex: none; margin: .15rem 5px 0 0; }
+.privacy-open-button { padding: 0; border: 0; background: transparent; color: #1264ff; font-size: inherit; text-decoration: underline; }
+.register-submit { min-height: 43px; border-radius: 11px; font-size: .88rem; font-weight: 700; box-shadow: 0 7px 14px rgba(36,59,143,.27); }
+.privacy-dialog { width: min(92vw, 570px); max-height: min(82vh, 720px); padding: 0; overflow: auto; border: 1px solid #dce6f3; border-radius: 16px; color: #15233f; box-shadow: 0 24px 70px rgba(1,22,39,.35); }
+.privacy-dialog::backdrop { background: rgba(2,18,34,.62); backdrop-filter: blur(3px); }
+.privacy-dialog-header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.privacy-dialog-header h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.privacy-dialog-close { border: 0; background: transparent; color: #64748b; font-size: 1.7rem; line-height: 1; }
+.privacy-dialog-body { padding: 18px 22px 4px; font-size: .88rem; line-height: 1.55; }
+.privacy-dialog-body p { margin-bottom: 12px; }
+.privacy-dialog-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px; background: #fff; }
 .auth-brand-area { margin-bottom: 17px; }
 .auth-brand-lockup { min-height: 46px; display: flex; align-items: center; gap: 12px; border-radius: 0; background: transparent; color: #126bad; }
 .auth-brand-name { color: #126bad; font-size: 1.08rem; font-weight: 800; letter-spacing: .14em; line-height: 1.1; white-space: nowrap; }
@@ -798,6 +841,9 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
 @media (max-width: 575.98px) {
   .auth-wrap:has(.auth-style-page) { padding: 22px 12px; }
   .auth-card:has(.auth-style-page) { max-width: none; min-height: calc(100vh - 44px); padding: 20px 24px !important; }
+  .auth-wrap:has(.register-page) { padding: 16px 12px; }
+  .auth-card:has(.register-page) { padding: 24px 20px !important; }
+  .register-fields > .col-6 { width: 100%; }
   .auth-brand-lockup { min-height: 44px; gap: 9px; }
   .auth-brand-name { font-size: .9rem; letter-spacing: .12em; }
   .auth-brand-divider { height: 32px; }
