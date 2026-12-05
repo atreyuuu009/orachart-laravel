@@ -34,6 +34,7 @@
     'dentist' => [
       $link('dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'),
       $link('appointments.index', 'My appointments', 'appointments.index', 'bi-calendar-check'),
+      $link('appointments.all', 'View appointments', 'appointments.all', 'bi-calendar2-range'),
       $link('patients.index', 'Patients', 'patients.*', 'bi-people'),
       $link('odontogram', 'Odontogram', 'odontogram*', 'bi-clipboard2-pulse'),
     ],
@@ -41,7 +42,6 @@
       $link('dashboard', 'Dashboard', 'dashboard', 'bi-speedometer2'),
       $link('appointments.index', 'Appointments', 'appointments.index', 'bi-calendar-check'),
       $link('patients.index', 'Patients', 'patients.*', 'bi-people'),
-      $link('odontogram', 'Odontogram', 'odontogram*', 'bi-clipboard2-pulse'),
       ['label' => 'Manage'],
       $group('Billing', 'bi-cash-coin', [
         ['route' => 'billing.index', 'label' => 'Bills', 'pattern' => 'billing.*'],

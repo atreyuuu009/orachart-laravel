@@ -5,7 +5,7 @@
 @section('page_subtitle', $isPatient ? 'Welcome to Guda & Soriano Dental Clinic' : 'Overview of clinic activities.')
 @section('page_actions')
   @if ($isPatient)<a class="btn btn-primary" href="{{ route('booking.create') }}">Book Appointment</a>
-  @elseif ($user->hasRole('admin', 'clinic_staff'))<a class="btn btn-primary" href="{{ route('booking.staff') }}">Create Appointment</a>@endif
+  @elseif ($user->hasRole('clinic_staff'))<a class="btn btn-primary" href="{{ route('booking.staff') }}">Create Appointment</a>@endif
 @endsection
 @section('content')
 @if($installmentDue)

@@ -435,7 +435,7 @@
 <section class="rec-card mb-3" data-rec-panel="odontogram">
   <div class="rec-card-header">
     <span><i class="bi bi-grid-3x3-gap me-2"></i>Odontogram summary <span class="fw-normal opacity-75">(read-only)</span></span>
-    @if (auth()->user()->hasRole('admin', 'dentist'))
+    @if (auth()->user()->hasRole('dentist'))
       <a class="rec-card-header-meta text-decoration-none" href="{{ route('odontogram', ['patient' => $patient->patient_id]) }}">
         Open odontogram <i class="bi bi-box-arrow-up-right ms-1"></i>
       </a>

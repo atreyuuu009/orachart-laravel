@@ -2,6 +2,8 @@
 @section('title', 'Appointments')
 @php
   $dentistView = auth()->user()->hasRole('dentist');
+  $viewAll = request()->routeIs('appointments.all');
+  $listRoute = $viewAll ? 'appointments.all' : 'appointments.index';
   $activeStatus = (string) request('status', '');
   $activeFilterCount = collect([
     request('dentist'),
@@ -12,12 +14,12 @@
     $filterPeriod === 'year' ? 'year' : null,
   ])->filter()->count();
 @endphp
-@section('page_title', $dentistView ? 'My Appointments' : 'Appointments')
+@section('page_title', $dentistView && ! $viewAll ? 'My Appointments' : 'Appointments')
 @section('page_subtitle', 'Review and manage patient appointments.')
 @section('page_actions')
   <div class="d-flex align-items-center gap-2">
     <a class="btn btn-outline-secondary bg-white" href="{{ route('calendar') }}">Calendar view</a>
-    @if (auth()->user()->hasRole('admin', 'clinic_staff'))
+    @if (auth()->user()->hasRole('clinic_staff'))
       <a class="btn btn-primary" href="{{ route('booking.staff') }}">New appointment</a>
     @endif
   </div>
@@ -93,7 +95,7 @@
   @endif
 @endif
 
-<form id="appointment-filter-form" method="GET" action="{{ route('appointments.index') }}">
+<form id="appointment-filter-form" method="GET" action="{{ route($listRoute) }}">
   @if ($activeStatus !== '')
     <input type="hidden" name="status" value="{{ $activeStatus }}">
   @endif
@@ -162,7 +164,7 @@
         </div>
         <div class="col-md-2 d-flex gap-2">
           <button type="submit" class="btn btn-primary flex-fill">Apply</button>
-          <a class="btn btn-light" href="{{ route('appointments.index') }}">Reset</a>
+          <a class="btn btn-light" href="{{ route($listRoute) }}">Reset</a>
         </div>
       </div>
     </div>
@@ -187,8 +189,8 @@
     @foreach ($tabs as $tabKey => $tab)
       @php
         $tabUrl = $tabKey === ''
-          ? route('appointments.index', request()->except('status', 'page'))
-          : route('appointments.index', array_merge(request()->except('page'), ['status' => $tabKey]));
+          ? route($listRoute, request()->except('status', 'page'))
+          : route($listRoute, array_merge(request()->except('page'), ['status' => $tabKey]));
       @endphp
       <a href="{{ $tabUrl }}" class="apt-status-tab {{ $activeStatus === $tabKey ? 'active' : '' }}">
         <span>{{ $tab['label'] }}</span>
@@ -196,7 +198,7 @@
       </a>
     @endforeach
   </div>
-  <a href="{{ route('appointments.index', array_merge(request()->except('page'), ['sort' => $sort === 'asc' ? 'desc' : 'asc'])) }}"
+  <a href="{{ route($listRoute, array_merge(request()->except('page'), ['sort' => $sort === 'asc' ? 'desc' : 'asc'])) }}"
      class="apt-sort-btn"
      title="Sort by date ({{ $sort === 'asc' ? 'Oldest first' : 'Newest first' }})"
      aria-label="Toggle date sort order">

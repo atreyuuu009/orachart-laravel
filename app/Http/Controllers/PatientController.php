@@ -52,10 +52,6 @@ class PatientController extends Controller
             ->with(['user', 'healthProfile'])
             ->withCount('appointments')
             ->withMax('visitRecords', 'visit_date');
-        if ($request->user()->hasRole('dentist')) {
-            $dentistId = $request->user()->dentist?->dentist_id ?? 0;
-            $query->whereHas('appointments', fn ($a) => $a->where('assigned_dentist_id', $dentistId));
-        }
         $search = trim((string) $request->query('q'));
         if ($search !== '') {
             // Match each word independently so full names work across separate columns.
@@ -415,7 +411,6 @@ class PatientController extends Controller
         abort_if($attachment->deleted_at, 404);
         abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist', 'patient'), 403);
         $this->authorizePatient($request, $patient);
-        if ($request->user()->hasRole('dentist')) $this->dentistPatient($request, $patient);
         abort_unless(Storage::disk('local')->exists($attachment->stored_file_path), 404);
         return Storage::disk('local')->response(
             $attachment->stored_file_path,
@@ -443,7 +438,6 @@ class PatientController extends Controller
     {
         $user = $request->user();
         if ($user->hasRole('patient')) abort_unless((int) $user->patient?->patient_id === (int) $patient->patient_id, 403);
-        elseif ($user->hasRole('dentist')) $this->dentistPatient($request, $patient);
         else $this->clinicAccess($request);
     }
 
