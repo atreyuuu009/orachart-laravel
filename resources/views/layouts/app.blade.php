@@ -52,7 +52,7 @@
 @section('body')
 <nav class="app-sidebar offcanvas-lg offcanvas-start d-flex flex-column p-3" tabindex="-1" id="sidebar">
   <div class="d-flex align-items-center gap-2 mb-3 px-1">
-    <span class="sidebar-brand-box"><img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Logo"></span>
+    <span class="sidebar-brand-box"><img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Logo" width="83" height="84"></span>
     <div class="lh-sm">
       <div class="brand-title">Guda &amp; Soriano</div>
       <div class="brand-sub">Dental Clinic System</div>
