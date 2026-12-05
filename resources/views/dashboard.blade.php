@@ -8,40 +8,51 @@
   @elseif ($user->hasRole('admin', 'clinic_staff'))<a class="btn btn-primary" href="{{ route('booking.staff') }}">Create Appointment</a>@endif
 @endsection
 @section('content')
+@php
+  $appointmentListUrl = $isPatient ? route('appointments.mine') : route('appointments.index');
+  $statusUrl = fn ($status) => $isPatient ? null : route('appointments.index', ['status' => $status]);
+  $statCards = [
+    ['Total', $stats['total'], 'total', 'bi-calendar3', $appointmentListUrl],
+    ['Pending', $stats['pending'], 'pending', 'bi-hourglass-split', $statusUrl('pending')],
+    ['Confirmed', $stats['confirmed'], 'confirmed', 'bi-calendar-check', $statusUrl('confirmed')],
+    ['Completed', $stats['completed'], 'completed', 'bi-check2-circle', $statusUrl('completed')],
+    ['Cancelled', $stats['cancelled'], 'cancelled', 'bi-calendar-x', $statusUrl('cancelled')],
+  ];
+  if ($patientCount !== null) $statCards[] = ['Patients', $patientCount, 'patients', 'bi-people', route('patients.index')];
+  if ($needsBillingCount !== null) $statCards[] = ['Needs Billing', $needsBillingCount, 'billing', 'bi-receipt', route('billing.index')];
+  if (! $isPatient) $statCards[] = ['Needs Reschedule', $needsReschedule, 'reschedule', 'bi-calendar2-week', route('appointments.index', ['status' => 'needs_reschedule'])];
+@endphp
 @if($installmentDue)
   <div class="alert {{ $installmentDue->status === 'overdue' ? 'alert-danger' : 'alert-warning' }} d-flex justify-content-between align-items-center flex-wrap gap-2"><span><strong>Installment payment {{ $installmentDue->status === 'overdue' ? 'overdue' : 'due soon' }}:</strong> ₱{{ number_format($installmentDue->amount_due,2) }} due {{ $installmentDue->due_date->format('M j, Y') }}.</span><a class="btn btn-sm btn-primary" href="{{ route('installments.mine') }}">View My Installments</a></div>
 @endif
-<div class="row g-3 mb-4">
-  @foreach ([['Total', $stats['total']], ['Pending', $stats['pending']], ['Confirmed', $stats['confirmed']], ['Completed', $stats['completed']], ['Cancelled', $stats['cancelled']]] as [$label, $n])
-    <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">{{ $label }}</div><div class="stat-value">{{ $n }}</div></div></div></div>
-  @endforeach
-  @if ($patientCount !== null)
-    <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Patients</div><div class="stat-value">{{ $patientCount }}</div></div></div></div>
-  @endif
-  @if ($needsBillingCount !== null)
-    <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Needs Billing</div><div class="stat-value">{{ $needsBillingCount }}</div></div></div></div>
-  @endif
-  @if (! $isPatient && $needsReschedule > 0)
-    <div class="col-6 col-md"><div class="card stat-card h-100"><div class="card-body"><div class="text-secondary small mb-1">Needs Reschedule</div><div class="stat-value">{{ $needsReschedule }}</div></div></div></div>
-  @endif
-</div>
-
-@if ($needsReschedule > 0)
-  <div class="card mb-4">
-    <div class="card-body py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-calendar-event text-warning-emphasis fs-5"></i>
-        <div>
-          <strong class="text-dark">{{ $needsReschedule }} appointment(s) need rescheduling</strong>
-          <div class="small text-secondary">Appointments affected by clinic closures or schedule adjustments awaiting resolution.</div>
-        </div>
+<section class="dashboard-overview" aria-labelledby="appointmentOverviewTitle">
+  <div class="dashboard-overview-heading"><h2 class="h5 fw-bold text-dark mb-0" id="appointmentOverviewTitle">Appointment Overview</h2><span class="small text-secondary">Appointment statistics</span></div>
+  <div class="dashboard-stat-grid row g-3 mb-4" style="--stat-columns: {{ min(count($statCards), 8) }}">
+    @foreach ($statCards as [$label, $value, $tone, $icon, $url])
+      <div class="dashboard-stat-column col-6 col-md-3 col-xxl">
+      @if ($url)
+        <a class="card dashboard-stat-card dashboard-stat-{{ $tone }} h-100 text-decoration-none" href="{{ $url }}" aria-label="{{ $label }}: {{ $value }}">
+      @else
+        <div class="card dashboard-stat-card dashboard-stat-{{ $tone }} h-100" aria-label="{{ $label }}: {{ $value }}">
+      @endif
+        <div class="dashboard-stat-label d-flex align-items-center gap-2 fw-semibold text-secondary"><span class="dashboard-stat-icon"><i class="bi {{ $icon }}" aria-hidden="true"></i></span><span>{{ $label }}</span></div>
+        <div class="stat-value fw-bold fs-3">{{ $value }}</div>
+      @if ($url)</a>@else</div>@endif
       </div>
-      <a href="{{ route('appointments.index', ['status' => 'needs_reschedule']) }}" class="btn btn-outline-primary btn-sm fw-semibold">
-        Open Reschedule Queue ({{ $needsReschedule }})
-      </a>
-    </div>
+    @endforeach
   </div>
-@endif
+
+  @if ($needsReschedule > 0)
+    <div class="reschedule-notice mb-4" role="status">
+      <span class="reschedule-notice-icon"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+      <div class="reschedule-notice-copy">
+        <strong>{{ $needsReschedule }} {{ $needsReschedule === 1 ? 'Appointment Requires' : 'Appointments Require' }} Rescheduling</strong>
+        <span>Appointments affected by clinic closures or schedule adjustments are awaiting resolution.</span>
+      </div>
+      <a href="{{ route('appointments.index', ['status' => 'needs_reschedule']) }}" class="btn btn-outline-primary btn-sm fw-semibold reschedule-notice-action">Open Reschedule Queue ({{ $needsReschedule }})</a>
+    </div>
+  @endif
+</section>
 
 @if ($ongoingArrivals->isNotEmpty())
   <div class="alert alert-info border-info shadow-sm mb-4">

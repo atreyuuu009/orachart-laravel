@@ -199,6 +199,42 @@
 .sidebar-toggle:hover { color: #fff; background: var(--gs-primary); border-color: var(--gs-primary); }
 .topbar { background: #fff; border-bottom: 1px solid var(--bs-border-color); }
 .stat-card .stat-value { font-size: 2rem; font-weight: 800; color: var(--gs-primary); line-height: 1; }
+.dashboard-overview-heading { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px 2px; }
+.dashboard-overview-heading h2 { margin: 0; color: #172b4d; font-size: 1.05rem; font-weight: 700; }
+.dashboard-overview-heading > span { color: #748198; font-size: .78rem; }
+.dashboard-stat-grid { display: grid; grid-template-columns: repeat(var(--stat-columns, 8), minmax(0, 1fr)); gap: 14px; margin-right: 0; margin-left: 0; --bs-gutter-x: 0; }
+.dashboard-stat-grid > .dashboard-stat-column { width: auto; max-width: none; margin-top: 0; padding: 0; }
+.dashboard-stat-card { min-width: 0; min-height: 124px; display: flex; flex-direction: column; justify-content: space-between; padding: 15px 16px; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px rgba(28,52,84,.045); color: #172b4d; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.dashboard-stat-card[href]:hover { transform: translateY(-3px); border-color: #cbd7e6; box-shadow: 0 8px 18px rgba(28,52,84,.09); color: #172b4d; }
+.dashboard-stat-card[href]:focus-visible { outline: 3px solid rgba(36,59,143,.3); outline-offset: 2px; }
+.dashboard-stat-label { min-width: 0; display: flex; align-items: center; gap: 9px; color: #617089; font-size: .78rem; font-weight: 600; line-height: 1.25; }
+.dashboard-stat-label > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-stat-icon { width: 34px; height: 34px; display: grid; flex: none; place-items: center; border-radius: 10px; background: var(--stat-tint); color: var(--stat-color); font-size: 1rem; }
+.dashboard-stat-card .stat-value { color: var(--stat-color); font-size: clamp(1.65rem, 2vw, 2rem); font-weight: 800; line-height: 1; }
+.dashboard-stat-total { --stat-color: #2865c7; --stat-tint: #edf4ff; }
+.dashboard-stat-pending { --stat-color: #b7791f; --stat-tint: #fff6e5; }
+.dashboard-stat-confirmed { --stat-color: #25845a; --stat-tint: #eaf7ef; }
+.dashboard-stat-completed { --stat-color: #138b88; --stat-tint: #e7f7f6; }
+.dashboard-stat-cancelled { --stat-color: #b85f67; --stat-tint: #fbefef; }
+.dashboard-stat-patients { --stat-color: #7855ad; --stat-tint: #f2edfa; }
+.dashboard-stat-billing { --stat-color: #c87424; --stat-tint: #fff2e5; }
+.dashboard-stat-reschedule { --stat-color: #c94e52; --stat-tint: #fff0f0; }
+.reschedule-notice { display: flex; align-items: center; gap: 13px; padding: 15px 17px; border: 1px solid #f1d59a; border-radius: 14px; background: #fff9eb; }
+.reschedule-notice-icon { width: 40px; height: 40px; display: grid; flex: none; place-items: center; border-radius: 11px; background: #fff0cc; color: #a96b11; font-size: 1.15rem; }
+.reschedule-notice-copy { min-width: 0; display: grid; gap: 3px; }
+.reschedule-notice-copy strong { color: #4a3920; font-size: .92rem; }
+.reschedule-notice-copy > span { color: #74664f; font-size: .78rem; line-height: 1.4; }
+.reschedule-notice-action { flex: none; margin-left: auto; border-color: #d6a844; color: #82580d; }
+.reschedule-notice-action:hover { border-color: #b98319; background: #f4e3bf; color: #62430a; }
+@media (max-width: 1399.98px) { .dashboard-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) {
+  .dashboard-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .dashboard-stat-card { min-height: 112px; padding: 13px; }
+  .reschedule-notice { align-items: flex-start; flex-wrap: wrap; }
+  .reschedule-notice-copy { flex: 1 1 calc(100% - 56px); }
+  .reschedule-notice-action { margin: 3px 0 0 53px; }
+}
+@media (max-width: 359.98px) { .dashboard-stat-grid { grid-template-columns: 1fr; } }
 .table > :not(caption) > * > * { padding: .75rem .85rem; vertical-align: middle; }
 .table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; background: #f8fafc; }
 .analytics-dashboard .analytics-kpi { border-top: 3px solid var(--gs-primary); }
