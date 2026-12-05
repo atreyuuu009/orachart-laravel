@@ -641,7 +641,7 @@ body:has(.landing-nav) .landing-main { background: radial-gradient(ellipse at 8%
 .landing-nav { position: absolute !important; top: 0; left: 0; z-index: 1030; width: 100%; background: transparent; border: 0; box-shadow: none; }
 .landing-nav-frame { width: 100%; margin: 0 auto; padding: 0; background: transparent; }
 .landing-nav-inner { min-height: 80px; border: 0; border-radius: 0; background: transparent; }
-.landing-nav .container-fluid { width: 100%; max-width: 1380px; margin: 0 auto; padding-left: 0 !important; padding-right: 0 !important; justify-content: space-between; }
+.landing-nav .container-fluid { display: flex; align-items: center; width: 100%; max-width: 1380px; margin: 0 auto; padding-left: 0 !important; padding-right: 0 !important; justify-content: space-between; }
 .landing-nav .navbar-brand { color: #f5fffc; margin: 0; gap: 12px; text-decoration: none; }
 .landing-nav .brand-name { color: #fff; font-size: .95rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; }
 .landing-nav .brand-divider { width: 1px; height: 30px; background: rgba(220,241,235,.5); }
