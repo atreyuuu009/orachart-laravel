@@ -60,7 +60,8 @@
 /* ---------- app shell ---------- */
 .app-sidebar {
   width: var(--gs-sidebar-w);
-  background: linear-gradient(180deg, #243b8f 0%, #1a2c6d 100%) !important;
+  background-color: #08466c !important;
+  background-image: linear-gradient(115deg, #126b9d 0%, #08466c 48%, #03243a 100%) !important;
   color: #fff;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 2px 0 20px rgba(18, 30, 74, 0.08);
