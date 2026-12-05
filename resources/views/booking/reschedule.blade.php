@@ -42,5 +42,5 @@
 @endsection
 @push('scripts')
 <script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), exclude: {{ $appointment->appointment_id }}, mode: 'reschedule'};</script>
-<script src="{{ asset('js/booking.js') }}"></script>
+<script defer src="{{ asset('js/booking.js') }}"></script>
 @endpush

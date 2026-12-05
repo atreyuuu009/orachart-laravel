@@ -128,5 +128,5 @@ window.ODONTO = {
   visitRecordId: @json($visitRecordId ? (int) $visitRecordId : null)
 };
 </script>
-<script src="{{ asset('js/odontogram.js') }}?v={{ filemtime(public_path('js/odontogram.js')) }}"></script>
+<script defer src="{{ asset('js/odontogram.js') }}?v={{ filemtime(public_path('js/odontogram.js')) }}"></script>
 @endpush
