@@ -15,7 +15,7 @@ class LogController extends Controller
         $query = AuditLog::with('user');
         if ($tab === 'audit') {
             if ($request->filled('category')) {
-                $prefixes = ['payments' => ['pay_%'], 'appointments' => ['apt_%'], 'odontogram' => ['odo_%'], 'users' => ['usr_%'], 'settings' => ['sch_%', 'sys_%']];
+                $prefixes = ['payments' => ['pay_%'], 'appointments' => ['apt_%'], 'odontogram' => ['odo_%'], 'users' => ['usr_%'], 'settings' => ['sch_%', 'sys_%'], 'services' => ['svc_%']];
                 if (isset($prefixes[$request->category])) $query->where(function ($q) use ($prefixes, $request) { foreach ($prefixes[$request->category] as $prefix) $q->orWhere('table_affected', 'like', $prefix); });
             }
             if ($request->input('kind') === 'logins') $query->whereIn('action_type', ['login', 'logout', 'login_failed', 'lockout']);

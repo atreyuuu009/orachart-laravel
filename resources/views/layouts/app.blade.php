@@ -37,6 +37,7 @@
       ['booking.staff', 'Create Appointment', 'booking.staff*', 'bi-calendar-plus'],
       ['odontogram', 'Digital Odontogram', 'odontogram*', 'bi-clipboard2-pulse'],
       ['schedule', 'Dentist Schedules', 'schedule*', 'bi-clock-history'],
+      ['admin.services', 'Procedures', 'admin.services*', 'bi-clipboard2-pulse'],
       ['admin.settings', 'Clinic Settings', 'admin.settings*', 'bi-gear'],
       ['admin.users', 'User Management', 'admin.users*', 'bi-person-gear'],
       ['admin.logs', 'Audit & E-mail Logs', 'admin.logs', 'bi-journal-text'],

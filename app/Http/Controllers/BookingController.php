@@ -49,6 +49,18 @@ class BookingController extends Controller
         ];
     }
 
+    private function serviceForSlot(Request $request, int $serviceId, ?int $exclude): Service
+    {
+        $service = Service::bookable()->find($serviceId);
+        if ($service) return $service;
+
+        // Archived procedures remain available only to continue the appointment already using them.
+        abort_unless($exclude, 404);
+        $appointment = Appointment::visibleTo($request->user())->findOrFail($exclude);
+        abort_unless((int) $appointment->service_id === $serviceId && $appointment->isManageable(), 404);
+        return Service::findOrFail($serviceId);
+    }
+
     // -------------------------------------------------------------- JSON
     public function slots(Request $request)
     {
@@ -59,7 +71,7 @@ class BookingController extends Controller
             'emergency' => 'nullable|boolean',
             'exclude' => 'nullable|integer',
         ]);
-        $svc = Service::bookable()->findOrFail($v['service_id']);
+        $svc = $this->serviceForSlot($request, (int) $v['service_id'], isset($v['exclude']) ? (int) $v['exclude'] : null);
         $result = $this->availability->slots(
             $svc, Carbon::parse($v['date']), $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false),
             $v['exclude'] ?? null, $request->session()->getId(), false, $this->clinicSide($request)
@@ -79,7 +91,7 @@ class BookingController extends Controller
             'emergency' => 'nullable|boolean',
             'exclude' => 'nullable|integer',
         ]);
-        $svc = Service::bookable()->findOrFail($v['service_id']);
+        $svc = $this->serviceForSlot($request, (int) $v['service_id'], isset($v['exclude']) ? (int) $v['exclude'] : null);
         try {
             $lock = $this->booking->hold(
                 $request->session()->getId(), $svc, Carbon::parse($v['date'].' '.$v['time']),
