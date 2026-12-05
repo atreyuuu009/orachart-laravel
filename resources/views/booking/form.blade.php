@@ -224,7 +224,7 @@
       </div>
     @endforeach
   </div>
-  <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="procOk" data-bs-dismiss="modal">Select</button></div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="procOk" data-bs-dismiss="modal">Select</button></div>
 </div></div></div>
 @endsection
 @push('scripts')

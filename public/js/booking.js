@@ -3,6 +3,7 @@
   const cfg = window.BOOKING || {};
   const $ = (id) => document.getElementById(id);
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  const pmNew = $('pmNew'), patientSelect = $('patientSelect'), patientSearch = $('patientQuickSearch');
   const serviceId = $('serviceId'), dateInput = $('dateInput'), dentist = $('dentistSelect'),
         emergency = $('emergency'), grid = $('slotGrid'), msg = $('slotMsg'),
         timeInput = $('timeInput'), holdBox = $('holdBox'), form = $('bookingForm');
@@ -163,7 +164,6 @@
   }
 
   // staff: existing vs walk-in + quick search + preview + live summary
-  const pmNew = $('pmNew'), patientSelect = $('patientSelect'), patientSearch = $('patientQuickSearch');
   const syncPatientPreview = () => {
     const preview = $('selectedPatientPreview');
     if (!preview || !patientSelect) return;

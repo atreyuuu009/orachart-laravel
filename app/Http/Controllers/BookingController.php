@@ -165,7 +165,10 @@ class BookingController extends Controller
         $a = $this->place($request, $v, $patient, 'confirmed', true);
         if (! $a instanceof Appointment) return $a;
 
-        return redirect()->route('appointments.index')->with('status', 'Appointment created and confirmed.');
+        return redirect()->route('appointments.index', [
+            'period' => 'day',
+            'date' => $a->start_at->toDateString(),
+        ])->with('status', 'Appointment created and confirmed.');
     }
 
     /** Clinic-side users may schedule inside the minimum-notice window. */
