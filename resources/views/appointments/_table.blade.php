@@ -24,7 +24,7 @@
         $isNeedsResched = $a->needs_reschedule && $a->isOpen();
         $latestEmail = $isNeedsResched && ! $patientView ? $a->latestRescheduleEmail() : null;
       @endphp
-      <div class="apt-row {{ $patientView ? 'apt-row-patient' : '' }} {{ $actions ? '' : 'apt-row-no-actions' }} {{ $isNeedsResched ? 'apt-row-needs-reschedule' : '' }} {{ $a->is_emergency ? 'apt-row-emergency' : '' }}">
+      <div class="apt-row {{ $patientView ? 'apt-row-patient' : '' }} {{ $actions ? '' : 'apt-row-no-actions' }} {{ $a->is_emergency ? 'apt-row-emergency' : '' }}">
         <div class="apt-col-time">
           <div class="apt-time-main">{{ $a->start_at->format('g:i A') }}</div>
           <div class="apt-time-sub">to {{ $a->start_at->copy()->addMinutes($a->service->duration_minutes)->format('g:i A') }}</div>
@@ -60,18 +60,17 @@
 
         <div class="apt-col-status">
           <div class="apt-status-group">
-            @if ($a->isOngoing())
+            @if ($isNeedsResched)
+              <span class="apt-badge apt-badge-needs-reschedule" title="The clinic schedule changed. Please reschedule.">Needs reschedule</span>
+            @elseif ($a->isOngoing())
               <span class="apt-badge apt-badge-ongoing" title="Patient arrived at {{ $a->visitRecord?->created_at?->format('g:i A') ?? 'today' }}">On going</span>
             @else
               <span class="apt-badge apt-badge-{{ $a->status }}">{{ $a->status_label }}</span>
             @endif
-            @if ($a->is_emergency)
-              <span class="apt-badge apt-badge-emergency">Emergency</span>
-            @endif
-            @if ($isNeedsResched)
-              <span class="apt-badge apt-badge-needs-reschedule" title="The clinic schedule changed. Please reschedule.">Needs reschedule</span>
-            @endif
           </div>
+          @if (! $isNeedsResched && $a->is_emergency)
+            <div class="apt-status-note apt-status-emergency">Emergency</div>
+          @endif
         </div>
 
         @if ($actions)
@@ -82,23 +81,13 @@
                   @csrf
                   <button class="btn btn-sm apt-btn-arrive" type="submit">Patient arrived</button>
                 </form>
+                <form method="POST" action="{{ route('appointments.noshow', $a) }}">
+                  @csrf
+                  <button class="btn btn-sm apt-btn-noshow" type="submit">Mark no-show</button>
+                </form>
               @endif
-              @if ($isNeedsResched)
-                @if ($patientView)
-                  <a href="{{ route('appointments.reschedule', $a) }}" class="btn btn-sm apt-btn-reschedule">Reschedule</a>
-                @else
-                  <button type="button" class="btn btn-sm apt-btn-reschedule quick-reschedule-btn"
-                    data-id="{{ $a->appointment_id }}"
-                    data-slots-url="{{ route('appointments.suggested_slots', $a) }}"
-                    data-reschedule-url="{{ route('appointments.reschedule.store', $a) }}"
-                    data-custom-url="{{ route('appointments.reschedule', $a) }}"
-                    data-cancel-url="{{ route('appointments.cancel', $a) }}"
-                    data-patient="{{ $a->patient->full_name }}"
-                    data-service="{{ $a->service->service_name }}"
-                    data-dentist="{{ $a->dentist->name }}">
-                    Reschedule
-                  </button>
-                @endif
+              @if ($isNeedsResched && $patientView)
+                <a href="{{ route('appointments.reschedule', $a) }}" class="btn btn-sm apt-btn-reschedule">Reschedule</a>
               @endif
               @include('appointments._actions', ['a' => $a, 'patientView' => $patientView])
             </div>

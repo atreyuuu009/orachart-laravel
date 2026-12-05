@@ -18,6 +18,8 @@ class Appointment extends Model
     /** Statuses that occupy a dentist's time. 'rescheduled' = the superseded original, so it does not block. */
     public const BLOCKING = ['pending', 'confirmed', 'completed'];
     public const OPEN = ['pending', 'confirmed'];
+    /** Confirmed and rescheduled rows share the same day-of-visit actions (arrive, no-show, complete). */
+    public const ACTIVE_VISIT = ['confirmed', 'rescheduled'];
 
     public function patient() { return $this->belongsTo(Patient::class, 'patient_id')->withTrashed(); }
     public function service() { return $this->belongsTo(Service::class, 'service_id'); }
@@ -27,6 +29,7 @@ class Appointment extends Model
     public function replacement() { return $this->hasOne(self::class, 'rescheduled_from_appointment_id', 'appointment_id'); }
     public function emailLogs() { return $this->hasMany(EmailLog::class, 'related_appointment_id'); }
     public function visitRecord() { return $this->hasOne(PatVisitRecord::class, 'appointment_id', 'appointment_id'); }
+    public function payments() { return $this->hasMany(Payment::class, 'appointment_id', 'appointment_id'); }
 
     /** The patient has physically arrived: a visit record exists for this appointment. */
     public function isArrived(): bool
@@ -38,16 +41,16 @@ class Appointment extends Model
         return $this->visitRecord()->exists();
     }
 
-    /** Confirmed + arrived + not completed = currently in the chair / waiting. */
+    /** Active visit (confirmed or rescheduled) + arrived + not completed = currently in the chair / waiting. */
     public function isOngoing(): bool
     {
-        return $this->status === 'confirmed' && $this->isArrived();
+        return in_array($this->status, self::ACTIVE_VISIT, true) && $this->isArrived();
     }
 
-    /** Staff may mark arrival only for today's confirmed appointments without a visit record. */
+    /** Staff may mark arrival for today's confirmed or rescheduled appointments without a visit record. */
     public function canMarkArrived(): bool
     {
-        return $this->status === 'confirmed'
+        return in_array($this->status, self::ACTIVE_VISIT, true)
             && $this->start_at !== null
             && $this->start_at->isToday()
             && ! $this->isArrived();

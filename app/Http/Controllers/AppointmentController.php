@@ -142,8 +142,8 @@ class AppointmentController extends Controller
         if (! $appointment->start_at->isToday()) {
             return back()->withErrors(['action' => 'Only today\'s appointments can be marked as arrived.']);
         }
-        if ($appointment->status !== 'confirmed') {
-            return back()->withErrors(['action' => 'Only confirmed appointments can be marked as arrived.']);
+        if (! in_array($appointment->status, Appointment::ACTIVE_VISIT, true)) {
+            return back()->withErrors(['action' => 'Only confirmed or rescheduled appointments can be marked as arrived.']);
         }
 
         $visit = DB::transaction(function () use ($appointment) {
@@ -238,8 +238,11 @@ class AppointmentController extends Controller
     public function noShow(Request $request, Appointment $appointment)
     {
         $this->authorizeManage($request, $appointment);
-        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true) || $appointment->start_at->isFuture()) {
-            return back()->withErrors(['action' => 'Only past, confirmed or rescheduled appointments can be marked as no-show.']);
+        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true) || $appointment->start_at->copy()->startOfDay()->gt(today())) {
+            return back()->withErrors(['action' => 'Only today\'s or past confirmed or rescheduled appointments can be marked as no-show.']);
+        }
+        if ($appointment->isOngoing()) {
+            return back()->withErrors(['action' => 'This procedure is already in progress and cannot be marked as no-show.']);
         }
 
         $this->booking->noShow($appointment);

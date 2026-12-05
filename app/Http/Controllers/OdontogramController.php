@@ -168,7 +168,7 @@ class OdontogramController extends Controller
             403,
             'You can only edit findings for your own appointment.'
         );
-        abort_unless($visit->appointment->status === 'confirmed', 403, 'This procedure is no longer editable.');
+        abort_unless(in_array($visit->appointment->status, \App\Models\Appointment::ACTIVE_VISIT, true), 403, 'This procedure is no longer editable.');
     }
 
     private function snapshot(OdoFinding $f): array

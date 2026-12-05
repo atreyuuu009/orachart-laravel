@@ -15,10 +15,13 @@ use App\Services\AvailabilityService;
 use App\Services\ScheduleService;
 use App\Support\Settings;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class ClosureOverrideTest extends TestCase
 {
+    use DatabaseTransactions;
+
     public function test_get_conflicts_only_returns_pending_and_confirmed_appointments(): void
     {
         $dentist = Dentist::first();

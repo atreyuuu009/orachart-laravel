@@ -156,7 +156,7 @@ class BookingService
 
     public function noShow(Appointment $a): void
     {
-        $a->update(['status' => 'no_show']);
+        $a->update(['status' => 'no_show', 'needs_reschedule' => 0]);
         Notifier::cancelQueued($a->appointment_id);
         Audit::log('update', 'apt_appointments', $a->appointment_id, 'Marked no-show');
     }
