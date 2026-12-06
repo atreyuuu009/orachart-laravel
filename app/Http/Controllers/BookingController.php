@@ -5,14 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Appointment;
 use App\Models\Dentist;
 use App\Models\HealthProfile;
+use App\Models\OdoFinding;
+use App\Models\OdoTooth;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\DurationResolver;
 use App\Services\Notifier;
 use App\Services\PatientService;
 use App\Services\SlotUnavailable;
+use App\Support\NoteTags;
 use App\Support\Settings;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 
 class BookingController extends Controller
 {
-    public function __construct(private BookingService $booking, private AvailabilityService $availability) {}
+    public function __construct(private BookingService $booking, private AvailabilityService $availability, private DurationResolver $durations) {}
 
     // ------------------------------------------------------------- forms
     public function create(Request $request)
@@ -40,9 +44,29 @@ class BookingController extends Controller
 
     private function formData(): array
     {
+        $categories = ServiceCategory::with(['services' => fn ($q) => $q->bookable()->orderBy('service_id')])
+            ->orderBy('category_id')->get()->filter(fn ($c) => $c->services->isNotEmpty());
+
+        // Rules are exposed to the browser only for the live "Estimated time"
+        // line. The server still recalculates from the factors on every request.
+        $durationRules = $categories->flatMap(fn ($c) => $c->services)
+            ->mapWithKeys(function (Service $s) {
+                $rule = $this->durations->rulesFor($s);
+                if (! $rule) {
+                    return [$s->service_id => null];
+                }
+
+                return [$s->service_id => [
+                    'fields' => $this->durations->fields($s),
+                    'base' => $this->durations->base($s),
+                    'cap' => $this->durations->cap($s),
+                    'modifiers' => $rule['modifiers'] ?? [],
+                ]];
+            })->filter()->all();
+
         return [
-            'categories' => ServiceCategory::with(['services' => fn ($q) => $q->bookable()->orderBy('service_id')])
-                ->orderBy('category_id')->get()->filter(fn ($c) => $c->services->isNotEmpty()),
+            'categories' => $categories,
+            'durationRules' => $durationRules,
             'dentists' => Dentist::with('user', 'specialties')->where('is_accepting_bookings', 1)
                 ->whereHas('user', fn ($q) => $q->where('is_active', 1))->get(),
             'noticeHours' => Settings::int('min_booking_notice_hours'),
@@ -62,10 +86,44 @@ class BookingController extends Controller
         return Service::findOrFail($serviceId);
     }
 
+    /** Allow-listed factors. Anything else sent by the browser is ignored. */
+    private function factorRules(): array
+    {
+        return [
+            'tooth_group' => 'nullable|in:incisor,canine,premolar,molar,not_sure',
+            'condition' => 'nullable|in:none,fractured,impacted,bony_impacted,not_sure',
+            'teeth' => 'nullable|integer|min:1|max:32',
+            'surfaces' => 'nullable|integer|min:1|max:8',
+            'canals' => 'nullable|integer|min:1|max:4',
+            'units' => 'nullable|integer|min:1|max:16',
+            'fdi_tooth' => 'nullable|integer|min:11|max:85',
+        ];
+    }
+
+    /** Only pass through factors that the chosen service's rule actually uses. */
+    private function factorsFor(Service $svc, array $v, bool $allowFdi = false): array
+    {
+        $out = [];
+        $fields = $this->durations->fields($svc);
+
+        foreach ($fields as $key) {
+            if (! array_key_exists($key, $v) || $v[$key] === null || $v[$key] === '') {
+                continue;
+            }
+            $out[$key] = in_array($key, DurationResolver::COUNT_FACTORS, true) ? (int) $v[$key] : $v[$key];
+        }
+
+        if ($allowFdi && ! empty($v['fdi_tooth'])) {
+            $out['fdi_tooth'] = (int) $v['fdi_tooth'];
+        }
+
+        return $out;
+    }
+
     // -------------------------------------------------------------- JSON
     public function slots(Request $request)
     {
-        $v = $request->validate([
+        $v = $request->validate($this->factorRules() + [
             'service_id' => 'required|exists:svc_services,service_id',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'dentist_id' => 'nullable|exists:usr_dentists,dentist_id',
@@ -73,9 +131,10 @@ class BookingController extends Controller
             'exclude' => 'nullable|integer',
         ]);
         $svc = $this->serviceForSlot($request, (int) $v['service_id'], isset($v['exclude']) ? (int) $v['exclude'] : null);
+        $factors = $this->factorsFor($svc, $v, $this->clinicSide($request));
         $result = $this->availability->slots(
             $svc, Carbon::parse($v['date']), $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false),
-            $v['exclude'] ?? null, $request->session()->getId(), false, $this->clinicSide($request)
+            $v['exclude'] ?? null, $request->session()->getId(), false, $this->clinicSide($request), $factors
         );
         $names = Dentist::with('user')->whereIn('dentist_id', collect($result['slots'])->pluck('dentist_id')->filter()->unique())->get()->mapWithKeys(fn ($d) => [$d->dentist_id => $d->name]);
         foreach ($result['slots'] as &$slot) $slot['dentist_name'] = $slot['dentist_id'] ? ($names[$slot['dentist_id']] ?? 'Dentist') : null;
@@ -84,7 +143,7 @@ class BookingController extends Controller
 
     public function hold(Request $request)
     {
-        $v = $request->validate([
+        $v = $request->validate($this->factorRules() + [
             'service_id' => 'required|exists:svc_services,service_id',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'time' => 'required|date_format:H:i',
@@ -93,11 +152,12 @@ class BookingController extends Controller
             'exclude' => 'nullable|integer',
         ]);
         $svc = $this->serviceForSlot($request, (int) $v['service_id'], isset($v['exclude']) ? (int) $v['exclude'] : null);
+        $factors = $this->factorsFor($svc, $v, $this->clinicSide($request));
         try {
             $lock = $this->booking->hold(
                 $request->session()->getId(), $svc, Carbon::parse($v['date'].' '.$v['time']),
                 $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false), $v['exclude'] ?? null,
-                $this->clinicSide($request)
+                $this->clinicSide($request), $factors
             );
         } catch (SlotUnavailable $e) {
             return response()->json(['message' => $e->getMessage()], 409);
@@ -109,10 +169,47 @@ class BookingController extends Controller
         ]);
     }
 
+    /**
+     * Optional staff helper: suggest tooth kind/condition from the patient's
+     * existing odontogram finding for an FDI tooth. Staff can always override.
+     */
+    public function toothSuggestion(Request $request)
+    {
+        abort_unless($this->clinicSide($request), 403);
+        $v = $request->validate([
+            'patient_id' => 'required|exists:pat_patients,patient_id',
+            'tooth' => 'required|integer|min:11|max:85',
+        ]);
+
+        $tooth = OdoTooth::find((int) $v['tooth']);
+        $codes = OdoFinding::with('condition')
+            ->where('patient_id', (int) $v['patient_id'])
+            ->where('tooth_number', (int) $v['tooth'])
+            ->get()
+            ->pluck('condition.code')
+            ->filter()
+            ->map(fn ($code) => strtoupper((string) $code))
+            ->values()
+            ->all();
+
+        $condition = null;
+        if (in_array('IMPACTED', $codes, true)) {
+            $condition = 'impacted';
+        } elseif (in_array('FRACTURE', $codes, true)) {
+            $condition = 'fractured';
+        }
+
+        return response()->json([
+            'tooth_group' => $tooth?->tooth_type,
+            'condition' => $condition,
+            'codes' => $codes,
+        ]);
+    }
+
     // ------------------------------------------------------------- store
     private function rules(): array
     {
-        return [
+        return $this->factorRules() + [
             'service_id' => 'required|exists:svc_services,service_id',
             'dentist_id' => 'nullable|exists:usr_dentists,dentist_id',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
@@ -233,16 +330,19 @@ class BookingController extends Controller
     private function place(Request $request, array $v, int|callable $patient, string $status, bool $ignoreNotice = false)
     {
         $emergency = $request->boolean('emergency');
-        $notes = trim(($emergency ? '[EMERGENCY] '.($v['emergency_details'] ?? '').' ' : '').($v['notes'] ?? ''));
+        $svc = Service::findOrFail($v['service_id']);
+        $factors = $this->factorsFor($svc, $v, $this->clinicSide($request));
+        $notes = NoteTags::build($v['notes'] ?? null, $factors, $emergency, $v['emergency_details'] ?? null);
 
         try {
             $a = DB::transaction(fn () => $this->booking->book([
                 'patient_id' => is_callable($patient) ? $patient() : $patient, 'service_id' => $v['service_id'],
                 'dentist_id' => $v['dentist_id'] ?? null,
                 'start' => Carbon::parse($v['date'].' '.$v['time']),
-                'emergency' => $emergency, 'notes' => $notes ?: null, 'status' => $status,
+                'emergency' => $emergency, 'notes' => $notes, 'status' => $status,
                 'booked_by' => $request->user()->user_id, 'confirmed_by' => $status === 'confirmed' ? $request->user()->user_id : null,
                 'session' => $request->session()->getId(), 'ignore_notice' => $ignoreNotice,
+                'factors' => $factors,
             ]));
         } catch (SlotUnavailable $e) {
             return back()->withInput()->withErrors(['time' => $e->getMessage()]);

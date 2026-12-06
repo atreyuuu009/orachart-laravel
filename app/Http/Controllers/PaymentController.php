@@ -2,11 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Appointment;
-use App\Models\Discount;
-use App\Models\Patient;
 use App\Models\Payment;
-use App\Models\Service;
 use App\Services\Notifier;
 use App\Services\PaymentService;
 use App\Support\Audit;
@@ -21,40 +17,6 @@ class PaymentController extends Controller
             ->when($request->filled('outstanding'), fn ($q) => $q->where('balance_amount', '>', 0))
             ->orderByDesc('payment_date')->orderByDesc('payment_id')->paginate(20)->withQueryString();
         return view('payments.index', compact('payments'));
-    }
-
-    public function create()
-    {
-        $services = Service::where('is_active', 1)->orderBy('service_name')->get();
-        return view('payments.create', ['patients' => Patient::orderBy('last_name')->orderBy('first_name')->get(),
-            'services' => $services,
-            'serviceOptions' => $services->map(fn ($service) => [
-                'id' => $service->service_id, 'name' => $service->service_name, 'price' => (float) $service->price_min_amount,
-                'unit' => $service->pricing_unit, 'extra' => (float) ($service->additional_unit_price_amount ?? 0),
-            ])->values(),
-            'discounts' => Discount::where('is_active', 1)->where('discount_name', '!=', 'RCT Restoration Promo')->orderBy('discount_name')->get()]);
-    }
-
-    public function store(Request $request, PaymentService $service)
-    {
-        $data = $request->validate([
-            'patient_id' => ['required', 'integer', 'exists:pat_patients,patient_id'],
-            'appointment_id' => ['nullable', 'integer', 'exists:apt_appointments,appointment_id'],
-            'invoice_number' => ['nullable', 'string', 'max:50', 'unique:pay_payments,invoice_number'],
-            'payment_date' => ['required', 'date'], 'payment_method' => ['required', Rule::in(['cash', 'gcash', 'bank_transfer', 'card', 'hmo', 'other'])],
-            'amount_paid' => ['required', 'numeric', 'gt:0'], 'discount_type' => ['required', Rule::in(['none', 'preset', 'custom_percent', 'custom_amount'])],
-            'discount_id' => ['nullable', 'required_if:discount_type,preset', 'exists:pay_discounts,discount_id'],
-            'custom_discount_value' => ['nullable', 'required_if:discount_type,custom_percent,custom_amount', 'numeric', 'gt:0', Rule::when($request->input('discount_type') === 'custom_percent', ['lte:100'])],
-            'discount_reason' => ['nullable', 'required_if:discount_type,custom_percent,custom_amount', 'string', 'max:255'],
-            'items' => ['required', 'array', 'min:1'], 'items.*.service_id' => ['required', 'exists:svc_services,service_id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'], 'items.*.unit_price_amount' => ['required', 'numeric', 'min:0'],
-            'items.*.tooth_number' => ['nullable', 'integer', 'between:1,32'],
-        ]);
-        if (!empty($data['appointment_id']) && Appointment::whereKey($data['appointment_id'])->value('patient_id') != $data['patient_id']) {
-            return back()->withErrors(['appointment_id' => 'The selected appointment belongs to a different patient.'])->withInput();
-        }
-        $payment = $service->create($data, (int) $request->user()->user_id);
-        return redirect()->route('payments.show', $payment)->with('status', 'Bill recorded. '.($payment->status === 'verified' ? 'Receipt issued.' : 'Payment is awaiting verification.'));
     }
 
     public function show(Payment $payment)

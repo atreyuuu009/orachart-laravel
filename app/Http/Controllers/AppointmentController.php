@@ -35,7 +35,16 @@ class AppointmentController extends Controller
         $start = $date->copy()->{'startOf'.ucfirst($period)}();
         $end = $date->copy()->{'endOf'.ucfirst($period)}();
 
-        $base = Appointment::visibleTo($request->user())->whereBetween('start_at', [$start, $end]);
+        // Dentists get a read-only "view all" list on /appointments/all; everywhere else
+        // visibleTo() keeps them scoped to their own chair.
+        $viewAll = $request->routeIs('appointments.all');
+        $user = $request->user();
+        if ($viewAll && ! $user->hasRole('dentist')) {
+            return redirect()->route('appointments.index');
+        }
+        $scoped = fn () => $viewAll ? Appointment::query() : Appointment::visibleTo($user);
+
+        $base = $scoped()->whereBetween('start_at', [$start, $end]);
         if ($dentist = $request->query('dentist')) $base->where('assigned_dentist_id', $dentist);
         if ($procedure = $request->query('procedure')) $base->where('service_id', $procedure);
         if ($f = $request->query('from')) $base->where('start_at', '>=', Carbon::parse($f)->startOfDay());
@@ -85,7 +94,7 @@ class AppointmentController extends Controller
         // Call list for same-day and emergency appointments
         $emergencyCallList = collect();
         if ($isNeedsReschedule && $request->user()->hasRole('admin', 'clinic_staff', 'dentist')) {
-            $emergencyCallList = Appointment::visibleTo($request->user())
+            $emergencyCallList = $scoped()
                 ->open()
                 ->where('needs_reschedule', 1)
                 ->where(fn ($w) => $w->whereDate('start_at', today())->orWhere('is_emergency', 1))
@@ -94,7 +103,7 @@ class AppointmentController extends Controller
                 ->get();
         }
 
-        $needsRescheduleCount = Appointment::visibleTo($request->user())->open()->where('needs_reschedule', 1)->count();
+        $needsRescheduleCount = $scoped()->open()->where('needs_reschedule', 1)->count();
 
         return view('appointments.index', [
             'appointments' => $q->paginate(15)->withQueryString(),
@@ -247,6 +256,28 @@ class AppointmentController extends Controller
 
         $this->booking->noShow($appointment);
         return back()->with('status', 'Marked as no-show.');
+    }
+
+    /** Staff/dentist changes the treatment length without moving the start time. */
+    public function adjustDuration(Request $request, Appointment $appointment)
+    {
+        $this->authorizeManage($request, $appointment);
+
+        if (! in_array($appointment->status, ['pending', 'confirmed'], true) || ! $appointment->start_at->isFuture()) {
+            return back()->withErrors(['duration' => 'Only future pending or confirmed appointments can have their length adjusted.']);
+        }
+
+        $data = $request->validate([
+            'duration_minutes' => 'required|integer|min:5|max:480',
+        ]);
+
+        try {
+            $this->booking->adjustDuration($appointment, (int) $data['duration_minutes'], $request->user()->user_id);
+        } catch (SlotUnavailable $e) {
+            return back()->withErrors(['duration' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Appointment length updated to '.$data['duration_minutes'].' minutes.');
     }
 
     public function followUp(Request $request, Appointment $appointment)

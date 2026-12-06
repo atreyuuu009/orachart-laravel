@@ -8,8 +8,73 @@
         emergency = $('emergency'), grid = $('slotGrid'), msg = $('slotMsg'),
         timeInput = $('timeInput'), holdBox = $('holdBox'), form = $('bookingForm');
   let timer = null, loadToken = 0, heldSlotLabel = '', heldDentistName = '';
+  const durationRules = cfg.durationRules || {};
 
   const STATE_LABEL = { taken: 'Taken', notice: 'Too soon', full: 'Day full', emergency: 'Reserved' };
+
+  const FACTOR_INPUTS = {
+    tooth_group: 'toothGroup', condition: 'conditionSelect', teeth: 'teethCount',
+    surfaces: 'surfacesCount', canals: 'canalsCount', units: 'unitsCount', fdi_tooth: 'fdiTooth',
+  };
+
+  function currentDurationRules() {
+    return durationRules[String(serviceId.value)] || null;
+  }
+
+  function factorsPayload() {
+    const out = {};
+    Object.entries(FACTOR_INPUTS).forEach(([key, id]) => {
+      const el = $(id);
+      if (!el || el.disabled || el.value === '') return;
+      out[key] = el.value;
+    });
+    return out;
+  }
+
+  function estimatedMinutes() {
+    const rules = currentDurationRules();
+    if (!rules) return null;
+    let total = Number(rules.base || 0);
+    const mods = rules.modifiers || {};
+    const factors = factorsPayload();
+    const group = factors.tooth_group;
+    if (group && mods.tooth_group && mods.tooth_group[group]) total += Number(mods.tooth_group[group]);
+    const condition = factors.condition;
+    if (condition && mods.condition && mods.condition[condition]) total += Number(mods.condition[condition]);
+    [['teeth', 'per_extra_teeth'], ['surfaces', 'per_extra_surfaces'], ['canals', 'per_extra_canals'], ['units', 'per_extra_units']].forEach(([key, modKey]) => {
+      const per = Number(mods[modKey] || 0);
+      if (per > 0) total += Math.max(0, Number(factors[key] || 1) - 1) * per;
+    });
+    total = Math.ceil(total / 5) * 5;
+    return Math.max(Number(rules.base || 0), Math.min(total, Number(rules.cap || 180)));
+  }
+
+  function syncEstimate() {
+    const el = $('durationEstimate');
+    if (!el) return;
+    const minutes = estimatedMinutes();
+    el.textContent = minutes ? `Estimated time: ${minutes} min` : 'Estimated time: —';
+  }
+
+  function syncFactorFields() {
+    const box = $('durationFactors');
+    if (!box) return;
+    const rules = currentDurationRules();
+    box.classList.toggle('d-none', !rules);
+    if (!rules) { syncEstimate(); return; }
+
+    const allowed = new Set(rules.fields || []);
+    box.querySelectorAll('[data-factor]').forEach((group) => {
+      const key = group.dataset.factor;
+      const show = allowed.has(key);
+      group.classList.toggle('d-none', !show);
+      group.querySelectorAll('input,select').forEach((input) => {
+        input.disabled = !show;
+        if (!show) input.value = input.tagName === 'SELECT' ? '' : (input.defaultValue || '');
+      });
+    });
+    syncEstimate();
+  }
 
   function updateSummary() {
     const sumPat = $('summaryPatient');
@@ -64,6 +129,7 @@
     const p = new URLSearchParams({ service_id: serviceId.value, date: dateInput.value, emergency: emergency.checked ? 1 : 0 });
     if (dentist.value) p.set('dentist_id', dentist.value);
     if (cfg.exclude) p.set('exclude', cfg.exclude);
+    Object.entries(factorsPayload()).forEach(([key, value]) => p.set(key, value));
     return p;
   }
 
@@ -99,7 +165,7 @@
 
   async function hold(btn, slot) {
     clearSelection();
-    const body = { service_id: serviceId.value, date: dateInput.value, time: slot.time, emergency: emergency.checked ? 1 : 0 };
+    const body = { service_id: serviceId.value, date: dateInput.value, time: slot.time, emergency: emergency.checked ? 1 : 0, ...factorsPayload() };
     if (dentist.value) body.dentist_id = dentist.value;
     if (cfg.exclude) body.exclude = cfg.exclude;
     const res = await fetch(cfg.holdUrl, {
@@ -149,8 +215,9 @@
       else procBtn.textContent = radio.dataset.name;
       if (procAction) procAction.textContent = 'Change';
       procBtn.classList.add('is-selected');
-      meta.textContent = 'About ' + radio.dataset.duration + ' · ' + radio.dataset.price;
+      meta.textContent = radio.dataset.duration + ' · ' + radio.dataset.price;
       syncProcPicked();
+      syncFactorFields();
       updateSummary();
       loadSlots();
     };
@@ -161,6 +228,16 @@
       document.querySelectorAll('.proc-group').forEach((g) => g.classList.toggle('d-none', !g.querySelector('.proc-option:not(.d-none)')));
     });
     if (serviceId.value) { const r = document.querySelector('input[name=proc_pick][value="' + serviceId.value + '"]'); if (r) { r.checked = true; apply(r); } }
+  }
+
+  // tooth factors: live estimate + reload slots when the length changes
+  if ($('durationFactors')) {
+    ['toothGroup', 'conditionSelect', 'teethCount', 'surfacesCount', 'canalsCount', 'unitsCount'].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('input', syncEstimate);
+      el.addEventListener('change', () => { syncEstimate(); if (dateInput.value) loadSlots(); });
+    });
   }
 
   // staff: existing vs walk-in + quick search + preview + live summary
@@ -196,6 +273,35 @@
       if (emptyMsg) emptyMsg.classList.toggle('d-none', matches > 0 || !q);
     });
   }
+  // staff: suggest tooth kind/condition from an existing odontogram finding
+  const fdiInput = $('fdiTooth'), toothGroup = $('toothGroup'), conditionSelect = $('conditionSelect');
+  let toothToken = 0;
+  async function suggestTooth() {
+    if (cfg.mode !== 'staff' || !fdiInput || !fdiInput.value || !patientSelect || !patientSelect.value || !cfg.toothSuggestionUrl) return;
+    const token = ++toothToken;
+    try {
+      const url = `${cfg.toothSuggestionUrl}?patient_id=${encodeURIComponent(patientSelect.value)}&tooth=${encodeURIComponent(fdiInput.value)}`;
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!response.ok || token !== toothToken) return;
+      const data = await response.json();
+      if (toothGroup && data.tooth_group && !toothGroup.disabled) toothGroup.value = data.tooth_group;
+      if (conditionSelect && data.condition && !conditionSelect.disabled) conditionSelect.value = data.condition;
+      const hint = $('toothSuggestionHint'), text = $('toothSuggestionText');
+      if (hint && text) {
+        const found = (data.codes || []).length > 0;
+        hint.classList.toggle('d-none', !found);
+        if (found) text.textContent = 'Suggested from this patient’s odontogram: ' + (data.codes || []).join(', ') + '. You can change it.';
+      }
+      syncEstimate();
+      if (dateInput.value) loadSlots();
+    } catch (_) { /* Suggestion only; never block booking. */ }
+  }
+  if (cfg.mode === 'staff' && fdiInput) {
+    fdiInput.addEventListener('change', suggestTooth);
+    fdiInput.addEventListener('blur', suggestTooth);
+    if (patientSelect) patientSelect.addEventListener('change', () => { if (fdiInput.value) suggestTooth(); });
+  }
+
   if (pmNew) {
     const pill = $('patientModePill');
     const sync = () => {
@@ -225,6 +331,7 @@
     syncNotes();
   }
 
+  syncFactorFields();
   updateSummary();
 
   form.addEventListener('submit', (e) => {

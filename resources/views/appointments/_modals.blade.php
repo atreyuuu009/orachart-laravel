@@ -55,6 +55,17 @@
   </div>
 </div>
 
+<div class="modal fade" id="adjustDurationModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form method="POST" class="modal-content" id="adjustDurationForm">@csrf
+  <div class="modal-header"><h5 class="modal-title">Adjust treatment duration</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="form-label" for="adjustDurationInput">Treatment length (minutes)</label>
+    <input type="number" name="duration_minutes" id="adjustDurationInput" class="form-control" min="5" max="480" step="5" required>
+    <div class="form-text">The start time stays the same. The new end time must not overlap another appointment or the dentist’s time off, and must fit inside the day’s clinic hours. No patient e-mail is sent.</div>
+    <div class="text-danger small mt-2" id="adjustDurationError" role="alert"></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save length</button></div>
+</form></div></div>
+
 <div class="modal fade" id="appointmentDetailsModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\LabRequest;
 use App\Models\OdoConditionCode;
 use App\Models\OdoFinding;
 use App\Models\PatVisitRecord;
@@ -62,6 +63,10 @@ class ProcedureController extends Controller
             ->orderBy('prescription_id')
             ->get();
 
+        $labRequests = LabRequest::where('visit_record_id', $visit->visit_record_id)
+            ->orderBy('lab_request_id')
+            ->get();
+
         // "Visit X of Y": use the treatment plan when present, otherwise the
         // patient's visit count up to and including this one.
         $visitCountToDate = PatVisitRecord::where('patient_id', $appointment->patient_id)
@@ -79,6 +84,7 @@ class ProcedureController extends Controller
             'findings' => $findings,
             'todayFindings' => $todayFindings,
             'prescriptions' => $prescriptions,
+            'labRequests' => $labRequests,
             'conditions' => OdoConditionCode::where('is_active', 1)->orderBy('category')->orderBy('label')->get(),
             'visitNumber' => $visitNumber,
             'totalVisits' => $totalVisits,
@@ -151,6 +157,44 @@ class ProcedureController extends Controller
         $name = $prescription->medication_name;
         $prescription->delete();
         Audit::log('delete', 'pat_prescriptions', $prescription->prescription_id, 'Prescription removed: '.$name);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function storeLabRequest(Request $request, Appointment $appointment)
+    {
+        $visit = $this->writable($request, $appointment);
+
+        $data = $request->validate([
+            'scan_type' => 'required|string|max:100',
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        $labRequest = LabRequest::create([
+            'patient_id' => $visit->patient_id,
+            'visit_record_id' => $visit->visit_record_id,
+            'dentist_id' => $request->user()->dentist->dentist_id,
+            'scan_type' => $data['scan_type'],
+            'reason' => $data['reason'] ?? null,
+            'status' => 'requested',
+        ]);
+
+        Audit::log('create', 'pat_lab_requests', $labRequest->lab_request_id, 'Lab/scan request added: '.$labRequest->scan_type);
+
+        return response()->json([
+            'ok' => true,
+            'lab_request' => $this->presentLabRequest($labRequest),
+        ], 201);
+    }
+
+    public function destroyLabRequest(Request $request, Appointment $appointment, LabRequest $labRequest)
+    {
+        $visit = $this->writable($request, $appointment);
+        abort_unless((int) $labRequest->visit_record_id === (int) $visit->visit_record_id, 404);
+
+        $type = $labRequest->scan_type;
+        $labRequest->delete();
+        Audit::log('delete', 'pat_lab_requests', $labRequest->lab_request_id, 'Lab/scan request removed: '.$type);
 
         return response()->json(['ok' => true]);
     }
@@ -266,6 +310,16 @@ class ProcedureController extends Controller
             'frequency' => $p->frequency,
             'duration' => $p->duration,
             'instructions' => $p->instructions,
+        ];
+    }
+
+    private function presentLabRequest(LabRequest $l): array
+    {
+        return [
+            'id' => $l->lab_request_id,
+            'scan_type' => $l->scan_type,
+            'reason' => $l->reason,
+            'status' => $l->status,
         ];
     }
 }

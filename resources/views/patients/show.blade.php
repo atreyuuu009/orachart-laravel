@@ -5,7 +5,7 @@
 @section('page_actions')
   @if(!auth()->user()->hasRole('patient'))<a class="btn btn-outline-secondary bg-white" href="{{ route('patients.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Patients</a>@endif
   @if($canEditIdentity)<a class="btn btn-outline-primary" href="{{ auth()->user()->hasRole('patient') ? route('patients.own.edit') : route('patients.edit',$patient) }}">Edit identity</a>@endif
-  @if(auth()->user()->hasRole('admin','dentist'))<a class="btn btn-outline-primary" href="{{ route('odontogram',['patient'=>$patient->patient_id]) }}">Odontogram</a>@endif
+  @if(auth()->user()->hasRole('dentist'))<a class="btn btn-outline-primary" href="{{ route('odontogram',['patient'=>$patient->patient_id]) }}">Odontogram</a>@endif
 @endsection
 @section('content')
 @php
@@ -23,7 +23,7 @@
   $lastVisit = $records->sortByDesc('visit_date')->first()?->visit_date;
 @endphp
 <div class="row g-3 mb-3">
-@if($me->hasRole('clinic_staff','dentist') && $outstandingPayments->isNotEmpty())<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex justify-content-between align-items-center"><h2 class="h6 mb-0 text-danger-emphasis"><i class="bi bi-cash-coin me-2"></i>Outstanding payment balances</h2><a href="{{ route('payments.index',['outstanding'=>1]) }}" class="small">View all</a></div><div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>Bill</th><th>Date</th><th>Original total</th><th>Balance</th><th>Status</th></tr></thead><tbody>@foreach($outstandingPayments as $payment)<tr><td><a href="{{ route('payments.show',$payment) }}">#{{ $payment->payment_id }}</a></td><td>{{ $payment->payment_date?->format('M j, Y') }}</td><td>₱{{ number_format($payment->total_amount,2) }}</td><td class="fw-semibold text-danger">₱{{ number_format($payment->balance_amount,2) }}</td><td>{{ str_replace('_',' ',$payment->status) }}</td></tr>@endforeach</tbody></table></div></div></section></div>@endif
+@if($me->hasRole('admin','clinic_staff') && $outstandingPayments->isNotEmpty())<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex justify-content-between align-items-center"><h2 class="h6 mb-0 text-danger-emphasis"><i class="bi bi-cash-coin me-2"></i>Outstanding payment balances</h2><a href="{{ route('payments.index',['outstanding'=>1]) }}" class="small">View all</a></div><div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>Bill</th><th>Date</th><th>Original total</th><th>Balance</th><th>Status</th></tr></thead><tbody>@foreach($outstandingPayments as $payment)<tr><td><a href="{{ route('payments.show',$payment) }}">#{{ $payment->payment_id }}</a></td><td>{{ $payment->payment_date?->format('M j, Y') }}</td><td>₱{{ number_format($payment->total_amount,2) }}</td><td class="fw-semibold text-danger">₱{{ number_format($payment->balance_amount,2) }}</td><td>{{ str_replace('_',' ',$payment->status) }}</td></tr>@endforeach</tbody></table></div></div></section></div>@endif
 
 @if($hasAlerts)<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex align-items-start"><div class="flex-grow-1"><div class="fw-bold text-danger-emphasis mb-2">Health Notes</div><div class="row g-2 small">
 @if(filled($hp?->allergies))<div class="col-md-6"><span class="fw-semibold">Allergies:</span> {{ $hp->allergies }}</div>@endif

@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 @section('title', $mode === 'staff' ? 'Create Appointment' : 'Book appointment')
 @section('page_title', $mode === 'staff' ? 'Create Appointment' : 'Book an Appointment')
@@ -12,6 +13,7 @@
     <a class="btn btn-outline-secondary bg-white" href="{{ route('appointments.mine') }}"><i class="bi bi-arrow-left me-1"></i>Back to Appointments</a>
   @endif
 @endsection
+
 @section('content')
 @if ($mode === 'staff')
 <form method="POST" action="{{ route('booking.staff.store') }}" id="bookingForm">
@@ -100,6 +102,7 @@
             </span>
             <span class="btn btn-sm btn-outline-primary flex-none" id="procActionLabel">Browse</span>
           </button>
+          @include('booking._duration_factors', ['mode' => $mode])
         </div>
       </section>
 
@@ -181,6 +184,7 @@
   <input type="hidden" name="service_id" id="serviceId" value="{{ old('service_id') }}">
   <button type="button" class="btn btn-outline-primary booking-compact-field text-start mb-1" data-bs-toggle="modal" data-bs-target="#procModal" id="procBtn">Select a procedure…</button>
   <div class="small text-secondary mb-4" id="procMeta"></div>
+  @include('booking._duration_factors', ['mode' => $mode])
 
   <h5 class="mb-3">Schedule</h5>
   @include('booking._picker', ['dentists' => $dentists])
@@ -226,8 +230,8 @@
       <div class="proc-group mb-3"><div class="fw-bold text-primary mb-2">{{ $c->category_name }}</div>
         @foreach ($c->services as $s)
           <label class="proc-option mb-2" data-name="{{ strtolower($s->service_name) }}">
-            <input type="radio" name="proc_pick" value="{{ $s->service_id }}" data-name="{{ $s->service_name }}" data-duration="{{ $s->duration_label }}" data-price="{{ $s->price_label }}">
-            <span class="flex-fill"><strong>{{ $s->service_name }}</strong><br><small class="text-secondary">About {{ $s->duration_label }} · {{ $s->price_label }}</small></span>
+            <input type="radio" name="proc_pick" value="{{ $s->service_id }}" data-name="{{ $s->service_name }}" data-duration="{{ $s->duration_label }}" data-price="{{ $s->price_label }}" data-has-rules="{{ $s->has_duration_rules ? '1' : '0' }}">
+            <span class="flex-fill"><strong>{{ $s->service_name }}</strong><br><small class="text-secondary">{{ $s->duration_label }} · {{ $s->price_label }}</small></span>
           </label>
         @endforeach
       </div>
@@ -236,25 +240,126 @@
   <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="procOk" data-bs-dismiss="modal">Select</button></div>
 </div></div></div>
 @endsection
+
 @push('scripts')
-<script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), exclude: null, mode: @json($mode)};</script>
+
 <script>
-document.addEventListener('invalid',e=>{const card=e.target.closest('details.health-review-card');if(card)card.open=true;},true);
-document.querySelectorAll('.health-answer').forEach(s=>{const t=s.parentElement.querySelector('.health-details');const sync=()=>{const show=s.value==='details';t.classList.toggle('d-none',!show);t.disabled=!show;t.required=show;if(!show)t.value='';};s.addEventListener('change',sync);sync();});
-const hf=document.querySelector('#bookingForm:not([action*="appointments"])');
-if(hf){
-  const preview=document.getElementById('healthChangesPreview'),out=document.getElementById('healthChangesText');
-  const old=@json(['allergies'=>$mode === 'patient' ? ($patient->healthProfile?->reported_allergies ?? $patient->healthProfile?->allergies ?? '') : '', 'medical_conditions'=>$mode === 'patient' ? ($patient->healthProfile?->reported_medical_conditions ?? $patient->healthProfile?->medical_conditions ?? '') : '', 'current_medications'=>$mode === 'patient' ? ($patient->healthProfile?->reported_current_medications ?? $patient->healthProfile?->current_medications ?? '') : '']);
-  const oldIntake=@json($mode === 'patient' ? ($patient->healthProfile?->reported_intake_data ?? []) : []);
-  const labels={allergies:'Allergies','medical_conditions':'Conditions','current_medications':'Medications'};
-  const refresh=()=>{
-    const changes=[];
-    Object.entries(labels).forEach(([f,label])=>{const sel=hf.elements[f+'_answer'];if(!sel||!sel.value)return;const next=sel.value==='none'?'None':hf.elements[f].value.trim();if(next!==String(old[f]||''))changes.push(label+': '+(old[f]||'Blank')+' → '+(next||'Blank'));});
-    const seen=new Set();hf.querySelectorAll('[name^="intake["]').forEach(el=>{const m=el.name.match(/^intake\[([^\]]+)\]/);if(!m)return;const key=m[1];if(seen.has(key))return;seen.add(key);let next;if(el.type==='checkbox'){next=[...hf.querySelectorAll('[name="intake[conditions][]"]:checked')].map(x=>x.value).sort();}else next=String(el.value||'').trim();let before=oldIntake[key]??'';if(Array.isArray(before))before=[...before].sort();const a=JSON.stringify(before),b=JSON.stringify(next);if(a!==b){const fmt=v=>Array.isArray(v)?(v.join(', ')||'None'):(String(v||'').trim()||'Blank');changes.push(key.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())+': '+fmt(before)+' → '+fmt(next));}});
-    out.textContent=changes.join(' · ');preview.classList.toggle('d-none',!changes.length);
-  };
-  hf.querySelectorAll('.health-answer,.health-details,[name^="intake["]').forEach(e=>{e.addEventListener('input',refresh);e.addEventListener('change',refresh);});
+window.BOOKING = {
+    slotsUrl: @json(route('booking.slots')),
+    holdUrl: @json(route('booking.hold')),
+    toothSuggestionUrl: @json(route('booking.tooth-suggestion')),
+    durationRules: @json($durationRules ?? []),
+    exclude: null,
+    mode: @json($mode)
+};
+</script>
+
+<script>
+document.addEventListener('invalid', e => {
+    const card = e.target.closest('details.health-review-card');
+    if (card) card.open = true;
+}, true);
+
+document.querySelectorAll('.health-answer').forEach(s => {
+    const t = s.parentElement.querySelector('.health-details');
+
+    const sync = () => {
+        const show = s.value === 'details';
+        t.classList.toggle('d-none', !show);
+        t.disabled = !show;
+        t.required = show;
+        if (!show) t.value = '';
+    };
+
+    s.addEventListener('change', sync);
+    sync();
+});
+
+const hf = document.querySelector('#bookingForm:not([action*="appointments"])');
+
+if (hf) {
+    const preview = document.getElementById('healthChangesPreview');
+    const out = document.getElementById('healthChangesText');
+
+    const old = @json([
+        'allergies' => $mode === 'patient' ? ($patient->healthProfile?->reported_allergies ?? $patient->healthProfile?->allergies ?? '') : '',
+        'medical_conditions' => $mode === 'patient' ? ($patient->healthProfile?->reported_medical_conditions ?? $patient->healthProfile?->medical_conditions ?? '') : '',
+        'current_medications' => $mode === 'patient' ? ($patient->healthProfile?->reported_current_medications ?? $patient->healthProfile?->current_medications ?? '') : ''
+    ]);
+
+    const oldIntake = @json($mode === 'patient' ? ($patient->healthProfile?->reported_intake_data ?? []) : []);
+
+    const labels = {
+        allergies: 'Allergies',
+        medical_conditions: 'Conditions',
+        current_medications: 'Medications'
+    };
+
+    const refresh = () => {
+        const changes = [];
+
+        Object.entries(labels).forEach(([f, label]) => {
+            const sel = hf.elements[f + '_answer'];
+            if (!sel || !sel.value) return;
+
+            const next = sel.value === 'none' ? 'None' : hf.elements[f].value.trim();
+
+            if (next !== String(old[f] || '')) {
+                changes.push(label + ': ' + (old[f] || 'Blank') + ' → ' + (next || 'Blank'));
+            }
+        });
+
+        const seen = new Set();
+
+        hf.querySelectorAll('[name^="intake["]').forEach(el => {
+            const m = el.name.match(/^intake\[([^\]]+)\]/);
+            if (!m) return;
+
+            const key = m[1];
+            if (seen.has(key)) return;
+            seen.add(key);
+
+            let next;
+
+            if (el.type === 'checkbox') {
+                next = [...hf.querySelectorAll('[name="intake[conditions][]"]:checked')]
+                    .map(x => x.value)
+                    .sort();
+            } else {
+                next = String(el.value || '').trim();
+            }
+
+            let before = oldIntake[key] ?? '';
+
+            if (Array.isArray(before)) before = [...before].sort();
+
+            const a = JSON.stringify(before);
+            const b = JSON.stringify(next);
+
+            if (a !== b) {
+                const fmt = v => Array.isArray(v)
+                    ? (v.join(', ') || 'None')
+                    : (String(v || '').trim() || 'Blank');
+
+                changes.push(
+                    key.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase()) +
+                    ': ' + fmt(before) + ' → ' + fmt(next)
+                );
+            }
+        });
+
+        out.textContent = changes.join(' · ');
+        preview.classList.toggle('d-none', !changes.length);
+    };
+
+    hf.querySelectorAll('.health-answer,.health-details,[name^="intake["]')
+        .forEach(e => {
+            e.addEventListener('input', refresh);
+            e.addEventListener('change', refresh);
+        });
 }
 </script>
+
 <script defer src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
+
 @endpush

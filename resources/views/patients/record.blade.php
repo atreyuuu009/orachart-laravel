@@ -26,8 +26,8 @@
   $selectedChecklist = old('checklist', $selectedChecklist);
   $otherDetails = old('checklist_other', array_is_list($storedChecklist) ? '' : ($storedChecklist['other_details'] ?? ''));
   $plan = $appointment->treatmentPlan;
-  $notes = e($appointment->patient_notes ?? '');
-  $notes = preg_replace('/\[emergency\]/i', '<span class="apt-badge apt-badge-emergency">Emergency</span>', $notes);
+  $toothFactors = \App\Support\NoteTags::parse($appointment->patient_notes);
+  $notes = e(\App\Support\NoteTags::strip($appointment->patient_notes ?? ''));
   $arrivalTime = $appointment->visitRecord?->created_at;
   $bloodType = $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown';
   $initials = strtoupper(mb_substr($patient->first_name, 0, 1).mb_substr($patient->last_name, 0, 1));
@@ -132,8 +132,8 @@
             <div class="rec-kv-label">Time</div>
             <div class="rec-kv-value">
               {{ $appointment->start_at->format('g:i A') }}
-              @if ($appointment->service)
-                – {{ $appointment->start_at->copy()->addMinutes((int) $appointment->service->duration_minutes)->format('g:i A') }}
+              @if ($appointment->treatment_end)
+                – {{ $appointment->treatment_end->format('g:i A') }}
               @endif
             </div>
           </div>
@@ -152,6 +152,9 @@
                 <span class="apt-badge apt-badge-emergency ms-1">Emergency</span>
               @endif
             </div>
+            @if (! empty($toothFactors))
+              <div class="small mb-1"><span class="apt-badge rec-badge-indigo">Tooth details: {{ \App\Support\NoteTags::describe($toothFactors) }}</span></div>
+            @endif
             <div>{!! nl2br($notes ?: 'No notes provided.') !!}</div>
           </div>
         @endif
@@ -432,7 +435,7 @@
 <section class="rec-card mb-3" data-rec-panel="odontogram">
   <div class="rec-card-header">
     <span><i class="bi bi-grid-3x3-gap me-2"></i>Odontogram summary <span class="fw-normal opacity-75">(read-only)</span></span>
-    @if (auth()->user()->hasRole('admin', 'dentist'))
+    @if (auth()->user()->hasRole('dentist'))
       <a class="rec-card-header-meta text-decoration-none" href="{{ route('odontogram', ['patient' => $patient->patient_id]) }}">
         Open odontogram <i class="bi bi-box-arrow-up-right ms-1"></i>
       </a>

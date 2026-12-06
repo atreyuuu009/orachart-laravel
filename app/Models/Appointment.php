@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
 
 class Appointment extends Model
@@ -54,6 +55,32 @@ class Appointment extends Model
             && $this->start_at !== null
             && $this->start_at->isToday()
             && ! $this->isArrived();
+    }
+
+    /**
+     * When the chair time ends (end_at minus the clinic's after-buffer).
+     * NOTE: this is derived from the CURRENT buffer setting. If buffer_after_minutes
+     * is changed later, older appointments' derived treatment length shifts by the
+     * same difference. This is a display/reschedule limitation, not stored data.
+     */
+    public function getTreatmentEndAttribute(): ?\Carbon\Carbon
+    {
+        if (! $this->end_at) {
+            return null;
+        }
+
+        return $this->end_at->copy()->subMinutes(Settings::int('buffer_after_minutes'));
+    }
+
+    /** Treatment length in minutes, excluding the after-buffer. */
+    public function getTreatmentMinutesAttribute(): int
+    {
+        $end = $this->treatment_end;
+        if (! $this->start_at || ! $end) {
+            return 0;
+        }
+
+        return max(0, (int) round(($end->getTimestamp() - $this->start_at->getTimestamp()) / 60));
     }
 
     public function latestRescheduleEmail(): ?EmailLog

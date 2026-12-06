@@ -27,7 +27,7 @@
       <div class="apt-row {{ $patientView ? 'apt-row-patient' : '' }} {{ $actions ? '' : 'apt-row-no-actions' }} {{ $a->is_emergency ? 'apt-row-emergency' : '' }}">
         <div class="apt-col-time">
           <div class="apt-time-main">{{ $a->start_at->format('g:i A') }}</div>
-          <div class="apt-time-sub">to {{ $a->start_at->copy()->addMinutes($a->service->duration_minutes)->format('g:i A') }}</div>
+          <div class="apt-time-sub">to {{ $a->treatment_end?->format('g:i A') ?? $a->end_at->format('g:i A') }}</div>
         </div>
 
         @unless ($patientView)

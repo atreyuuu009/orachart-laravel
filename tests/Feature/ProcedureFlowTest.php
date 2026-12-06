@@ -163,7 +163,41 @@ class ProcedureFlowTest extends TestCase
             ->postJson(route('procedure.prescriptions.store', $appointment), ['medication_name' => 'Ibuprofen'])
             ->assertCreated();
 
-        // 5. Finish warns, then completes and queues the two e-mails.
+        // 5. Lab / scan requests are plain free-text notes, not clinic inventory.
+        $labRequest = $this->actingAs($dentist)
+            ->postJson(route('procedure.lab-requests.store', $appointment), [
+                'scan_type' => 'Panoramic X-ray',
+                'reason' => 'Needed before the next visit.',
+            ])
+            ->assertCreated()
+            ->json('lab_request');
+
+        $this->assertDatabaseHas('pat_lab_requests', [
+            'lab_request_id' => $labRequest['id'],
+            'visit_record_id' => $visit->visit_record_id,
+            'scan_type' => 'Panoramic X-ray',
+            'status' => 'requested',
+        ]);
+
+        $this->actingAs($dentist)
+            ->get(route('procedure.show', $appointment))
+            ->assertSee('Panoramic X-ray')
+            ->assertSee('Needed before the next visit.');
+
+        $this->actingAs($dentist)
+            ->deleteJson(route('procedure.lab-requests.destroy', [$appointment, $labRequest['id']]))
+            ->assertOk();
+        $this->assertDatabaseMissing('pat_lab_requests', ['lab_request_id' => $labRequest['id']]);
+
+        // Keep one request so the read-only view after finishing has data.
+        $this->actingAs($dentist)
+            ->postJson(route('procedure.lab-requests.store', $appointment), [
+                'scan_type' => 'CBCT scan',
+                'reason' => 'Implant planning.',
+            ])
+            ->assertCreated();
+
+        // 6. Finish warns, then completes and queues the two e-mails.
         $this->actingAs($dentist)
             ->postJson(route('procedure.finish', $appointment), [
                 'diagnosis' => '',
@@ -184,23 +218,29 @@ class ProcedureFlowTest extends TestCase
         $this->assertSame('completed', $appointment->fresh()->status);
         $this->assertGreaterThanOrEqual(2, EmailLog::where('related_appointment_id', $appointment->appointment_id)->count());
 
-        // 6. Reopening after completion is read-only, and writes are rejected.
+        // 7. Reopening after completion is read-only, and writes are rejected.
         $this->actingAs($dentist)
             ->get(route('procedure.show', $appointment))
             ->assertOk()
-            ->assertSee('Read-only');
+            ->assertSee('Read-only')
+            ->assertSee('CBCT scan')
+            ->assertDontSee('Add lab / scan request');
 
         $this->actingAs($dentist)
             ->patchJson(route('procedure.notes', $appointment), ['diagnosis' => 'x'])
             ->assertStatus(409);
 
-        // 7. Other dentist / staff / patient get 403.
+        $this->actingAs($dentist)
+            ->postJson(route('procedure.lab-requests.store', $appointment), ['scan_type' => 'X-ray'])
+            ->assertStatus(409);
+
+        // 8. Other dentist / staff / patient get 403.
         $this->actingAs($otherDentist)->get(route('procedure.show', $appointment))->assertForbidden();
         $this->actingAs($staff)->get(route('procedure.show', $appointment))->assertForbidden();
         $this->actingAs($patientUser)->get(route('procedure.show', $appointment))->assertForbidden();
         $this->actingAs($otherDentist)->patchJson(route('procedure.notes', $appointment), ['diagnosis' => 'x'])->assertForbidden();
 
-        // 8. Admin can view but cannot edit.
+        // 9. Admin can view but cannot edit.
         $admin = User::where('role_id', 1)->firstOrFail();
         $this->actingAs($admin)->get(route('procedure.show', $appointment))->assertOk();
         $this->actingAs($admin)->patchJson(route('procedure.notes', $appointment), ['diagnosis' => 'x'])->assertForbidden();

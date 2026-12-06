@@ -188,6 +188,94 @@
     });
   }
 
+  // ------------------------------------------------------- lab / scan requests
+  function emptyLabRequestRow() {
+    const tbody = $('labRequestRows');
+    if (!tbody) return;
+    const tr = document.createElement('tr');
+    tr.dataset.empty = '1';
+    const td = document.createElement('td');
+    td.colSpan = cfg.readOnly ? 2 : 3;
+    td.className = 'text-secondary small';
+    td.textContent = 'No lab or scan requests for this visit yet.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  function appendLabRequestRow(lab) {
+    const tbody = $('labRequestRows');
+    if (!tbody) return;
+
+    const empty = tbody.querySelector('[data-empty]');
+    if (empty) empty.remove();
+
+    const tr = document.createElement('tr');
+    tr.dataset.labRequestId = lab.id;
+
+    const type = document.createElement('td');
+    type.className = 'fw-semibold';
+    type.textContent = lab.scan_type || '—';
+    tr.appendChild(type);
+
+    const reason = document.createElement('td');
+    reason.textContent = lab.reason || '—';
+    tr.appendChild(reason);
+
+    if (!cfg.readOnly) {
+      const td = document.createElement('td');
+      td.className = 'text-end';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-link text-danger p-0';
+      btn.dataset.removeLabRequest = lab.id;
+      btn.textContent = 'Remove';
+      td.appendChild(btn);
+      tr.appendChild(td);
+    }
+
+    tbody.appendChild(tr);
+  }
+
+  const labRequestForm = $('labRequestForm');
+  if (labRequestForm && !cfg.readOnly) {
+    labRequestForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submit = labRequestForm.querySelector('button[type="submit"]');
+      const body = Object.fromEntries(new FormData(labRequestForm).entries());
+      if (!String(body.scan_type || '').trim()) return;
+
+      submit.disabled = true;
+      try {
+        const data = await request(cfg.labRequestsUrl, 'POST', body);
+        appendLabRequestRow(data.lab_request);
+        labRequestForm.reset();
+      } catch (err) {
+        window.alert(err.message);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  const labRequestRows = $('labRequestRows');
+  if (labRequestRows && !cfg.readOnly) {
+    labRequestRows.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-remove-lab-request]');
+      if (!btn) return;
+      if (!window.confirm('Remove this lab / scan request?')) return;
+
+      btn.disabled = true;
+      try {
+        await request(cfg.labRequestsUrl + '/' + btn.dataset.removeLabRequest, 'DELETE');
+        btn.closest('tr')?.remove();
+        if (!labRequestRows.querySelector('tr')) emptyLabRequestRow();
+      } catch (err) {
+        window.alert(err.message);
+        btn.disabled = false;
+      }
+    });
+  }
+
   // ------------------------------------------------ findings added today
   function renderTodayFindings(findings) {
     const body = $('todayFindingsBody');

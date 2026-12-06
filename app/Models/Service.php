@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DurationResolver;
 use Illuminate\Database\Eloquent\Model;
 
 class Service extends Model
@@ -49,11 +50,25 @@ class Service extends Model
             ? self::peso($this->additional_unit_price_amount).' each succeeding surface' : null;
     }
 
+    public function getHasDurationRulesAttribute(): bool
+    {
+        return app(DurationResolver::class)->hasRules($this);
+    }
+
     public function getDurationLabelAttribute(): string
     {
-        $m = (int) $this->duration_minutes;
-        if ($m < 60) return $m.' min';
-        $h = intdiv($m, 60); $r = $m % 60;
-        return $h.' hr'.($r ? ' '.$r.' min' : '');
+        $resolver = app(DurationResolver::class);
+        $hasRules = $resolver->hasRules($this);
+        $m = $hasRules ? $resolver->resolve($this) : (int) $this->duration_minutes;
+
+        if ($m < 60) {
+            $label = $m.' min';
+        } else {
+            $h = intdiv($m, 60); $r = $m % 60;
+            $label = $h.' hr'.($r ? ' '.$r.' min' : '');
+        }
+
+        // "from X min" makes it clear that tooth/condition answers can extend it.
+        return $hasRules ? 'from '.$label : $label;
     }
 }

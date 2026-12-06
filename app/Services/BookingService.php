@@ -6,8 +6,10 @@ use App\Models\Appointment;
 use App\Models\Dentist;
 use App\Models\Service;
 use App\Models\SlotLock;
+use App\Models\TimeOff;
 use App\Models\TreatmentPlan;
 use App\Support\Audit;
+use App\Support\NoteTags;
 use App\Support\Settings;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -15,12 +17,12 @@ use Illuminate\Support\Facades\DB;
 
 class BookingService
 {
-    public function __construct(private AvailabilityService $availability) {}
+    public function __construct(private AvailabilityService $availability, private DurationResolver $durations) {}
 
     /** Re-run availability for one exact start time; returns the open slot or throws. */
-    public function resolveSlot(Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, ?string $session = null, bool $ignoreNotice = false): array
+    public function resolveSlot(Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, ?string $session = null, bool $ignoreNotice = false, array $factors = [], ?int $durationOverride = null): array
     {
-        $r = $this->availability->slots($svc, $start->copy()->startOfDay(), $dentistId, $emergency, $exclude, $session, false, $ignoreNotice);
+        $r = $this->availability->slots($svc, $start->copy()->startOfDay(), $dentistId, $emergency, $exclude, $session, false, $ignoreNotice, $factors, $durationOverride);
         foreach ($r['slots'] as $s) {
             if ($s['time'] === $start->format('H:i')) {
                 if ($s['state'] === 'open') return $s;
@@ -31,13 +33,18 @@ class BookingService
     }
 
     /** Temporary hold (apt_slot_locks) while the patient fills in the form. One hold per browser session. */
-    public function hold(string $session, Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, bool $ignoreNotice = false): SlotLock
+    public function hold(string $session, Service $svc, Carbon $start, ?int $dentistId, bool $emergency, ?int $exclude = null, bool $ignoreNotice = false, array $factors = []): SlotLock
     {
         SlotLock::where('expires_at', '<', now())->delete();
         SlotLock::where('session_id', $session)->delete();
 
-        $slot = $this->resolveSlot($svc, $start, $dentistId, $emergency, $exclude, $session, $ignoreNotice);
-        $dur = (int) $svc->duration_minutes ?: 30;
+        $slot = $this->resolveSlot($svc, $start, $dentistId, $emergency, $exclude, $session, $ignoreNotice, $factors);
+
+        // A reschedule hold must keep the old appointment's actual length.
+        $override = $exclude ? Appointment::find($exclude)?->treatment_minutes : null;
+        $dur = ($override !== null && $override > 0)
+            ? $override
+            : $this->durations->resolve($svc, $factors);
         try {
             return SlotLock::create([
                 'dentist_id' => $slot['dentist_id'],
@@ -57,7 +64,7 @@ class BookingService
      *
      * @param array{patient_id:int,service_id:int,dentist_id?:?int,start:Carbon,emergency?:bool,notes?:?string,status?:string,
      *              booked_by?:?int,confirmed_by?:?int,session?:?string,exclude?:?int,rescheduled_from?:?int,
-     *              treatment_plan_id?:?int,visit_number?:?int,ignore_notice?:bool} $d
+     *              treatment_plan_id?:?int,visit_number?:?int,ignore_notice?:bool,factors?:array,duration_override?:?int} $d
      */
     public function book(array $d): Appointment
     {
@@ -70,14 +77,23 @@ class BookingService
         $dentistId = $d['dentist_id'] ?? null;
         $emergency = (bool) ($d['emergency'] ?? false);
         $ignoreNotice = (bool) ($d['ignore_notice'] ?? false);
+        $factors = (array) ($d['factors'] ?? []);
+        $durationOverride = $d['duration_override'] ?? null;
 
-        return DB::transaction(function () use ($d, $svc, $dentistId, $emergency, $ignoreNotice) {
+        return DB::transaction(function () use ($d, $svc, $dentistId, $emergency, $ignoreNotice, $factors, $durationOverride) {
             $pool = $this->availability->eligibleDentists($svc, $dentistId);
             if ($pool->isNotEmpty()) {
                 Dentist::whereIn('dentist_id', $pool->pluck('dentist_id'))->orderBy('dentist_id')->lockForUpdate()->get();
             }
-            $slot = $this->resolveSlot($svc, $d['start'], $dentistId, $emergency, $d['exclude'] ?? null, $d['session'] ?? null, $ignoreNotice);
-            $dur = (int) $svc->duration_minutes ?: 30;
+
+            // The re-check uses the server-recomputed length, not whatever the
+            // browser sent or the (possibly shorter) held slot lock. If the
+            // factors changed after the hold and the longer appointment no
+            // longer fits, this throws the normal "slot just taken" error.
+            $slot = $this->resolveSlot($svc, $d['start'], $dentistId, $emergency, $d['exclude'] ?? null, $d['session'] ?? null, $ignoreNotice, $factors, $durationOverride);
+            $dur = $durationOverride !== null
+                ? max(1, (int) $durationOverride)
+                : $this->durations->resolve($svc, $factors);
 
             $a = Appointment::create([
                 'patient_id' => $d['patient_id'],
@@ -113,6 +129,18 @@ class BookingService
             if (! in_array($old->status, ['pending', 'confirmed'], true) || ! $old->start_at->isFuture()) {
                 throw new SlotUnavailable('This appointment has already changed and can no longer be rescheduled.');
             }
+            // Keep the length the old appointment actually had. Do NOT re-read
+            // the service duration: the treatment may have been extended by
+            // tooth factors or a manual staff adjustment.
+            // Limitation: this derives the length from (end_at - start_at) minus
+            // the CURRENT buffer_after_minutes. Changing that setting later
+            // shifts old appointments' derived length by the difference.
+            $oldDuration = $old->treatment_minutes;
+            if ($oldDuration <= 0) {
+                // Defensive: never reschedule a corrupt row into a 1-minute slot.
+                $oldDuration = $this->durations->resolve($old->service, NoteTags::parse($old->patient_notes));
+            }
+
             $new = $this->book([
                 'patient_id' => $old->patient_id, 'service_id' => $old->service_id, 'dentist_id' => $dentistId,
                 'start' => $start, 'emergency' => $old->is_emergency, 'notes' => $old->patient_notes,
@@ -122,6 +150,8 @@ class BookingService
                 'treatment_plan_id' => $old->treatment_plan_id, 'visit_number' => $old->visit_number,
                 'ignore_notice' => $ignoreNotice,
                 'allow_archived_service' => true,
+                'factors' => NoteTags::parse($old->patient_notes),
+                'duration_override' => $oldDuration,
             ]);
             $old->update(['status' => 'rescheduled', 'needs_reschedule' => 0]);
             Notifier::cancelQueued($old->appointment_id);
@@ -187,7 +217,85 @@ class BookingService
                 'start' => $start, 'status' => 'confirmed', 'booked_by' => $byUserId, 'confirmed_by' => $byUserId,
                 'treatment_plan_id' => $plan->treatment_plan_id, 'visit_number' => $next, 'ignore_notice' => $ignoreNotice,
                 'allow_archived_service' => true,
+                'factors' => NoteTags::parse($prev->patient_notes),
             ]);
+            return $a;
+        });
+    }
+
+    /**
+     * Staff/dentist manually changes only the treatment length. The start time
+     * never moves, so no patient e-mail is sent. The new end must fit the same
+     * dentist's day window and must not overlap appointments or time off.
+     */
+    public function adjustDuration(Appointment $a, int $minutes, ?int $byUserId = null): Appointment
+    {
+        return DB::transaction(function () use ($a, $minutes, $byUserId) {
+            $a = Appointment::where('appointment_id', $a->appointment_id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($a->status, Appointment::OPEN, true) || ! $a->start_at->isFuture()) {
+                throw new SlotUnavailable('Only future pending or confirmed appointments can have their length adjusted.');
+            }
+            if ($minutes < 5 || $minutes > 480) {
+                throw new SlotUnavailable('Choose a treatment length between 5 and 480 minutes.');
+            }
+
+            $start = $a->start_at->copy();
+            $before = Settings::int('buffer_before_minutes');
+            $after = Settings::int('buffer_after_minutes');
+            $newEnd = $start->copy()->addMinutes($minutes + $after);
+            $busyStart = $start->copy()->subMinutes($before);
+            $busyEnd = $newEnd;
+            $day = $start->copy()->startOfDay();
+            $startMin = intdiv($start->getTimestamp() - $day->getTimestamp(), 60);
+            $endMin = intdiv($newEnd->getTimestamp() - $day->getTimestamp(), 60);
+
+            if ($a->dentist) {
+                $windows = $this->availability->windowsForDentist($a->dentist, $start);
+                $fits = false;
+                foreach ($windows as [$open, $close]) {
+                    if ($startMin >= $open && $endMin <= $close) {
+                        $fits = true;
+                        break;
+                    }
+                }
+                if (! $fits) {
+                    throw new SlotUnavailable('The new length would run outside the clinic or dentist schedule for that day.');
+                }
+            }
+
+            $clash = Appointment::where('assigned_dentist_id', $a->assigned_dentist_id)
+                ->whereIn('status', Appointment::BLOCKING)
+                ->where('appointment_id', '!=', $a->appointment_id)
+                ->where('start_at', '<', $busyEnd)
+                ->where('end_at', '>', $busyStart)
+                ->exists();
+            if ($clash) {
+                throw new SlotUnavailable('This length cannot be saved: another appointment is already booked in that time.');
+            }
+
+            $timeOff = TimeOff::where('dentist_id', $a->assigned_dentist_id)
+                ->where('start_at', '<', $busyEnd)
+                ->where('end_at', '>', $busyStart)
+                ->exists();
+            if ($timeOff) {
+                throw new SlotUnavailable('This length cannot be saved: the dentist has time off in that time.');
+            }
+
+            $oldEnd = $a->end_at->copy();
+            $oldMinutes = $a->treatment_minutes;
+            $a->update(['end_at' => $newEnd]);
+
+            Audit::log(
+                'update',
+                'apt_appointments',
+                $a->appointment_id,
+                "Duration adjusted from {$oldMinutes} to {$minutes} minutes",
+                ['end_at' => $oldEnd->toDateTimeString()],
+                ['end_at' => $newEnd->toDateTimeString()],
+                $byUserId
+            );
+
             return $a;
         });
     }

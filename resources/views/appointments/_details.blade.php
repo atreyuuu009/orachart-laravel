@@ -17,7 +17,7 @@
 </div>
 <dl class="row mb-0 small">
   <dt class="col-sm-4 text-secondary">Date &amp; Time</dt>
-  <dd class="col-sm-8 fw-semibold">{{ $a->start_at->format('l, M j, Y') }}<br>{{ $a->start_at->format('g:i A') }} – {{ $a->start_at->copy()->addMinutes($a->service->duration_minutes)->format('g:i A') }}</dd>
+  <dd class="col-sm-8 fw-semibold">{{ $a->start_at->format('l, M j, Y') }}<br>{{ $a->start_at->format('g:i A') }} – {{ $a->treatment_end?->format('g:i A') ?? $a->end_at->format('g:i A') }}</dd>
 
   @unless ($patientView)
     <dt class="col-sm-4 text-secondary">Patient</dt>
