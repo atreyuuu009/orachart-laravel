@@ -77,6 +77,10 @@
   justify-content: center;
   flex: none;
 }
+.app-sidebar .sidebar-brand-link { color: inherit; text-decoration: none; }
+.app-sidebar .sidebar-brand-link:hover .brand-title,
+.app-sidebar .sidebar-brand-link:focus-visible .brand-title { text-decoration: underline; text-underline-offset: 3px; }
+.app-sidebar .sidebar-brand-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: .4rem; }
 .app-sidebar .brand-logo {
   width: 32px;
   height: 32px;

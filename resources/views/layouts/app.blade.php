@@ -51,13 +51,13 @@
 @endphp
 @section('body')
 <nav class="app-sidebar offcanvas-lg offcanvas-start d-flex flex-column p-3" tabindex="-1" id="sidebar">
-  <div class="d-flex align-items-center gap-2 mb-3 px-1">
-    <span class="sidebar-brand-box"><img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Logo"></span>
+  <a class="sidebar-brand-link d-flex align-items-center gap-2 mb-3 px-1" href="{{ route('landing') }}" aria-label="Go to my account home page">
+    <span class="sidebar-brand-box"><img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt=""></span>
     <div class="lh-sm">
       <div class="brand-title">Guda &amp; Soriano</div>
-      <div class="brand-sub">Dental Clinic System</div>
+      <div class="brand-sub">Go to my account</div>
     </div>
-  </div>
+  </a>
   <div class="user-chip d-flex align-items-center gap-2 mb-3">
     <div class="avatar">{{ strtoupper(mb_substr($u->first_name, 0, 1)) }}</div>
     <div class="lh-sm text-truncate">

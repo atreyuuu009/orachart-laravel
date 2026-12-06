@@ -17,7 +17,7 @@
           <span class="brand-clinic">Dental<br>Clinic</span>
         </a>
         @auth
-          <a class="btn btn-primary nav-cta" href="{{ route('dashboard') }}">My Account <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a>
+          <a class="btn btn-primary nav-cta" href="{{ route('dashboard') }}">Go to my account <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a>
         @else
           <div class="landing-auth-actions">
             <a class="landing-login-link" href="{{ route('login') }}"><i class="bi bi-person" aria-hidden="true"></i><span>Login</span></a>
