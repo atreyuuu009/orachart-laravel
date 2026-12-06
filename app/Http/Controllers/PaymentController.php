@@ -25,9 +25,10 @@ class PaymentController extends Controller
 
     public function create()
     {
+        $services = Service::where('is_active', 1)->orderBy('service_name')->get();
         return view('payments.create', ['patients' => Patient::orderBy('last_name')->orderBy('first_name')->get(),
-            'services' => Service::where('is_active', 1)->orderBy('service_name')->get(),
-            'serviceOptions' => Service::where('is_active', 1)->orderBy('service_name')->get()->map(fn ($service) => [
+            'services' => $services,
+            'serviceOptions' => $services->map(fn ($service) => [
                 'id' => $service->service_id, 'name' => $service->service_name, 'price' => (float) $service->price_min_amount,
                 'unit' => $service->pricing_unit, 'extra' => (float) ($service->additional_unit_price_amount ?? 0),
             ])->values(),

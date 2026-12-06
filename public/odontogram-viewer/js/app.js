@@ -197,9 +197,10 @@
         window.MODEL_URL || 'assets/teeth_fdi.glb',
         onModel,
         function (evt) {
-          if (evt && evt.lengthComputable && evt.total) {
+          if (evt && evt.total) {
             var pct = Math.max(2, Math.round((evt.loaded / evt.total) * 100));
             loaderBar.style.width = pct + '%';
+            loaderText.textContent = 'Downloading dental model… ' + pct + '%';
           }
         },
         showError

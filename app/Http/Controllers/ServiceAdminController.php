@@ -55,6 +55,7 @@ class ServiceAdminController extends Controller
             Audit::log('create', 'svc_services', $service->service_id, 'Procedure created', null, $this->auditValues($service, $package));
             return $service;
         });
+        LandingController::clearCache();
 
         return redirect()->route('admin.services')->with('status', 'Procedure added.');
     }
@@ -74,6 +75,7 @@ class ServiceAdminController extends Controller
             if ($package !== null && $oldPackage !== $package) $changed['package_terms'] = $package;
             if ($changed) Audit::log('update', 'svc_services', $service->service_id, 'Procedure updated', array_intersect_key($old, $changed) + (isset($changed['package_terms']) ? ['package_terms' => $oldPackage] : []), $changed);
         });
+        LandingController::clearCache();
 
         return redirect()->route('admin.services')->with('status', 'Procedure updated.');
     }
@@ -84,6 +86,7 @@ class ServiceAdminController extends Controller
             $old = ['is_active' => (int) $service->is_active];
             $service->update(['is_active' => 0]);
             Audit::log('update', 'svc_services', $service->service_id, 'Procedure archived', $old, ['is_active' => 0]);
+            LandingController::clearCache();
         }
         return redirect()->route('admin.services')->with('status', 'Procedure archived.');
     }
@@ -93,6 +96,7 @@ class ServiceAdminController extends Controller
         if (! $service->is_active) {
             $service->update(['is_active' => 1]);
             Audit::log('update', 'svc_services', $service->service_id, 'Procedure restored', ['is_active' => 0], ['is_active' => 1]);
+            LandingController::clearCache();
         }
         return redirect()->route('admin.services', ['archived' => 1])->with('status', 'Procedure restored.');
     }
