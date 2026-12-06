@@ -3,10 +3,10 @@
   const cfg = window.BOOKING || {};
   const $ = (id) => document.getElementById(id);
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  const pmNew = $('pmNew'), patientSelect = $('patientSelect'), patientSearch = $('patientQuickSearch');
   const serviceId = $('serviceId'), dateInput = $('dateInput'), dentist = $('dentistSelect'),
         emergency = $('emergency'), grid = $('slotGrid'), msg = $('slotMsg'),
-        timeInput = $('timeInput'), holdBox = $('holdBox'), form = $('bookingForm'),
-        pmNew = $('pmNew');
+        timeInput = $('timeInput'), holdBox = $('holdBox'), form = $('bookingForm');
   let timer = null, loadToken = 0, heldSlotLabel = '', heldDentistName = '';
   const durationRules = cfg.durationRules || {};
 
@@ -241,7 +241,6 @@
   }
 
   // staff: existing vs walk-in + quick search + preview + live summary
-  const patientSelect = $('patientSelect'), patientSearch = $('patientQuickSearch');
   const syncPatientPreview = () => {
     const preview = $('selectedPatientPreview');
     if (!preview || !patientSelect) return;

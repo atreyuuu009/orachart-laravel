@@ -69,6 +69,11 @@ class BookingService
     public function book(array $d): Appointment
     {
         $svc = Service::findOrFail($d['service_id']);
+        if (! $svc->is_active || ! $svc->is_bookable || $svc->is_addon) {
+            if (empty($d['allow_archived_service'])) {
+                throw new SlotUnavailable('This procedure is no longer available for new bookings.');
+            }
+        }
         $dentistId = $d['dentist_id'] ?? null;
         $emergency = (bool) ($d['emergency'] ?? false);
         $ignoreNotice = (bool) ($d['ignore_notice'] ?? false);
@@ -144,6 +149,7 @@ class BookingService
                 'rescheduled_from' => $old->appointment_id,
                 'treatment_plan_id' => $old->treatment_plan_id, 'visit_number' => $old->visit_number,
                 'ignore_notice' => $ignoreNotice,
+                'allow_archived_service' => true,
                 'factors' => NoteTags::parse($old->patient_notes),
                 'duration_override' => $oldDuration,
             ]);
@@ -210,6 +216,7 @@ class BookingService
                 'patient_id' => $prev->patient_id, 'service_id' => $prev->service_id, 'dentist_id' => $prev->assigned_dentist_id,
                 'start' => $start, 'status' => 'confirmed', 'booked_by' => $byUserId, 'confirmed_by' => $byUserId,
                 'treatment_plan_id' => $plan->treatment_plan_id, 'visit_number' => $next, 'ignore_notice' => $ignoreNotice,
+                'allow_archived_service' => true,
                 'factors' => NoteTags::parse($prev->patient_notes),
             ]);
             return $a;

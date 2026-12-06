@@ -297,5 +297,5 @@
 @push('scripts')
   <script type="application/json" id="analytics-data">{!! json_encode($charts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
   <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
-  <script src="{{ asset('js/analytics.js') }}?v={{ filemtime(public_path('js/analytics.js')) }}"></script>
+  <script defer src="{{ asset('js/analytics.js') }}?v={{ filemtime(public_path('js/analytics.js')) }}"></script>
 @endpush

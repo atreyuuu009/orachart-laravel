@@ -18,6 +18,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProcedureController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ServiceAdminController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\RevenueDashboardController;
 use App\Http\Controllers\DemographicsDashboardController;
@@ -62,6 +63,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/my-profile/edit', [PatientController::class, 'editOwn'])->name('patients.own.edit');
         Route::put('/my-profile', [PatientController::class, 'updateOwn'])->name('patients.own.update');
         Route::get('/my-profile/attachments/{attachment}', [PatientController::class, 'download'])->name('patients.attachments.download');
+        Route::get('/my-profile/attachments/{attachment}/view', [PatientController::class, 'viewOwnAttachment'])->name('patients.attachments.view.own');
         Route::get('/book', [BookingController::class, 'create'])->name('booking.create');
         Route::post('/book', [BookingController::class, 'store'])->name('booking.store');
         Route::get('/my-appointments', [AppointmentController::class, 'mine'])->name('appointments.mine');
@@ -198,6 +200,13 @@ Route::middleware('auth')->group(function () {
 
     // ---- admin
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/services', [ServiceAdminController::class, 'index'])->name('admin.services');
+        Route::get('/services/create', [ServiceAdminController::class, 'create'])->name('admin.services.create');
+        Route::post('/services', [ServiceAdminController::class, 'store'])->name('admin.services.store');
+        Route::get('/services/{service}/edit', [ServiceAdminController::class, 'edit'])->name('admin.services.edit');
+        Route::put('/services/{service}', [ServiceAdminController::class, 'update'])->name('admin.services.update');
+        Route::post('/services/{service}/archive', [ServiceAdminController::class, 'archive'])->name('admin.services.archive');
+        Route::post('/services/{service}/restore', [ServiceAdminController::class, 'restore'])->name('admin.services.restore');
         Route::get('/revenue', [RevenueDashboardController::class, 'index'])->name('admin.revenue');
         Route::get('/revenue/data', [RevenueDashboardController::class, 'data'])->name('admin.revenue.data');
         Route::get('/revenue/export', [RevenueDashboardController::class, 'export'])->name('admin.revenue.export');

@@ -8,6 +8,9 @@
   $canEdit = (bool) ($canEdit ?? false);
   $selected = (int) ($selected ?? 0);
   $visitRecordId = $visitRecordId ?? null;
+  $initialFindings = $initialFindings ?? null;
+  $patientMeta = $patientMeta ?? null;
+  $hideHistory = (bool) ($hideHistory ?? false);
 @endphp
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -16,7 +19,7 @@
     <input class="form-check-input" type="checkbox" role="switch" id="showPrimary">
     <label class="form-check-label small" for="showPrimary">Show primary (baby) teeth</label>
   </div>
-  <button class="btn btn-outline-primary btn-sm" id="historyBtn" type="button" disabled>View history</button>
+  @unless($hideHistory)<button class="btn btn-outline-primary btn-sm" id="historyBtn" type="button" disabled>View history</button>@endunless
 </div>
 
 <div class="row g-4">
@@ -125,8 +128,11 @@ window.ODONTO = {
   canEdit: @json($canEdit),
   findingsUrl: @json(url('/odontogram')),
   selected: {{ $selected }},
-  visitRecordId: @json($visitRecordId ? (int) $visitRecordId : null)
+  visitRecordId: @json($visitRecordId ? (int) $visitRecordId : null),
+  initialFindings: @json($initialFindings),
+  patientMeta: @json($patientMeta),
+  hideHistory: @json($hideHistory)
 };
 </script>
-<script src="{{ asset('js/odontogram.js') }}?v={{ filemtime(public_path('js/odontogram.js')) }}"></script>
+<script defer src="{{ asset('js/odontogram.js') }}?v={{ filemtime(public_path('js/odontogram.js')) }}"></script>
 @endpush

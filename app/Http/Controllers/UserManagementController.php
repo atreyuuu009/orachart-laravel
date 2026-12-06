@@ -73,6 +73,7 @@ class UserManagementController extends Controller
             return $user;
         });
         Audit::log('create', 'usr_users', $user->user_id, 'Staff account created', null, $this->snapshot($user->fresh('role','dentist.specialties')));
+        if ($role->role_name === 'dentist') LandingController::clearCache();
         $this->sendToken($user, 'reset_password', now()->addMinutes(60));
         return redirect()->route('admin.users')->with('status', 'Account created. A password setup link has been sent.');
     }
@@ -95,6 +96,7 @@ class UserManagementController extends Controller
             $user->dentist->update(['is_accepting_bookings'=>0]);
         }
         Audit::log('update', 'usr_users', $user->user_id, 'Staff account edited', $old, $this->snapshot($user->fresh('role','dentist.specialties')));
+        if ($user->dentist || $role->role_name === 'dentist') LandingController::clearCache();
         return redirect()->route('admin.users')->with('status', 'User updated.');
     }
 
@@ -116,10 +118,11 @@ class UserManagementController extends Controller
             }
         });
         Audit::log('deactivate','usr_users',$user->user_id,'User deactivated',$old,$this->snapshot($user->fresh('role','dentist.specialties')));
+        if ($user->dentist) LandingController::clearCache();
         return back()->with('status','User deactivated.');
     }
 
-    public function reactivate(User $user) { $old=$this->snapshot($user->load('role','dentist.specialties')); $user->update(['is_active'=>1]); if ($user->dentist) { $previous=\App\Models\AuditLog::where('table_affected','usr_users')->where('record_id',(string)$user->user_id)->where('action_type','deactivate')->orderByDesc('audit_log_id')->value('old_value'); $user->dentist->update(['is_accepting_bookings'=>(bool)($previous['dentist_accepting_bookings'] ?? true)]); } Audit::log('reactivate','usr_users',$user->user_id,'User reactivated',$old,$this->snapshot($user->fresh('role','dentist.specialties'))); return back()->with('status','User reactivated.'); }
+    public function reactivate(User $user) { $old=$this->snapshot($user->load('role','dentist.specialties')); $user->update(['is_active'=>1]); if ($user->dentist) { $previous=\App\Models\AuditLog::where('table_affected','usr_users')->where('record_id',(string)$user->user_id)->where('action_type','deactivate')->orderByDesc('audit_log_id')->value('old_value'); $user->dentist->update(['is_accepting_bookings'=>(bool)($previous['dentist_accepting_bookings'] ?? true)]); LandingController::clearCache(); } Audit::log('reactivate','usr_users',$user->user_id,'User reactivated',$old,$this->snapshot($user->fresh('role','dentist.specialties'))); return back()->with('status','User reactivated.'); }
     public function unlock(User $user) { $old=$this->snapshot($user->load('role')); $user->update(['locked_until'=>null,'failed_login_count'=>0]); Audit::log('unlock','usr_users',$user->user_id,'Login lock cleared',$old,$this->snapshot($user->fresh('role'))); return back()->with('status','User unlocked.'); }
 
     public function sendReset(User $user) { $old=$this->snapshot($user->load('role','dentist.specialties')); $this->sendToken($user,'reset_password',now()->addMinutes(60)); Audit::log('reset_sent','usr_users',$user->user_id,'Password reset link sent',$old,$old); return back()->with('status','If the account can receive mail, a reset link has been sent.'); }

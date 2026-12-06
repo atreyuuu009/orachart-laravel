@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 @section('title', $mode === 'staff' ? 'Create Appointment' : 'Book appointment')
 @section('page_title', $mode === 'staff' ? 'Create Appointment' : 'Book an Appointment')
@@ -12,6 +13,7 @@
     <a class="btn btn-outline-secondary bg-white" href="{{ route('appointments.mine') }}"><i class="bi bi-arrow-left me-1"></i>Back to Appointments</a>
   @endif
 @endsection
+
 @section('content')
 @if ($mode === 'staff')
 <form method="POST" action="{{ route('booking.staff.store') }}" id="bookingForm">
@@ -174,7 +176,9 @@
 @else
 <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="card"><div class="card-body p-4">@csrf
 
-  <div class="alert alert-light border">Booking as <strong>{{ $patient->full_name }}</strong> ({{ $patient->patient_code }}). Bookings need at least {{ $noticeHours }} hours' notice unless marked as an emergency.</div>
+  <div class="alert alert-light border">Booking as <strong>{{ $patient->full_name }}</strong> ({{ $patient->patient_code }}). Bookings need at least {{ $noticeHours }} hours' notice unless marked as an emergency.
+    <div class="row g-2 small mt-2"><div class="col-sm-4"><strong>Birthday:</strong> {{ $patient->birth_date?->format('m/d/Y') ?? '—' }}</div><div class="col-sm-4"><strong>Sex:</strong> {{ ucfirst($patient->sex ?? 'Not specified') }}</div><div class="col-sm-4"><strong>Mobile:</strong> {{ $patient->contact_number ?: '—' }}</div><div class="col-12"><strong>Home address:</strong> {{ $patient->address ?: '—' }}</div></div>
+  </div>
 
   <h5 class="mb-3">Procedure</h5>
   <input type="hidden" name="service_id" id="serviceId" value="{{ old('service_id') }}">
@@ -189,17 +193,24 @@
     <textarea name="notes" class="form-control" rows="3" maxlength="500" id="notes" placeholder="Describe your concern or symptoms…">{{ old('notes') }}</textarea>
     <div class="small text-danger d-none" id="urgentHint">Swelling or bleeding can be urgent. Consider ticking the emergency box above.</div></div>
 
-  <div class="border rounded-3 p-3 mt-4">
-    <strong>Health &amp; medication review</strong>
-    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="health_changed" id="hChanged" value="1" @checked(old('health_changed'))><label class="form-check-label" for="hChanged">My health condition or medication has changed</label></div>
-    <div id="healthBox" class="d-none mt-2 row g-2">
-      @php $hp = $patient->healthProfile; @endphp
-      <div class="col-md-4"><label class="form-label small">Allergies</label><textarea name="allergies" class="form-control" rows="2">{{ old('allergies', $hp->allergies ?? '') }}</textarea></div>
-      <div class="col-md-4"><label class="form-label small">Medical conditions</label><textarea name="medical_conditions" class="form-control" rows="2">{{ old('medical_conditions', $hp->medical_conditions ?? '') }}</textarea></div>
-      <div class="col-md-4"><label class="form-label small">Current medications</label><textarea name="current_medications" class="form-control" rows="2">{{ old('current_medications', $hp->current_medications ?? '') }}</textarea></div>
-    </div>
-    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="health_reviewed" id="hRev" value="1" required><label class="form-check-label" for="hRev">I reviewed my health information and confirm it is up to date.</label></div>
-  </div>
+  @if($firstTimePatient)
+  <details class="health-review-card border rounded-3 p-3 mt-4" open>
+    <summary class="d-flex justify-content-between align-items-center" style="cursor:pointer;list-style:none"><strong>Health &amp; medication review</strong><i class="bi bi-chevron-down"></i></summary>
+    @php $hp = $patient->healthProfile; @endphp
+      <p class="small text-secondary mt-2">Please complete your health review before booking your first clinic visit.</p>
+      <div class="mt-2 row g-2">
+        <div class="row g-3"><div class="col-12"><h6>Allergies</h6></div>
+        @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)
+          <div class="col-md-4"><label class="form-label small">{{ $label }}</label><select class="form-select health-answer" data-field="{{ $field }}" name="{{ $field }}_answer" required><option value="">Choose an answer…</option><option value="details" @selected(old($field.'_answer') === 'details')>Has {{ strtolower($label) }}</option><option value="none" @selected(old($field.'_answer') === 'none')>None</option></select><textarea name="{{ $field }}" class="form-control mt-2 health-details d-none" rows="2" placeholder="Please specify" disabled>{{ old($field) }}</textarea></div>
+        @endforeach</div>
+        @include('booking._health_intake', ['intake' => $hp?->reported_intake_data ?? $hp?->intake_data ?? []])
+      <div id="healthChangesPreview" class="alert alert-light border mt-3 d-none" aria-live="polite"><strong>Review your changes</strong><div class="small mt-1" id="healthChangesText"></div></div>
+      @if($patient->age < 18)
+        <div class="row g-2 mt-2"><div class="col-md-6"><label class="form-label small">Parent/guardian name</label><input name="guardian_name" class="form-control" required></div><div class="col-md-6"><label class="form-label small">Relationship</label><input name="guardian_relationship" class="form-control" required></div><div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="guardian_confirmed" value="1" required><label class="form-check-label">Parent/guardian confirms this health review (parent consent)</label></div></div>
+      @endif
+      <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="health_reviewed" id="hRev" value="1" required><label class="form-check-label" for="hRev">I reviewed and confirm these answers.</label></div>
+  </details>
+  @endif
 
   <div class="d-flex justify-content-end gap-2 mt-4">
     <a class="btn btn-light" href="{{ route('dashboard') }}">Cancel</a>
@@ -226,10 +237,129 @@
       </div>
     @endforeach
   </div>
-  <div class="modal-footer"><button class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="procOk" data-bs-dismiss="modal">Select</button></div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="procOk" data-bs-dismiss="modal">Select</button></div>
 </div></div></div>
 @endsection
+
 @push('scripts')
-<script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), toothSuggestionUrl: @json(route('booking.tooth-suggestion')), durationRules: @json($durationRules ?? []), exclude: null, mode: @json($mode)};</script>
-<script src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
+
+<script>
+window.BOOKING = {
+    slotsUrl: @json(route('booking.slots')),
+    holdUrl: @json(route('booking.hold')),
+    toothSuggestionUrl: @json(route('booking.tooth-suggestion')),
+    durationRules: @json($durationRules ?? []),
+    exclude: null,
+    mode: @json($mode)
+};
+</script>
+
+<script>
+document.addEventListener('invalid', e => {
+    const card = e.target.closest('details.health-review-card');
+    if (card) card.open = true;
+}, true);
+
+document.querySelectorAll('.health-answer').forEach(s => {
+    const t = s.parentElement.querySelector('.health-details');
+
+    const sync = () => {
+        const show = s.value === 'details';
+        t.classList.toggle('d-none', !show);
+        t.disabled = !show;
+        t.required = show;
+        if (!show) t.value = '';
+    };
+
+    s.addEventListener('change', sync);
+    sync();
+});
+
+const hf = document.querySelector('#bookingForm:not([action*="appointments"])');
+
+if (hf) {
+    const preview = document.getElementById('healthChangesPreview');
+    const out = document.getElementById('healthChangesText');
+
+    const old = @json([
+        'allergies' => $mode === 'patient' ? ($patient->healthProfile?->reported_allergies ?? $patient->healthProfile?->allergies ?? '') : '',
+        'medical_conditions' => $mode === 'patient' ? ($patient->healthProfile?->reported_medical_conditions ?? $patient->healthProfile?->medical_conditions ?? '') : '',
+        'current_medications' => $mode === 'patient' ? ($patient->healthProfile?->reported_current_medications ?? $patient->healthProfile?->current_medications ?? '') : ''
+    ]);
+
+    const oldIntake = @json($mode === 'patient' ? ($patient->healthProfile?->reported_intake_data ?? []) : []);
+
+    const labels = {
+        allergies: 'Allergies',
+        medical_conditions: 'Conditions',
+        current_medications: 'Medications'
+    };
+
+    const refresh = () => {
+        const changes = [];
+
+        Object.entries(labels).forEach(([f, label]) => {
+            const sel = hf.elements[f + '_answer'];
+            if (!sel || !sel.value) return;
+
+            const next = sel.value === 'none' ? 'None' : hf.elements[f].value.trim();
+
+            if (next !== String(old[f] || '')) {
+                changes.push(label + ': ' + (old[f] || 'Blank') + ' → ' + (next || 'Blank'));
+            }
+        });
+
+        const seen = new Set();
+
+        hf.querySelectorAll('[name^="intake["]').forEach(el => {
+            const m = el.name.match(/^intake\[([^\]]+)\]/);
+            if (!m) return;
+
+            const key = m[1];
+            if (seen.has(key)) return;
+            seen.add(key);
+
+            let next;
+
+            if (el.type === 'checkbox') {
+                next = [...hf.querySelectorAll('[name="intake[conditions][]"]:checked')]
+                    .map(x => x.value)
+                    .sort();
+            } else {
+                next = String(el.value || '').trim();
+            }
+
+            let before = oldIntake[key] ?? '';
+
+            if (Array.isArray(before)) before = [...before].sort();
+
+            const a = JSON.stringify(before);
+            const b = JSON.stringify(next);
+
+            if (a !== b) {
+                const fmt = v => Array.isArray(v)
+                    ? (v.join(', ') || 'None')
+                    : (String(v || '').trim() || 'Blank');
+
+                changes.push(
+                    key.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase()) +
+                    ': ' + fmt(before) + ' → ' + fmt(next)
+                );
+            }
+        });
+
+        out.textContent = changes.join(' · ');
+        preview.classList.toggle('d-none', !changes.length);
+    };
+
+    hf.querySelectorAll('.health-answer,.health-details,[name^="intake["]')
+        .forEach(e => {
+            e.addEventListener('input', refresh);
+            e.addEventListener('change', refresh);
+        });
+}
+</script>
+
+<script defer src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
+
 @endpush

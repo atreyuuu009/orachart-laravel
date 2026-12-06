@@ -31,7 +31,8 @@ class BookingController extends Controller
     {
         $patient = $request->user()->patient()->with('healthProfile')->first();
         abort_if(! $patient, 403, 'No patient record is linked to this account.');
-        return view('booking.form', $this->formData() + ['mode' => 'patient', 'patient' => $patient]);
+        $firstTimePatient = ! $patient->visitRecords()->exists();
+        return view('booking.form', $this->formData() + ['mode' => 'patient', 'patient' => $patient, 'firstTimePatient' => $firstTimePatient]);
     }
 
     public function createForPatient()
@@ -71,6 +72,18 @@ class BookingController extends Controller
             'noticeHours' => Settings::int('min_booking_notice_hours'),
             'holdMinutes' => Settings::int('slot_lock_minutes') ?: 5,
         ];
+    }
+
+    private function serviceForSlot(Request $request, int $serviceId, ?int $exclude): Service
+    {
+        $service = Service::bookable()->find($serviceId);
+        if ($service) return $service;
+
+        // Archived procedures remain available only to continue the appointment already using them.
+        abort_unless($exclude, 404);
+        $appointment = Appointment::visibleTo($request->user())->findOrFail($exclude);
+        abort_unless((int) $appointment->service_id === $serviceId && $appointment->isManageable(), 404);
+        return Service::findOrFail($serviceId);
     }
 
     /** Allow-listed factors. Anything else sent by the browser is ignored. */
@@ -117,7 +130,7 @@ class BookingController extends Controller
             'emergency' => 'nullable|boolean',
             'exclude' => 'nullable|integer',
         ]);
-        $svc = Service::bookable()->findOrFail($v['service_id']);
+        $svc = $this->serviceForSlot($request, (int) $v['service_id'], isset($v['exclude']) ? (int) $v['exclude'] : null);
         $factors = $this->factorsFor($svc, $v, $this->clinicSide($request));
         $result = $this->availability->slots(
             $svc, Carbon::parse($v['date']), $v['dentist_id'] ?? null, (bool) ($v['emergency'] ?? false),
@@ -138,7 +151,7 @@ class BookingController extends Controller
             'emergency' => 'nullable|boolean',
             'exclude' => 'nullable|integer',
         ]);
-        $svc = Service::bookable()->findOrFail($v['service_id']);
+        $svc = $this->serviceForSlot($request, (int) $v['service_id'], isset($v['exclude']) ? (int) $v['exclude'] : null);
         $factors = $this->factorsFor($svc, $v, $this->clinicSide($request));
         try {
             $lock = $this->booking->hold(
@@ -207,34 +220,73 @@ class BookingController extends Controller
         ];
     }
 
+    private function intakeRules(bool $required): array
+    {
+        $must = $required ? 'required' : 'nullable';
+        $rules = ['intake' => $must.'|array'];
+        foreach (['good_health','under_treatment','serious_illness','hospitalized','uses_tobacco','uses_alcohol_drugs','allergy_local_anesthesia','allergy_antibiotics','allergy_sulfa','allergy_aspirin','allergy_latex'] as $key) {
+            $rules['intake.'.$key] = $must.'|in:yes,no';
+        }
+        foreach (['pregnant','nursing','birth_control'] as $key) $rules['intake.'.$key] = 'nullable|in:yes,no,na';
+        foreach (['religion','nationality','occupation','dental_insurance','home_address','nickname','guardian_occupation','referral_source','consultation_reason','previous_dentist','physician_name','physician_specialty','physician_office_number','physician_office_address','treatment_details','serious_illness_details','hospitalization_details','medication_details','allergy_other','bleeding_time','blood_pressure','condition_other','guardian_confirmation_name','guardian_confirmation_relationship'] as $key) {
+            $rules['intake.'.$key] = 'nullable|string|max:2000';
+        }
+        $rules['intake.treatment_details'] = 'required_if:intake.under_treatment,yes|nullable|string|max:2000';
+        $rules['intake.serious_illness_details'] = 'required_if:intake.serious_illness,yes|nullable|string|max:2000';
+        $rules['intake.hospitalization_details'] = 'required_if:intake.hospitalized,yes|nullable|string|max:2000';
+        $rules['intake.medication_details'] = 'required_if:current_medications_answer,details|nullable|string|max:2000';
+        $rules += [
+            'intake.last_dental_visit' => 'nullable|date|before_or_equal:today',
+            'intake.blood_type' => 'nullable|in:A+,A-,B+,B-,AB+,AB-,O+,O-,unknown',
+            'intake.conditions' => 'nullable|array',
+            'intake.conditions.*' => 'string|in:high_blood_pressure,low_blood_pressure,epilepsy,hiv,std,stomach_ulcer,fainting,weight_loss,joint_replacement,heart_surgery,heart_attack,thyroid,heart_disease,heart_murmur,hepatitis,rheumatic_fever,hay_fever,respiratory,jaundice,tuberculosis,kidney_disease,diabetes,chest_pain,stroke,cancer,anemia,angina,asthma,emphysema,bleeding_disorder,blood_disease,head_injuries',
+        ];
+        return $rules;
+    }
+
     public function store(Request $request)
     {
-        $v = $request->validate($this->rules() + [
-            'health_reviewed' => 'accepted',
-            'health_changed' => 'nullable|boolean',
+        $patient = $request->user()->patient;
+        abort_if(! $patient, 403);
+        $reviewDue = ! $patient->visitRecords()->exists();
+        $v = $request->validate($this->rules() + $this->intakeRules($reviewDue) + [
+            'health_reviewed' => $reviewDue ? 'accepted' : 'nullable',
+            'health_no_changes' => 'nullable',
+            'allergies_answer' => $reviewDue ? 'required|in:none,details' : 'nullable',
+            'medical_conditions_answer' => $reviewDue ? 'required|in:none,details' : 'nullable',
+            'current_medications_answer' => $reviewDue ? 'required|in:none,details' : 'nullable',
             'allergies' => 'nullable|string|max:2000',
             'medical_conditions' => 'nullable|string|max:2000',
             'current_medications' => 'nullable|string|max:2000',
+            'guardian_confirmed' => 'nullable|accepted', 'guardian_name' => 'required_if:guardian_confirmed,1|nullable|string|max:150',
+            'guardian_relationship' => 'required_if:guardian_confirmed,1|nullable|string|max:100',
         ], ['health_reviewed.accepted' => 'Please confirm that you reviewed your health information.']);
 
-        $patient = $request->user()->patient;
-        abort_if(! $patient, 403);
-
         $profile = HealthProfile::firstOrCreate(['patient_id' => $patient->patient_id], ['blood_type' => 'unknown']);
-        $update = ['last_reviewed_at' => now(), 'updated_by_user_id' => $request->user()->user_id];
-        if ($request->boolean('health_changed')) {
-            $update += [
-                'allergies' => $v['allergies'] ?? null,
-                'medical_conditions' => $v['medical_conditions'] ?? null,
-                'current_medications' => $v['current_medications'] ?? null,
-            ];
+        $due = $reviewDue;
+        if ($due) {
+            foreach (['allergies','medical_conditions','current_medications'] as $field) {
+                if (($v[$field.'_answer'] ?? null) === 'none') $v[$field] = 'None';
+                if (($v[$field.'_answer'] ?? null) === 'details' && blank($v[$field] ?? null)) {
+                    return back()->withInput()->withErrors([$field => 'Please provide details or select None.']);
+                }
+            }
         }
 
         $status = Settings::bool('auto_confirm_bookings') ? 'confirmed' : 'pending';
         $a = $this->place($request, $v, $patient->patient_id, $status);
         if (! $a instanceof Appointment) return $a;          // redirect-back response on failure
 
-        $profile->update($update);
+        if ($due) {
+            $reportedOld = $profile->only(['reported_allergies','reported_medical_conditions','reported_current_medications','reported_intake_data']);
+            $profile->update(['reported_allergies'=>$v['allergies'],'reported_medical_conditions'=>$v['medical_conditions'],'reported_current_medications'=>$v['current_medications'],
+                'reported_intake_data'=>$v['intake'] ?? [],
+                'guardian_name'=>$v['guardian_name'] ?? null,'guardian_relationship'=>$v['guardian_relationship'] ?? null,
+                'guardian_confirmed_at'=>isset($v['guardian_confirmed']) ? now() : null,
+                'last_reviewed_at'=>now(),'updated_by_user_id'=>$request->user()->user_id]);
+            \App\Support\Audit::log('update','pat_health_profiles',$profile->health_profile_id,'Patient self-reported full health review',$reportedOld,$profile->only(['reported_allergies','reported_medical_conditions','reported_current_medications','reported_intake_data']));
+        }
+
         return redirect()->route('appointments.mine')->with('status', $status === 'confirmed'
             ? 'Your appointment is confirmed. A confirmation e-mail is on its way.'
             : 'Your request was sent. We will e-mail you once the clinic confirms it.');
@@ -262,7 +314,10 @@ class BookingController extends Controller
         $a = $this->place($request, $v, $patient, 'confirmed', true);
         if (! $a instanceof Appointment) return $a;
 
-        return redirect()->route('appointments.index')->with('status', 'Appointment created and confirmed.');
+        return redirect()->route('appointments.index', [
+            'period' => 'day',
+            'date' => $a->start_at->toDateString(),
+        ])->with('status', 'Appointment created and confirmed.');
     }
 
     /** Clinic-side users may schedule inside the minimum-notice window. */

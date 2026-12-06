@@ -13,7 +13,7 @@
       </div>
     @else
       <a href="{{ route('landing') }}" class="d-flex align-items-center gap-3 text-decoration-none mb-3">
-        <img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Guda & Soriano Dental Clinic">
+        <img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Guda & Soriano Dental Clinic" width="83" height="84">
         <div>
           <div class="fw-bold text-primary lh-sm">Guda &amp; Soriano Dental Clinic</div>
           <small class="text-secondary">Dental Clinic Management System</small>
