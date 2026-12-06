@@ -816,16 +816,18 @@ body:has(.landing-nav) .dentist-heading h2 { color: #fff; font-size: 26px; }
 .dentist-card-content p { margin: 10px 0 14px; color: rgba(255,255,255,.72); font-size: 14px; line-height: 1.65; }
 .dentist-book-link { display: inline-flex; align-items: center; gap: 6px; color: #9fd2ff; font-size: 13px; text-decoration: none; }
 
-.landing-footer { width: 100%; padding: 34px 28px 24px; background: #fff; color: #0f2942; border-top: 1px solid #e2e8f0; }
-.landing-footer-inner { width: 100%; max-width: 1324px; margin: 0 auto; }
-.landing-footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px; }
-.landing-footer-brand { color: #0f2942; font-size: 18px; }
-.landing-footer-quote { margin: 0; color: #64748b; font-size: 14px; font-style: italic; }
-.landing-footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-.footer-phone-link, .footer-email-link { display: inline-flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; border: 1px solid #e2e8f0; border-radius: 999px; background: #f8fafc; color: #0f2942; text-decoration: none; }
-.footer-phone-icon, .footer-email-icon { width: 38px; height: 38px; border-radius: 50%; }
-.footer-facebook-link, .footer-instagram-link { width: 50px; height: 50px; border-radius: 16px; color: #fff; text-decoration: none; }
-.footer-instagram-link { font-size: 1.45rem; }
+.landing-footer { width: 100%; padding: 46px 28px 24px; background: linear-gradient(112deg,#0c5278 0%,#042b43 55%,#00111e 100%); color: #fff; }
+.landing-footer-inner { width: 100%; max-width: 1324px; margin: 0 auto; text-align: center; }
+.landing-footer-brand-wrap { margin-bottom: 24px; }
+.landing-footer-brand { display: block; margin-bottom: 12px; color: #fff; font-size: 28px; line-height: 1.2; }
+.landing-footer-quote { margin: 0; color: rgba(255,255,255,.9); font-size: 14px; font-style: italic; }
+.landing-footer-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 32px; margin-bottom: 24px; }
+.landing-footer-contact a { color: #fff; font-size: 14px; text-decoration: none; }
+.landing-footer-contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.landing-footer-socials { display: flex; justify-content: center; gap: 12px; }
+.footer-facebook-link, .footer-instagram-link { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #fff; color: #07527a; text-decoration: none; }
+.footer-facebook-link svg { width: 17px; height: 17px; }
+.footer-instagram-link { font-size: 16px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .landing-footer .footer-facebook-link,
   .landing-footer .footer-instagram-link { transition: transform .25s ease, box-shadow .25s ease; }
@@ -841,8 +843,8 @@ body:has(.landing-nav) .dentist-heading h2 { color: #fff; font-size: 26px; }
   .landing-footer .footer-facebook-link:focus-visible,
   .landing-footer .footer-instagram-link:focus-visible { outline: 3px solid #126bad; outline-offset: 3px; }
 }
-.landing-footer-divider { height: 1px; margin: 24px 0 16px; background: linear-gradient(90deg,transparent,#e2e8f0,transparent); }
-.landing-footer-copyright { color: #94a3b8; font-size: 13px; text-align: center; }
+.landing-footer-divider { height: 1px; margin: 36px 0 26px; background: rgba(255,255,255,.72); }
+.landing-footer-copyright { color: #fff; font-size: 13px; text-align: center; }
 .blue-3d-icon { position: relative; display: grid; flex: none; place-items: center; overflow: hidden; isolation: isolate; background: var(--blue-3d-icon-background); box-shadow: var(--blue-3d-icon-shadow); color: #fff; }
 .blue-3d-icon > svg { position: relative; z-index: 1; }
 
@@ -875,7 +877,9 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
   .landing-hero .hero-actions { flex-direction: column; align-items: stretch; }
   .service-grid { grid-template-columns: 1fr; }
   .dentist-grid { grid-template-columns: 1fr; }
-  .landing-footer { padding: 26px 18px 20px; }
+  .landing-footer { padding: 36px 18px 22px; }
+  .landing-footer-brand { font-size: 23px; }
+  .landing-footer-contact { flex-direction: column; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-tooth, body:has(.landing-nav) .scroll-reveal { animation: none; transition: none; }
