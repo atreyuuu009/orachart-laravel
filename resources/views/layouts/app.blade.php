@@ -55,7 +55,7 @@
     <span class="sidebar-brand-box"><img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt=""></span>
     <div class="lh-sm">
       <div class="brand-title">Guda &amp; Soriano</div>
-      <div class="brand-sub">Go to my account</div>
+      <div class="brand-sub">Dental Clinic System</div>
     </div>
   </a>
   <div class="user-chip d-flex align-items-center gap-2 mb-3">
