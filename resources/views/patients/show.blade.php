@@ -25,7 +25,7 @@
 <div class="row g-3 mb-3">
 @if($me->hasRole('clinic_staff','dentist') && $outstandingPayments->isNotEmpty())<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex justify-content-between align-items-center"><h2 class="h6 mb-0 text-danger-emphasis"><i class="bi bi-cash-coin me-2"></i>Outstanding payment balances</h2><a href="{{ route('payments.index',['outstanding'=>1]) }}" class="small">View all</a></div><div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>Bill</th><th>Date</th><th>Original total</th><th>Balance</th><th>Status</th></tr></thead><tbody>@foreach($outstandingPayments as $payment)<tr><td><a href="{{ route('payments.show',$payment) }}">#{{ $payment->payment_id }}</a></td><td>{{ $payment->payment_date?->format('M j, Y') }}</td><td>₱{{ number_format($payment->total_amount,2) }}</td><td class="fw-semibold text-danger">₱{{ number_format($payment->balance_amount,2) }}</td><td>{{ str_replace('_',' ',$payment->status) }}</td></tr>@endforeach</tbody></table></div></div></section></div>@endif
 
-@if($hasAlerts)<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex align-items-start gap-3"><span class="text-danger fs-4 lh-1"><i class="bi bi-exclamation-triangle-fill"></i></span><div class="flex-grow-1"><div class="fw-bold text-danger-emphasis mb-2">Clinical alerts</div><div class="row g-2 small">
+@if($hasAlerts)<div class="col-12"><section class="card record-alert border-danger-subtle"><div class="card-body py-3"><div class="d-flex align-items-start gap-3"><span class="text-danger fs-4 lh-1"><i class="bi bi-exclamation-triangle-fill"></i></span><div class="flex-grow-1"><div class="fw-bold text-danger-emphasis mb-2">Health summary</div><div class="row g-2 small">
 @if(filled($hp?->allergies))<div class="col-md-6"><span class="fw-semibold">Allergies:</span> {{ $hp->allergies }}</div>@endif
 @if(filled($hp?->medical_conditions))<div class="col-md-6"><span class="fw-semibold">Medical conditions:</span> {{ $hp->medical_conditions }}</div>@endif
 @if(filled($hp?->current_medications))<div class="col-md-6"><span class="fw-semibold">Current medications:</span> {{ $hp->current_medications }}</div>@endif
@@ -39,7 +39,7 @@
   <li class="nav-item" role="presentation"><button class="nav-link" id="attachments-tab" data-bs-toggle="tab" data-bs-target="#attachments-pane" type="button" role="tab" aria-controls="attachments-pane" aria-selected="false">Attachments</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="health-profile-tab" data-bs-toggle="tab" data-bs-target="#health-profile-pane" type="button" role="tab" aria-controls="health-profile-pane" aria-selected="false">Health profile</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="dental-records-tab" data-bs-toggle="tab" data-bs-target="#dental-records-pane" type="button" role="tab" aria-controls="dental-records-pane" aria-selected="false">Dental records</button></li>
-  <li class="nav-item" role="presentation"><button class="nav-link" id="privacy-consent-tab" data-bs-toggle="tab" data-bs-target="#privacy-consent-pane" type="button" role="tab" aria-controls="privacy-consent-pane" aria-selected="false">Data privacy consent</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="privacy-consent-tab" data-bs-toggle="tab" data-bs-target="#privacy-consent-pane" type="button" role="tab" aria-controls="privacy-consent-pane" aria-selected="false">Consent Forms</button></li>
 </ul>
 
 <div class="tab-content" id="patientRecordTabContent">
@@ -151,7 +151,7 @@
 <div class="tab-pane fade" id="privacy-consent-pane" role="tabpanel" aria-labelledby="privacy-consent-tab" tabindex="0"><div class="row g-3">
 @if($me->hasRole('clinic_staff'))
 <div class="col-12"><section class="card h-100">
-  <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check me-2"></i>Data privacy consent</div>
+  <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check me-2"></i>Consent Forms</div>
   <div class="card-body">
     @if($canRecordConsent)
     <p class="small text-secondary">Record the patient's data privacy consent after it has been discussed and accepted.</p>
@@ -166,7 +166,7 @@
 </section></div>
 @else
 <div class="col-12"><section class="card h-100">
-  <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check me-2"></i>Data privacy consent</div>
+  <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check me-2"></i>Consent Forms</div>
   <div class="card-body">
     @forelse($consents as $consent)
     <div class="d-flex justify-content-between align-items-start gap-2 border-bottom py-2 small">
