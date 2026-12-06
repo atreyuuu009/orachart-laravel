@@ -165,7 +165,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule.store');
 
     // ---- procedure screen (Task 2)
-    Route::middleware('role:dentist')->prefix('procedure')->name('procedure.')->group(function () {
+    // Admins may open the screen read-only; only the assigned dentist can edit.
+    Route::middleware('role:admin,dentist')->prefix('procedure')->name('procedure.')->group(function () {
         Route::get('/{appointment}/finished', [ProcedureController::class, 'finished'])->name('finished');
         Route::get('/{appointment}', [ProcedureController::class, 'show'])->name('show');
     });
