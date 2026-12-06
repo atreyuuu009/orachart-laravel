@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appointment;
 use App\Models\Discount;
 use App\Models\AuditLog;
 use App\Models\Payment;
@@ -23,10 +24,19 @@ class PaymentService
             $total = round($subtotal - $discountAmount, 2);
             $paid = (float) $data['amount_paid'];
             if ($paid <= 0 || $paid > $total) throw ValidationException::withMessages(['amount_paid' => 'Payment must be greater than zero and no more than the bill total.']);
+            $appointmentId = ($data['appointment_id'] ?? null) ?: null;
+            $patientId = $data['patient_id'];
+            if ($appointmentId !== null) {
+                $appointment = Appointment::whereKey($appointmentId)->lockForUpdate()->first();
+                if (! $appointment || $appointment->status !== 'completed' || Payment::where('appointment_id', $appointmentId)->exists()) {
+                    throw ValidationException::withMessages(['appointment' => 'This appointment has already been billed or is not finished yet.']);
+                }
+                $patientId = $appointment->patient_id;
+            }
             $status = $data['payment_method'] === 'cash' ? 'verified' : 'pending_verification';
             $payment = Payment::create([
-                'patient_id' => $data['patient_id'], 'appointment_id' => ($data['appointment_id'] ?? null) ?: null,
-                'invoice_number' => $data['invoice_number'] ?: null, 'subtotal_amount' => $subtotal,
+                'patient_id' => $patientId, 'appointment_id' => $appointmentId,
+                'invoice_number' => ($data['invoice_number'] ?? null) ?: null, 'subtotal_amount' => $subtotal,
                 'discount_id' => $discountId, 'discount_amount' => $discountAmount, 'total_amount' => $total,
                 'amount_paid' => $paid, 'balance_amount' => round($total - $paid, 2),
                 'payment_method' => $data['payment_method'], 'payment_date' => $data['payment_date'],
@@ -83,7 +93,7 @@ class PaymentService
             $old['verified_by_user_id'] = $payment->verified_by_user_id;
             $old['verified_at'] = $payment->verified_at?->toDateTimeString();
             $payment->update(['amount_paid' => round($payment->amount_paid + $amount, 2), 'balance_amount' => round($balance - $amount, 2),
-                'payment_method' => $data['payment_method'], 'payment_date' => $data['payment_date'], 'invoice_number' => $data['invoice_number'] ?: null,
+                'payment_method' => $data['payment_method'], 'payment_date' => $data['payment_date'], 'invoice_number' => ($data['invoice_number'] ?? null) ?: null,
                 'status' => $data['payment_method'] === 'cash' ? 'verified' : 'pending_verification',
                 'verified_by_user_id' => $data['payment_method'] === 'cash' ? $userId : null, 'verified_at' => $data['payment_method'] === 'cash' ? now() : null,
                 'rejection_reason' => null]);
@@ -131,6 +141,6 @@ class PaymentService
     private function issueReceipt(Payment $payment, int $userId): void
     {
         if (! $payment->receipt()->exists()) Receipt::create(['payment_id' => $payment->payment_id,
-            'receipt_number' => 'RC-'.now()->format('Ymd').'-'.str_pad((string) $payment->payment_id, 6, '0', STR_PAD_LEFT), 'issued_by_user_id' => $userId]);
+            'receipt_number' => Receipt::nextNumber(), 'issued_by_user_id' => $userId]);
     }
 }

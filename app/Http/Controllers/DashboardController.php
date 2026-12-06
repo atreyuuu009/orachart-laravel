@@ -33,7 +33,7 @@ class DashboardController extends Controller
         if ($user->hasRole('dentist') && $user->dentist) {
             $ongoingArrivals = Appointment::with(['patient', 'service', 'visitRecord'])
                 ->where('assigned_dentist_id', $user->dentist->dentist_id)
-                ->where('status', 'confirmed')
+                ->whereIn('status', Appointment::ACTIVE_VISIT)
                 ->whereDate('start_at', today())
                 ->whereHas('visitRecord')
                 ->orderBy('start_at')

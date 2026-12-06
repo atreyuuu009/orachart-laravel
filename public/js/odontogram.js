@@ -168,7 +168,8 @@
   }
 
   async function loadPatient(id) {
-    patientId = id || null; selected = null; findings = []; resetForm(); $('historyBtn').disabled = !patientId;
+    patientId = id || null; selected = null; findings = []; resetForm();
+    if ($('historyBtn')) $('historyBtn').disabled = !patientId;
     if (!patientId) {
       $('patientInfo').textContent = 'Select a patient to load the chart.';
       draw();
@@ -238,7 +239,7 @@
     });
   }
 
-  $('historyBtn').addEventListener('click', async () => {
+  if ($('historyBtn')) $('historyBtn').addEventListener('click', async () => {
     const rows = await api(cfg.findingsUrl + '/' + patientId + '/history' + (selected ? '?tooth=' + selected : ''));
     const label = (v) => v ? esc(v.condition) + (v.surface && v.surface !== 'whole' ? ' (' + esc(v.surface) + ')' : '') : '—';
     $('historyBody').innerHTML = rows.length ? '<table class="table table-sm"><thead><tr><th>When</th><th>Tooth</th><th>Action</th><th>Before</th><th>After</th><th>By</th></tr></thead><tbody>' +
@@ -250,6 +251,19 @@
   draw();
   if (cfg.selected) {
     if ($('patientSelect')) $('patientSelect').value = cfg.selected;
-    loadPatient(cfg.selected);
+    if (Array.isArray(cfg.initialFindings) && cfg.patientMeta) {
+      patientId = Number(cfg.selected);
+      findings = cfg.initialFindings;
+      const p = cfg.patientMeta;
+      $('patientInfo').innerHTML = '<strong>' + esc(p.name) + '</strong> · ' + esc(p.code) + ' · Age ' + esc(p.age) + (p.sex ? ' · ' + esc(p.sex) : '');
+      if (p.age < 13 && $('showPrimary')) $('showPrimary').checked = true;
+      if ($('primaryWrap') && $('showPrimary')) $('primaryWrap').classList.toggle('d-none', !$('showPrimary').checked);
+      if ($('historyBtn')) $('historyBtn').hidden = !!cfg.hideHistory;
+      draw();
+      selectInViewer();
+      notifyChanged();
+    } else {
+      loadPatient(cfg.selected);
+    }
   }
 })();

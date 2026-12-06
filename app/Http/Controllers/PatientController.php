@@ -10,6 +10,7 @@ use App\Models\Patient;
 use App\Models\OdoConditionCode;
 use App\Models\Payment;
 use App\Models\PatientAttachment;
+use App\Models\OdoFinding;
 use App\Models\Prescription;
 use App\Models\VisitRecord;
 use App\Support\Audit;
@@ -53,10 +54,6 @@ class PatientController extends Controller
             ->with(['user', 'healthProfile'])
             ->withCount('appointments')
             ->withMax('visitRecords', 'visit_date');
-        if ($request->user()->hasRole('dentist')) {
-            $dentistId = $request->user()->dentist?->dentist_id ?? 0;
-            $query->whereHas('appointments', fn ($a) => $a->where('assigned_dentist_id', $dentistId));
-        }
         $search = trim((string) $request->query('q'));
         if ($search !== '') {
             // Match each word independently so full names work across separate columns.
@@ -198,8 +195,23 @@ class PatientController extends Controller
             $records = $patient->visitRecords()->with(['dentist.user', 'appointment', 'prescriptions', 'labRequests'])->get();
             if ($user->hasRole('dentist')) $records = $records->where('dentist_id', $user->dentist?->dentist_id)->values();
         }
+        $visitIds = $records->pluck('visit_record_id');
+        $odontogramFindings = $visitIds->isEmpty() ? collect() : OdoFinding::with('condition')
+            ->where('patient_id', $patient->patient_id)->whereIn('visit_record_id', $visitIds)
+            ->orderBy('tooth_number')->orderBy('surface')->get();
+        $chartFindings = $user->hasRole('patient') ? OdoFinding::with(['condition', 'dentist.user'])
+            ->where('patient_id', $patient->patient_id)->orderBy('tooth_number')->orderBy('surface')->get()
+            ->map(fn (OdoFinding $finding) => [
+                'id' => $finding->finding_id, 'tooth' => $finding->tooth_number, 'surface' => $finding->surface,
+                'notes' => $finding->notes, 'visit_record_id' => $finding->visit_record_id,
+                'condition_id' => $finding->condition_code_id, 'code' => $finding->condition?->code,
+                'label' => $finding->condition?->label, 'category' => $finding->condition?->category,
+                'color' => $finding->condition?->color_hex, 'by' => $finding->dentist?->name,
+                'at' => $finding->updated_at ?? $finding->recorded_at,
+            ])->values() : collect();
         return view('patients.show', [
-            'patient' => $patient, 'records' => $records, 'consents' => $consents,
+            'patient' => $patient, 'records' => $records, 'consents' => $consents, 'odontogramFindings' => $odontogramFindings,
+            'chartFindings' => $chartFindings,
             'odontogramConditions' => $user->hasRole('patient')
                 ? OdoConditionCode::where('is_active', 1)->orderBy('category')->orderBy('label')->get()
                 : collect(),
@@ -249,6 +261,7 @@ class PatientController extends Controller
         ]);
         $checklist = $v['checklist'] ?? [];
         $profile = HealthProfile::firstOrNew(['patient_id' => $patient->patient_id]);
+        $oldHealth = $profile->only(['allergies','medical_conditions','current_medications']);
         $profile->fill([
             'blood_type' => $v['blood_type'], 'allergies' => $v['allergies'] ?? null,
             'medical_conditions' => $v['medical_conditions'] ?? null, 'current_medications' => $v['current_medications'] ?? null,
@@ -259,7 +272,7 @@ class PatientController extends Controller
             ],
             'last_reviewed_at' => now(), 'updated_by_user_id' => $request->user()->user_id,
         ])->save();
-        Audit::log('update', 'pat_health_profiles', $profile->health_profile_id, 'Patient health profile reviewed');
+        Audit::log('update', 'pat_health_profiles', $profile->health_profile_id, 'Clinic correction / full health review', $oldHealth, $profile->only(['allergies','medical_conditions','current_medications']));
         return back()->with('status', 'Health profile saved and review date updated.');
     }
 
@@ -410,7 +423,6 @@ class PatientController extends Controller
     public function viewAttachment(Request $request, Patient $patient, PatientAttachment $attachment)
     {
         abort_unless((int) $patient->patient_id === (int) $attachment->patient_id, 404);
-        abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
         return $this->streamAttachment($request, $patient, $attachment, 'inline');
     }
 
@@ -425,7 +437,6 @@ class PatientController extends Controller
         abort_if($attachment->deleted_at, 404);
         abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist', 'patient'), 403);
         $this->authorizePatient($request, $patient);
-        if ($request->user()->hasRole('dentist')) $this->dentistPatient($request, $patient);
         abort_unless(Storage::disk('local')->exists($attachment->stored_file_path), 404);
         return Storage::disk('local')->response(
             $attachment->stored_file_path,
@@ -453,7 +464,6 @@ class PatientController extends Controller
     {
         $user = $request->user();
         if ($user->hasRole('patient')) abort_unless((int) $user->patient?->patient_id === (int) $patient->patient_id, 403);
-        elseif ($user->hasRole('dentist')) $this->dentistPatient($request, $patient);
         else $this->clinicAccess($request);
     }
 

@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([NtfTemplateSeeder::class, PaymentDiscountSeeder::class, DemoDataSeeder::class]);
+        $this->call([NtfTemplateSeeder::class, PaymentDiscountSeeder::class, ServiceDurationSeeder::class, DemoDataSeeder::class]);
         if (app()->environment('local')) {
             $this->call(AnalyticsDemoSeeder::class);
         }

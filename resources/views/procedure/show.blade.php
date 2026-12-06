@@ -14,7 +14,8 @@
   $allergies = trim((string) ($hp?->allergies ?? ''));
   $medicalConditions = trim((string) ($hp?->medical_conditions ?? ''));
   $currentMedications = trim((string) ($hp?->current_medications ?? ''));
-  $patientNotes = e($appointment->patient_notes ?? '');
+  $toothFactors = \App\Support\NoteTags::parse($appointment->patient_notes);
+  $patientNotes = e(preg_replace('/\[TOOTH[^\]]*\]/i', ' ', (string) ($appointment->patient_notes ?? '')));
   $patientNotes = preg_replace('/\[emergency\]/i', '<span class="proc-emerg-pill">Emergency</span>', $patientNotes);
   $isFinished = $appointment->status === 'completed';
   $bloodType = $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'unknown';
@@ -284,7 +285,14 @@
             <div class="proc-lab-grid">
               <label class="proc-field" for="scan_type">
                 <span>Request</span>
-                <input class="proc-input" id="scan_type" name="scan_type" maxlength="100" required placeholder="e.g. Panoramic X-ray, CBCT">
+                <input class="proc-input" id="scan_type" name="scan_type" maxlength="100" required list="labRequestSuggestions" placeholder="e.g. Panoramic X-ray, CBCT">
+                <datalist id="labRequestSuggestions">
+                  <option value="Panoramic X-ray"></option>
+                  <option value="Periapical X-ray"></option>
+                  <option value="CBCT scan"></option>
+                  <option value="Blood test"></option>
+                  <option value="Biopsy"></option>
+                </datalist>
               </label>
               <label class="proc-field" for="lab_reason">
                 <span>Reason / instructions</span>
@@ -331,6 +339,9 @@
             <span class="proc-emerg-pill">Emergency</span>
           @endif
         </div>
+        @if (! empty($toothFactors))
+          <div class="small mb-1"><span class="proc-status-pill">Tooth details: {{ \App\Support\NoteTags::describe($toothFactors) }}</span></div>
+        @endif
         <div style="font-size:15px;color:#5B647A;">
           {!! nl2br($patientNotes ?: 'No notes provided.') !!}
         </div>
