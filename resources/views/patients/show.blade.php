@@ -40,6 +40,11 @@
   <li class="nav-item" role="presentation"><button class="nav-link" id="health-profile-tab" data-bs-toggle="tab" data-bs-target="#health-profile-pane" type="button" role="tab" aria-controls="health-profile-pane" aria-selected="false">Health profile</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="dental-records-tab" data-bs-toggle="tab" data-bs-target="#dental-records-pane" type="button" role="tab" aria-controls="dental-records-pane" aria-selected="false">Dental records</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="privacy-consent-tab" data-bs-toggle="tab" data-bs-target="#privacy-consent-pane" type="button" role="tab" aria-controls="privacy-consent-pane" aria-selected="false">Consent Forms</button></li>
+  @if($me->hasRole('patient'))
+  <li class="nav-item" role="presentation"><button class="nav-link" id="patient-odontogram-tab" data-bs-toggle="tab" data-bs-target="#patient-odontogram-pane" type="button" role="tab" aria-controls="patient-odontogram-pane" aria-selected="false">Odontogram</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="patient-prescription-tab" data-bs-toggle="tab" data-bs-target="#patient-prescription-pane" type="button" role="tab" aria-controls="patient-prescription-pane" aria-selected="false">Prescription</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" id="patient-lab-request-tab" data-bs-toggle="tab" data-bs-target="#patient-lab-request-pane" type="button" role="tab" aria-controls="patient-lab-request-pane" aria-selected="false">Lab / scan request</button></li>
+  @endif
 </ul>
 
 <div class="tab-content" id="patientRecordTabContent">
@@ -226,6 +231,41 @@
 
 </div>
 </div>
+
+@if($me->hasRole('patient'))
+<div class="tab-pane fade" id="patient-odontogram-pane" role="tabpanel" aria-labelledby="patient-odontogram-tab" tabindex="0">
+  <p class="small text-secondary mb-3">Full 3D chart and findings recorded by your dentist. You can rotate and inspect the chart, but you cannot edit it.</p>
+  @include('partials.odontogram-chart', [
+    'canEdit' => false,
+    'conditions' => $odontogramConditions,
+    'selected' => $patient->patient_id,
+    'visitRecordId' => null,
+    'initialFindings' => $chartFindings,
+    'patientMeta' => ['name' => $patient->full_name, 'code' => $patient->patient_code, 'age' => $patient->age, 'sex' => $patient->sex],
+    'hideHistory' => true,
+  ])
+  <section class="card mt-3"><div class="card-header bg-white fw-bold"><i class="bi bi-list-check me-2"></i>Recorded findings</div>
+    @if($chartFindings->isEmpty())<div class="card-body small text-secondary">No odontogram findings have been recorded yet.</div>
+    @else<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Visit date</th><th>Tooth</th><th>Surface</th><th>Finding</th><th>Notes</th></tr></thead><tbody>@foreach($chartFindings as $finding)<tr><td>{{ optional($records->firstWhere('visit_record_id', $finding['visit_record_id'])?->visit_date)->format('M j, Y') ?? '—' }}</td><td>Tooth {{ $finding['tooth'] }}</td><td>{{ ucfirst($finding['surface']) }}</td><td><span class="d-inline-flex align-items-center"><span class="legend-dot me-1" style="background:{{ $finding['color'] ?? '#94a3b8' }}"></span>{{ $finding['label'] ?? '—' }}</span></td><td>{{ $finding['notes'] ?: '—' }}</td></tr>@endforeach</tbody></table></div>@endif
+  </section>
+</div>
+<div class="tab-pane fade" id="patient-prescription-pane" role="tabpanel" aria-labelledby="patient-prescription-tab" tabindex="0">
+  <section class="card"><div class="card-header bg-white fw-bold"><i class="bi bi-capsule me-2"></i>Prescription</div><div class="card-body">
+    @php
+      $prescriptions = $records->flatMap(fn ($record) => $record->prescriptions->map(fn ($rx) => ['record' => $record, 'item' => $rx]));
+    @endphp
+    @if($prescriptions->isEmpty())<p class="small text-secondary mb-0">No prescriptions have been recorded for your visits yet.</p>@else<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Visit date</th><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead><tbody>@foreach($prescriptions as $entry)@php $rx = $entry['item']; @endphp<tr><td>{{ $entry['record']->visit_date?->format('M j, Y') ?? '—' }}</td><td>{{ $rx->medication_name }}</td><td>{{ $rx->dosage ?: '—' }}</td><td>{{ $rx->frequency ?: '—' }}</td><td>{{ $rx->duration ?: '—' }}</td><td>{{ $rx->instructions ?: '—' }}</td></tr>@endforeach</tbody></table></div>@endif
+  </div></section>
+</div>
+<div class="tab-pane fade" id="patient-lab-request-pane" role="tabpanel" aria-labelledby="patient-lab-request-tab" tabindex="0">
+  <section class="card"><div class="card-header bg-white fw-bold"><i class="bi bi-clipboard2-pulse me-2"></i>Lab / scan request</div><div class="card-body">
+    @php
+      $labRequests = $records->flatMap(fn ($record) => $record->labRequests->map(fn ($lab) => ['record' => $record, 'item' => $lab]));
+    @endphp
+    @if($labRequests->isEmpty())<p class="small text-secondary mb-0">No lab or scan requests have been recorded for your visits yet.</p>@else<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Visit date</th><th>Request</th><th>Status</th><th>Reason / instructions</th></tr></thead><tbody>@foreach($labRequests as $entry)@php $lab = $entry['item']; @endphp<tr><td>{{ $entry['record']->visit_date?->format('M j, Y') ?? '—' }}</td><td>{{ $lab->scan_type }}</td><td>{{ ucfirst(str_replace('_',' ',$lab->status)) }}</td><td>{{ $lab->reason ?: '—' }}</td></tr>@endforeach</tbody></table></div>@endif
+  </div></section>
+</div>
+@endif
 
 <div class="tab-pane fade" id="dental-records-pane" role="tabpanel" aria-labelledby="dental-records-tab" tabindex="0"><div class="row g-3">
 <div class="col-12"><section class="card h-100">

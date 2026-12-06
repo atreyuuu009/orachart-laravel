@@ -9,6 +9,7 @@ use App\Models\LabRequest;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\PatientAttachment;
+use App\Models\OdoFinding;
 use App\Models\Prescription;
 use App\Models\VisitRecord;
 use App\Support\Audit;
@@ -197,8 +198,24 @@ class PatientController extends Controller
             $records = $patient->visitRecords()->with(['dentist.user', 'appointment', 'prescriptions', 'labRequests'])->get();
             if ($user->hasRole('dentist')) $records = $records->where('dentist_id', $user->dentist?->dentist_id)->values();
         }
+        $visitIds = $records->pluck('visit_record_id');
+        $odontogramFindings = $visitIds->isEmpty() ? collect() : OdoFinding::with('condition')
+            ->where('patient_id', $patient->patient_id)->whereIn('visit_record_id', $visitIds)
+            ->orderBy('tooth_number')->orderBy('surface')->get();
+        $chartFindings = $user->hasRole('patient') ? OdoFinding::with(['condition', 'dentist.user'])
+            ->where('patient_id', $patient->patient_id)->orderBy('tooth_number')->orderBy('surface')->get()
+            ->map(fn (OdoFinding $finding) => [
+                'id' => $finding->finding_id, 'tooth' => $finding->tooth_number, 'surface' => $finding->surface,
+                'notes' => $finding->notes, 'visit_record_id' => $finding->visit_record_id,
+                'condition_id' => $finding->condition_code_id, 'code' => $finding->condition?->code,
+                'label' => $finding->condition?->label, 'category' => $finding->condition?->category,
+                'color' => $finding->condition?->color_hex, 'by' => $finding->dentist?->name,
+                'at' => $finding->updated_at ?? $finding->recorded_at,
+            ])->values() : collect();
         return view('patients.show', [
-            'patient' => $patient, 'records' => $records, 'consents' => $consents,
+            'patient' => $patient, 'records' => $records, 'consents' => $consents, 'odontogramFindings' => $odontogramFindings,
+            'chartFindings' => $chartFindings,
+            'odontogramConditions' => $user->hasRole('patient') ? \App\Models\OdoConditionCode::where('is_active', 1)->orderBy('category')->orderBy('label')->get() : collect(),
             'outstandingPayments' => $user->hasRole('clinic_staff', 'dentist') ? Payment::where('patient_id', $patient->patient_id)->where('balance_amount', '>', 0)->orderByDesc('payment_date')->get() : collect(),
             'appointments' => $user->hasRole('admin', 'clinic_staff') ? $patient->appointments()->with('dentist.user', 'service')->orderByDesc('start_at')->limit(20)->get() : collect(),
             'canEditIdentity' => $user->hasRole('admin', 'clinic_staff', 'dentist', 'patient'),
