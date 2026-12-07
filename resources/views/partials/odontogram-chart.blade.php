@@ -101,12 +101,6 @@
             </div>
           </div>
         </div>
-
-        <div class="small text-secondary mt-3 pt-2 border-top">
-          3D model: &ldquo;Teeth&rdquo; by <a href="https://sketchfab.com/dewa" target="_blank" rel="noopener">dewa</a>,
-          licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
-          Select any tooth to inspect its root through the gum window.
-        </div>
       </div>
     </section>
   </div>
