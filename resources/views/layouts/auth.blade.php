@@ -13,7 +13,7 @@
   <section class="login-panel" aria-label="Sign in">
     <header class="login-panel-header">
       <a href="{{ route('landing') }}" class="login-brand" aria-label="Guda and Soriano Dental Clinic home">
-        <img src="{{ asset('images/logo-removebg-preview.png') }}" alt="" width="34" height="34">
+        <span class="login-brand-icon"><img src="{{ asset('images/logo-removebg-preview.png') }}" alt="" width="28" height="28"></span>
         <span><strong>GUDA &amp; SORIANO</strong><small>Dental Clinic Management System</small></span>
       </a>
       <a class="login-header-signup" href="{{ route('register') }}"><i class="bi bi-person-circle" aria-hidden="true"></i> Sign Up</a>
@@ -48,7 +48,6 @@
       @yield('content')
     </div>
     <footer class="register-panel-footer">
-      <p>Already have an account? <a href="{{ route('login') }}">Log In</a></p>
       <div><span>© {{ date('Y') }} Guda &amp; Soriano Dental Clinic</span><a href="mailto:gudasorianodental@gmail.com">Contact Us</a></div>
     </footer>
   </section>

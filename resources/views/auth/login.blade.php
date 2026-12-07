@@ -17,9 +17,8 @@
       <label class="remember-option"><input type="checkbox" name="remember" value="1"> <span>Remember me</span></label>
       <a href="{{ route('password.request') }}">Forgot password?</a>
     </div>
-    <button class="btn btn-primary w-100 login-submit">Sign In <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+    <button class="btn btn-primary w-100 login-submit" type="submit" aria-busy="false"><span class="login-submit-spinner" aria-hidden="true"></span><span class="login-submit-label">Sign In</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
   </form>
-  <p class="login-signup-prompt">Don’t have an account yet? <a href="{{ route('register') }}">Sign Up</a></p>
   <a href="{{ route('landing') }}" class="guest-link">Continue as guest</a>
   @if (session('unverified_email'))
     <form method="POST" action="{{ route('verification.resend') }}" class="resend-verification">@csrf
@@ -35,6 +34,15 @@
     loginPassword.type = visible ? 'text' : 'password';
     event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
     event.currentTarget.querySelector('i').className = `bi ${visible ? 'bi-eye-slash' : 'bi-eye'}`;
+  });
+  const loginForm = document.querySelector('.login-page form:not(.resend-verification)');
+  loginForm?.addEventListener('submit', () => {
+    const submitButton = loginForm.querySelector('.login-submit');
+    if (!submitButton) return;
+    submitButton.classList.add('is-loading');
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.disabled = true;
+    submitButton.querySelector('.login-submit-label').textContent = 'Signing in…';
   });
 </script>
 @endsection
