@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\ClaryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\InstallmentController;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Route;
 
 // ---------------------------------------------------------------- public
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::post('/clary/ask', [ClaryController::class, 'ask'])->middleware('throttle:30,1')->name('clary.ask');
 
 // ---------------------------------------------------------------- guests
 Route::middleware('guest')->group(function () {
@@ -52,7 +54,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/booking/available-dates', [BookingController::class, 'availableDates'])->name('booking.available-dates');
     Route::post('/booking/hold', [BookingController::class, 'hold'])->name('booking.hold');
     Route::get('/booking/tooth-suggestion', [BookingController::class, 'toothSuggestion'])->name('booking.tooth-suggestion');
-
     // ---- patient
     Route::middleware('role:patient')->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -158,7 +159,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:dentist')->group(function () {
         Route::post('/appointments/{appointment}/start', [AppointmentController::class, 'start'])->name('appointments.start');
     });
-    Route::middleware('role:clinic_staff')->group(function () {
+    Route::middleware('role:admin,clinic_staff')->group(function () {
         Route::get('/appointments/create', [BookingController::class, 'createForPatient'])->name('booking.staff');
         Route::post('/appointments', [BookingController::class, 'storeForPatient'])->name('booking.staff.store');
     });

@@ -306,6 +306,16 @@ CREATE TABLE pat_health_profiles (
   intake_data          JSON NULL,
   reported_intake_data JSON NULL,
   last_reviewed_at     DATETIME NULL,
+  medical_history      JSON NULL,                   -- detailed medical-history answers from the clinic form
+  self_reported_medical_history JSON NULL,          -- patient-reported copy, kept separate from clinician data
+  self_reported_allergies           TEXT NULL,
+  self_reported_medical_conditions  TEXT NULL,
+  self_reported_current_medications TEXT NULL,
+  self_reported_at                  DATETIME NULL,
+  self_reported_by_user_id          INT UNSIGNED NULL,
+  blood_pressure       VARCHAR(20) NULL,
+  clinical_reviewed_at DATETIME NULL,               -- last dentist/staff verification
+  last_review_source   VARCHAR(20) NULL,            -- patient, staff, dentist
   updated_by_user_id   INT UNSIGNED NULL,
   updated_at           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT uq_pat_health_profiles_patient_id UNIQUE (patient_id),
@@ -344,6 +354,7 @@ CREATE TABLE apt_appointments (
   end_at                      DATETIME NOT NULL,     -- start + duration + buffers
   status                      ENUM('pending','confirmed','rescheduled','cancelled','completed','no_show') NOT NULL DEFAULT 'pending',
   is_emergency                TINYINT(1) NOT NULL DEFAULT 0,
+  booking_mode                ENUM('online','at_clinic') NOT NULL DEFAULT 'online', -- staff/walk-in bookings default to at_clinic
   needs_reschedule            TINYINT(1) NOT NULL DEFAULT 0,  -- flagged by time-off/override
   rescheduled_from_appointment_id INT UNSIGNED NULL,
   cancel_reason               VARCHAR(500) NULL,
@@ -378,6 +389,31 @@ CREATE TABLE apt_slot_locks (
   CONSTRAINT uq_apt_slot_locks_dentist_start UNIQUE (dentist_id, start_at),
   CONSTRAINT fk_apt_slot_locks_dentist_id FOREIGN KEY (dentist_id) REFERENCES usr_dentists(dentist_id),
   INDEX idx_apt_slot_locks_expires_at (expires_at)
+) ENGINE=InnoDB;
+
+-- Health review history: what changed, who reported it, and guardian consent for minors.
+CREATE TABLE pat_health_reviews (
+  health_review_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  patient_id             INT UNSIGNED NOT NULL,
+  appointment_id         INT UNSIGNED NULL,
+  review_type            ENUM('full','no_changes','correction') NOT NULL,
+  source                 ENUM('patient','staff','dentist') NOT NULL,
+  user_id                INT UNSIGNED NULL,
+  is_guardian            TINYINT(1) NOT NULL DEFAULT 0,
+  guardian_name          VARCHAR(150) NULL,
+  guardian_relationship  VARCHAR(100) NULL,
+  guardian_contact_number VARCHAR(20) NULL,
+  guardian_occupation    VARCHAR(150) NULL,
+  guardian_confirmed     TINYINT(1) NOT NULL DEFAULT 0,
+  old_values             JSON NULL,
+  new_values             JSON NULL,
+  changed_fields         JSON NULL,
+  reviewed_at            DATETIME NOT NULL,
+  created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_pat_health_reviews_patient_id     FOREIGN KEY (patient_id) REFERENCES pat_patients(patient_id),
+  CONSTRAINT fk_pat_health_reviews_appointment_id FOREIGN KEY (appointment_id) REFERENCES apt_appointments(appointment_id),
+  CONSTRAINT fk_pat_health_reviews_user_id        FOREIGN KEY (user_id) REFERENCES usr_users(user_id),
+  INDEX idx_pat_health_reviews_patient_date (patient_id, reviewed_at)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -767,7 +803,8 @@ INSERT INTO sys_settings (setting_key, setting_value, description) VALUES
   ('installment_max_months','12','Maximum installment plan length in months'),
   ('installment_reminder_days','3','Days before due date to send installment reminder'),
   ('installment_late_fee_type','fixed','Late fee type: fixed pesos or percent'),
-  ('installment_late_fee_amount','0','Installment late fee amount or percent');
+  ('installment_late_fee_amount','0','Installment late fee amount or percent'),
+  ('health_review_months','6','Months before a patient health review is due again');
 
 INSERT INTO pay_discounts (discount_name, discount_percent) VALUES
   ('Senior Citizen',20.00),('PWD',20.00),
@@ -823,7 +860,8 @@ INSERT INTO odo_condition_codes (code, label, category, applies_to, color_hex) V
   ('EXTRACTED','Extracted','treatment','tooth','#212121'),
   ('IMPLANT','Implant','treatment','tooth','#388E3C'),
   ('VENEER','Veneer','treatment','tooth','#26A69A'),
-  ('BRACES','Orthodontic braces','treatment','tooth','#3F51B5');
+  ('BRACES','Orthodontic braces','treatment','tooth','#3F51B5'),
+  ('BABY_TOOTH','Baby tooth','condition','tooth','#FF1493');
 
 -- ---------------------------------------------------------------------
 -- SERVICE CATALOG (from the clinic's price list)
