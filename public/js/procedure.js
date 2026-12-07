@@ -214,15 +214,21 @@
 
     rows.forEach((f) => {
       const li = document.createElement('li');
-      li.className = 'd-flex flex-wrap align-items-center gap-2 border-bottom py-1';
+      li.className = 'd-flex flex-wrap align-items-center gap-2 border-bottom py-2';
 
       const dot = document.createElement('span');
-      dot.className = 'legend-dot';
+      dot.className = 'legend-dot me-0';
       dot.style.background = f.color || '#999';
       li.appendChild(dot);
 
+      const cat = document.createElement('span');
+      const isTreatment = f.category === 'treatment';
+      cat.className = 'apt-badge ' + (isTreatment ? 'odo-cat-badge-treatment' : 'odo-cat-badge-condition');
+      cat.textContent = isTreatment ? 'Treatment' : 'Condition';
+      li.appendChild(cat);
+
       const tooth = document.createElement('span');
-      tooth.className = 'fw-semibold';
+      tooth.className = 'fw-semibold text-dark';
       tooth.textContent = 'Tooth ' + f.tooth;
       li.appendChild(tooth);
 

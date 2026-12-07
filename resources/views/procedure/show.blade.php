@@ -226,8 +226,12 @@
     @else
       <ul class="list-unstyled mb-0">
         @foreach ($todayFindings as $finding)
+          @php $isTreatment = $finding->condition?->category === 'treatment'; @endphp
           <li class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
-            <span class="legend-dot" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
+            <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
+            <span class="apt-badge {{ $isTreatment ? 'odo-cat-badge-treatment' : 'odo-cat-badge-condition' }}">
+              {{ $isTreatment ? 'Treatment' : 'Condition' }}
+            </span>
             <span class="fw-semibold text-dark">Tooth {{ $finding->tooth_number }}</span>
             <span>{{ $finding->condition?->label ?? '—' }}</span>
             @if ($finding->surface !== 'whole')

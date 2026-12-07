@@ -771,6 +771,12 @@
     return t.treatment || (state.braces[t.jaw] ? 'braces' : '');
   }
 
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   function updateTooltipContent() {
     var t = state.hovered || state.selected;
 
@@ -780,8 +786,11 @@
     }
 
     var tr = activeTreatment(t);
-    var count = (t.findings && t.findings.length) || 0;
-    var key = t.fdi + '|' + tr + '|' + count;
+    var fs = t.findings || [];
+    var cond = fs.filter(function (f) { return f.category === 'condition'; })[0] || null;
+    var treat = fs.filter(function (f) { return f.category === 'treatment'; })[0] || null;
+    var count = fs.length;
+    var key = t.fdi + '|' + tr + '|' + (cond ? cond.code : '') + '|' + (treat ? treat.code : '') + '|' + count;
 
     if (tooltip.dataset.key !== key) {
       tooltip.dataset.key = key;
@@ -790,14 +799,23 @@
         '<span class="tt-sep">·</span>' +
         '<span class="tt-name">' + t.info.name + '</span>';
 
-      if (tr) {
+      if (cond || treat) {
+        if (cond) {
+          html += '<span class="tt-treat" style="background:' +
+            escHtml(cond.color || '#e5484d') + '">' + escHtml(cond.label) + '</span>';
+        }
+        if (treat) {
+          html += '<span class="tt-treat" style="background:' +
+            escHtml(treat.color || '#2f6fed') + '">' + escHtml(treat.label) + '</span>';
+        }
+      } else if (tr) {
         html += '<span class="tt-treat" style="background:' +
           TREATMENTS[tr].color + '">' + TREATMENTS[tr].name + '</span>';
       }
 
       html += '<span class="tt-chip">' + t.info.quadrantShort + '</span>';
       if (count) {
-        html += '<span class="tt-count" title="Recorded findings">' + count + '</span>';
+        html += '<span class="tt-count" title="Recorded entries">' + count + '</span>';
       }
       tooltip.innerHTML = html;
     }
@@ -2292,13 +2310,15 @@
       if ((t.treatment || null) !== best) setTreatment(t, best);
 
       if (t.labelEl) {
-        t.labelEl.classList.toggle('has-finding', fs.length > 0);
-        var main = fs.filter(function (f) { return f.surface === 'whole'; })[0] || fs[0];
-        if (main && main.color) t.labelEl.style.setProperty('--finding', main.color);
+        var conds = fs.filter(function (f) { return f.category === 'condition'; });
+        var mainCond = conds.filter(function (f) { return f.surface === 'whole'; })[0] || conds[0];
+        t.labelEl.classList.toggle('has-finding', conds.length > 0);
+        if (mainCond && mainCond.color) t.labelEl.style.setProperty('--finding', mainCond.color);
         else t.labelEl.style.removeProperty('--finding');
         t.labelEl.title = fs.length
           ? fs.map(function (f) {
-              return f.label + (f.surface && f.surface !== 'whole' ? ' · ' + f.surface : '');
+              var kind = f.category === 'treatment' ? 'Treatment' : 'Condition';
+              return kind + ': ' + f.label + (f.surface && f.surface !== 'whole' ? ' · ' + f.surface : '');
             }).join('\n')
           : '';
       }
@@ -2886,14 +2906,25 @@
       var t = state.teeth[i];
       var el = t.labelEl;
 
-      // Colour-code the badge ring with the tooth's treatment, so the whole
-      // plan reads at a glance even before hovering.
+      // Colour-code the badge ring with the tooth's active treatment (preferring
+      // recorded treatments when both conditions and treatments exist).
       var treatTag = activeTreatment(t);
-      if (t._labelTreat !== treatTag) {
-        t._labelTreat = treatTag;
-        if (treatTag) {
+      var ringColor = '';
+      if (t.findings && t.findings.length) {
+        var recTreat = t.findings.filter(function (f) { return f.category === 'treatment'; })[0];
+        if (recTreat) {
+          var mapped = FINDING_TREATMENT[recTreat.code];
+          ringColor = (mapped && TREATMENTS[mapped] && TREATMENTS[mapped].color) || recTreat.color || '';
+        }
+      }
+      if (!ringColor && treatTag && TREATMENTS[treatTag]) {
+        ringColor = TREATMENTS[treatTag].color;
+      }
+      if (t._labelTreat !== ringColor) {
+        t._labelTreat = ringColor;
+        if (ringColor) {
           el.classList.add('treated');
-          el.style.setProperty('--treat', TREATMENTS[treatTag].color);
+          el.style.setProperty('--treat', ringColor);
         } else {
           el.classList.remove('treated');
           el.style.removeProperty('--treat');

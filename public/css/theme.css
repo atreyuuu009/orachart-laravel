@@ -255,9 +255,56 @@
 .cal-num { font-weight: 700; font-size: .85rem; }
 
 /* ---------- odontogram ---------- */
-.odonto-viewer-frame { position: relative; border: 1px solid var(--bs-border-color); border-radius: .85rem; overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef3fb 55%, #dbe5f4 100%); }
+.odonto-viewer-frame { position: relative; border: 1px solid #d2e0fc; border-radius: .85rem; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef3fb 55%, #dbe5f4 100%);
+  box-shadow: inset 0 1px 4px rgba(15, 23, 42, .05); }
 .odonto-3d-frame { display: block; width: 100%; height: 520px; border: 0; background: transparent; }
+.odo-patient-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: .85rem; padding: .85rem 1.25rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04); }
+.odo-viewer-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: .85rem; }
+.odo-inspector-card { position: sticky; top: 1rem; }
+.odo-empty-state { text-align: center; padding: 1.5rem .75rem; color: #64748b; }
+.odo-empty-icon { width: 44px; height: 44px; border-radius: 50%; background: #eef4ff; color: var(--gs-primary);
+  display: inline-grid; place-items: center; font-size: 1.2rem; margin-bottom: .6rem; }
+.odo-section { border: 1px solid #e2e8f0; border-radius: .75rem; background: #fafcff; overflow: hidden; }
+.odo-section + .odo-section { margin-top: .75rem; }
+.odo-section-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .85rem;
+  border-bottom: 1px solid #e2e8f0; font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.odo-section-head-condition { background: #fff7ed; color: #9a3412; border-bottom-color: #fed7aa; }
+.odo-section-head-treatment { background: #eff6ff; color: #1e3a8a; border-bottom-color: #bfdbfe; }
+.odo-section-body { padding: .6rem; }
+.odo-finding-item { background: #fff; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .55rem .7rem; }
+.odo-finding-item + .odo-finding-item { margin-top: .45rem; }
+.odo-mode-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: .65rem;
+  background: #eef2f6; border: 1px solid #e2e8f0; }
+.odo-mode-btn { border: 0; background: transparent; color: #64748b; font-size: .82rem; font-weight: 600;
+  padding: .45rem .65rem; border-radius: .48rem; cursor: pointer; transition: all .15s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+.odo-mode-btn:hover { color: #0f172a; }
+.odo-mode-btn.active[data-entry-category="condition"] { background: #fff; color: #b45309;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
+.odo-mode-btn.active[data-entry-category="treatment"] { background: #fff; color: var(--gs-primary);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
+.odo-surface-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+.odo-surface-pill { border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: .75rem; font-weight: 600;
+  padding: .28rem .6rem; border-radius: 999px; cursor: pointer; transition: all .12s ease; }
+.odo-surface-pill:hover { border-color: var(--gs-primary); color: var(--gs-primary); background: #f8fbff; }
+.odo-surface-pill.active { background: var(--gs-primary); border-color: var(--gs-primary); color: #fff; }
+.odo-legend-box { border: 1px solid #e2e8f0; border-radius: .75rem; padding: .85rem 1rem; background: #f8fafc; }
+.odo-legend-title { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  margin-bottom: .55rem; display: flex; align-items: center; justify-content: space-between; }
+.odo-legend-title-condition { color: #9a3412; }
+.odo-legend-title-treatment { color: #1e3a8a; }
+.odo-legend-items { display: flex; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8rem; color: #334155; }
+.odo-legend-item { display: inline-flex; align-items: center; gap: .35rem; }
+.odo-summary-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .65rem; border-radius: .55rem;
+  border: 1px solid #e2e8f0; background: #fff; color: #0f172a; font-size: .8rem; font-weight: 500;
+  cursor: pointer; transition: all .12s ease; text-align: left; }
+.odo-summary-chip:hover { border-color: var(--gs-primary); background: #f3f7ff; }
+.odo-summary-chip.is-selected { border-color: var(--gs-primary); background: #eaf1ff; box-shadow: 0 0 0 2px rgba(36, 59, 143, .12); }
+.odo-cat-badge-condition { background: #ffedd5; color: #9a3412; }
+.odo-cat-badge-treatment { background: #e0e7ff; color: #243b8f; }
 .tooth-row { display: flex; justify-content: center; gap: 4px; flex-wrap: nowrap; }
 .tooth-gap { width: 14px; border-left: 2px dashed #c5ccd9; margin: 0 4px; }
 .tooth { width: 44px; border: 1px solid #b6bfd0; border-radius: .55rem; background: #fff; padding: 3px 0 4px; text-align: center; cursor: pointer; font-size: .72rem; font-weight: 700; position: relative; }
@@ -267,7 +314,8 @@
 .tooth .mark { position: absolute; inset: 0; display: grid; place-items: center; font-size: .6rem; font-weight: 800; color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.5); }
 .tooth .dots { position: absolute; top: -4px; right: -4px; display: flex; }
 .tooth .dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; margin-left: -2px; }
-.legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: .35rem; }
+.legend-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: none; margin-right: .35rem; vertical-align: middle; }
+@media (max-width: 1199.98px) { .odo-inspector-card { position: static; } }
 @media (max-width: 991px) { .odonto-scroll { overflow-x: auto; } .odonto-scroll .tooth-row { min-width: 760px; } }
 @media (max-width: 767px) { .odonto-3d-frame { height: 420px; } }
 
