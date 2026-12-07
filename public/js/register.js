@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const confirmPassword = document.getElementById('registerPasswordConfirm');
   const strength = document.querySelector('.password-strength');
   const strengthLabel = document.getElementById('passwordStrengthLabel');
+  const passwordRequirements = document.querySelectorAll('[data-password-requirement]');
   const matchMessage = document.getElementById('passwordMatchMessage');
   const consent = document.getElementById('pc');
   const dialog = document.getElementById('privacyDialog');
@@ -44,16 +45,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const updateStrength = () => {
     const value = password.value;
+    const checks = {
+      length: value.length >= 8,
+      lowercase: /[a-z]/.test(value),
+      uppercase: /[A-Z]/.test(value),
+      number: /\d/.test(value),
+      symbol: /[^A-Za-z0-9]/.test(value),
+    };
+
+    passwordRequirements.forEach((item) => {
+      const met = checks[item.dataset.passwordRequirement];
+      item.classList.toggle('is-satisfied', met);
+      item.querySelector('i').className = `bi ${met ? 'bi-check-circle-fill' : 'bi-circle'}`;
+      item.querySelector('[data-requirement-state]').textContent = met ? 'Met' : 'Not met';
+    });
+
     if (!value) {
       strength.dataset.level = '0';
-      strengthLabel.textContent = '';
+      strengthLabel.textContent = 'Not entered';
+      password.setCustomValidity('');
       return;
     }
-    const variety = [/[a-z]/.test(value), /[A-Z]/.test(value), /\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
-    let level = 1;
-    if (value.length >= 8) level = value.length >= 12 && variety >= 4 ? 4 : value.length >= 10 && variety >= 3 ? 3 : variety >= 2 ? 2 : 1;
+    const variety = [checks.lowercase, checks.uppercase, checks.number, checks.symbol].filter(Boolean).length;
+    const level = !checks.length ? 1 : variety <= 1 ? 1 : variety === 2 ? 2 : variety === 3 ? 3 : 4;
     strength.dataset.level = String(level);
     strengthLabel.textContent = ['','Weak','Fair','Good','Strong'][level];
+    password.setCustomValidity(Object.values(checks).every(Boolean) ? '' : 'Use at least 8 characters with a lowercase letter, an uppercase letter, a number, and a symbol.');
   };
 
   const updatePasswordMatch = () => {
@@ -62,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const message = hasConfirmation && !matches ? 'Passwords do not match.' : '';
     confirmPassword.setCustomValidity(message);
     confirmPassword.classList.toggle('is-invalid', Boolean(message));
+    confirmPassword.setAttribute('aria-invalid', String(Boolean(message)));
     matchMessage.textContent = matches ? 'Passwords match' : message;
     matchMessage.classList.toggle('is-match', matches);
     matchMessage.classList.toggle('is-mismatch', Boolean(message));
@@ -82,6 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
   phone.addEventListener('blur', updatePhone);
   birthDate.addEventListener('input', updateBirthDate);
   birthDate.addEventListener('change', updateBirthDate);
+  updateStrength();
   password.addEventListener('input', () => { updateStrength(); updatePasswordMatch(); });
   confirmPassword.addEventListener('input', updatePasswordMatch);
 

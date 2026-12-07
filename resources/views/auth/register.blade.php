@@ -38,14 +38,21 @@
       <div class="col-6">
         <label class="form-label" for="registerPassword">Password</label>
         <div class="register-password-wrap">
-          <input id="registerPassword" type="password" name="password" class="form-control" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required aria-describedby="passwordStrengthLabel">
+          <input id="registerPassword" type="password" name="password" class="form-control" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required aria-describedby="passwordStrengthLabel passwordRequirements">
           <button class="register-password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
         </div>
         <div class="password-strength" aria-live="polite">
+          <span class="password-strength-title">Password strength</span>
           <div class="password-strength-track" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-          <span id="passwordStrengthLabel" class="password-strength-label"></span>
+          <span id="passwordStrengthLabel" class="password-strength-label">Not entered</span>
         </div>
-        <small class="password-help">Use 8+ characters with upper &amp; lower case, a number and a symbol.</small>
+        <ul class="password-requirements" id="passwordRequirements" aria-label="Password requirements">
+          <li data-password-requirement="length"><i class="bi bi-circle" aria-hidden="true"></i><span>At least 8 characters</span><span class="visually-hidden" data-requirement-state>Not met</span></li>
+          <li data-password-requirement="lowercase"><i class="bi bi-circle" aria-hidden="true"></i><span>One lowercase letter</span><span class="visually-hidden" data-requirement-state>Not met</span></li>
+          <li data-password-requirement="uppercase"><i class="bi bi-circle" aria-hidden="true"></i><span>One uppercase letter</span><span class="visually-hidden" data-requirement-state>Not met</span></li>
+          <li data-password-requirement="number"><i class="bi bi-circle" aria-hidden="true"></i><span>One number</span><span class="visually-hidden" data-requirement-state>Not met</span></li>
+          <li data-password-requirement="symbol"><i class="bi bi-circle" aria-hidden="true"></i><span>One symbol</span><span class="visually-hidden" data-requirement-state>Not met</span></li>
+        </ul>
       </div>
       <div class="col-6">
         <label class="form-label" for="registerPasswordConfirm">Confirm Password</label>
