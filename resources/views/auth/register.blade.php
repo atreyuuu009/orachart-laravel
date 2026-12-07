@@ -64,8 +64,8 @@
       <strong>Data Privacy Consent</strong>
       <p>I consent to the collection and processing of my personal information for dental appointment scheduling and clinic-related services.</p>
       <div class="form-check">
-        <input class="form-check-input" type="checkbox" name="privacy_consent" value="1" id="pc" @checked(old('privacy_consent')) required>
-        <label class="form-check-label" for="pc">I have read and agree to the <button class="privacy-open-button" type="button" data-privacy-open>Data Privacy Consent Form</button>.</label>
+        <input class="form-check-input" type="checkbox" name="privacy_consent" value="1" id="pc" required disabled>
+        <label class="form-check-label" for="pc">I have read and agree to the <button class="privacy-open-button" type="button" data-privacy-open>Informed Consent Form</button>.</label>
       </div>
       @error('privacy_consent')<div class="register-error">{{ $message }}</div>@enderror
     </div>
@@ -74,19 +74,29 @@
 
   <dialog class="privacy-dialog" id="privacyDialog" aria-labelledby="privacyDialogTitle">
     <div class="privacy-dialog-header">
-      <h2 id="privacyDialogTitle">Data Privacy Consent Form</h2>
+      <div class="privacy-document-brand">
+        <img src="{{ asset('images/logo-removebg-preview.png') }}" alt="Guda &amp; Soriano Dental Clinic logo">
+        <div><strong>Guda &amp; Soriano</strong><span>Dental Clinic</span></div>
+      </div>
       <button class="privacy-dialog-close" type="button" data-privacy-close aria-label="Close">&times;</button>
+      <h2 id="privacyDialogTitle">INFORMED CONSENT</h2>
     </div>
     <div class="privacy-dialog-body">
-      <p>Guda &amp; Soriano Dental Clinic collects the details you provide, including your name, email address, mobile number, date of birth, and account information. Appointment and clinic services may also require relevant dental and health information.</p>
-      <p>We use this information to create and secure your patient account, schedule and manage appointments, communicate about clinic services, and maintain records needed for your care.</p>
-      <p>Your information is available to authorized clinic personnel and dentists who need it to provide or administer clinic services. It may also be shared with service providers supporting the system, or when disclosure is required by law. We do not make it public.</p>
-      <p>Under the Data Privacy Act of 2012 (RA 10173), you may ask to be informed about, access, or correct your personal data; object to or request blocking or erasure where allowed; request a portable copy where applicable; and lodge a complaint with the National Privacy Commission. These rights are subject to applicable legal limits.</p>
-      <p>For privacy questions or requests, contact <a href="mailto:gudasorianodental@gmail.com">gudasorianodental@gmail.com</a>.</p>
+      <p><strong><u>Treatment to be done:</u></strong> I understand and consent to have any treatment done by the dentist after the procedure, the risks and benefits, and cost have been fully explained.</p>
+      <p><strong><u>Changes in treatment plan:</u></strong> I understand that during treatment, it may be necessary to change or add procedures because of findings while working on teeth that were not discovered during the initial examination, the most common being root canal therapy following routine restorative procedures. I give my permission to the dentist to make any or all changes and additions as necessary.</p>
+      <p><strong><u>Radiograph:</u></strong> I understand that an x-ray shot or radiograph may be necessary as part of a diagnostic aid to come up with a tentative diagnosis of my dental problem and to make a good treatment plan, but this will not give me a hundred percent assurance of the accuracy of the treatment since all dental treatments are subject to unpredictable complications that may later lead to a sudden change of treatment plan and new charges.</p>
+      <p><strong><u>Drugs and Medications:</u></strong> I have been informed and understand that antibiotics, analgesics, and other medications can cause allergic reactions, including redness, swelling of tissues, pain, itching, vomiting, and/or anaphylactic shock (severe allergic reaction). I understand that failure to take medications prescribed for me in the manner prescribed may increase the risks of continued or aggravated infection, pain, and potential resistance to treatment of my condition.</p>
+      <p><strong><u>Local Anesthesia:</u></strong> I understand that as a result of the injection or use of anesthesia, at times there may be swelling, jaw muscle tenderness, or even resultant numbness of the tongue, lips, teeth, jaws and/or facial tissues that can last for an indefinite period of time.</p>
+      <p><strong><u>Supplemental Records:</u></strong> I consent to photography, video recording, and x-rays of my oral structures. I understand the images will be part of my dental record and may be used for purposes of dental teaching or training or for marketing purposes (website, print, digital, or social media), provided my identity is not revealed.</p>
+      <p>The clinic and/or dentist reserve the right to refuse treatment to an individual who is unruly in behavior. If I am found uncooperative with respect to the treatment, the clinic and/or the dentist will not be held liable for complications that may arise.</p>
+      <p>Payment for dental services is non-refundable. Once a payment is made for any dental service, I acknowledge and agree that such payment is final and non-refundable, regardless of whether the services are partially or fully rendered. This is because materials are used right away for my treatment. The dental clinic reserves the right to make exceptions to this policy on a case-by-case basis, at its sole discretion. In the event of my cancellation, no refunds will be issued for services already paid for. This non-refundable policy applies to all forms of payment, including cash and other payment methods.</p>
+      <p><strong>I understand that dentistry is not an exact science and no other dentist can properly guarantee accurate results all the time.</strong></p>
+      <p>I hereby authorize any of the doctors/dental auxiliaries to proceed with and perform the dental treatments explained to me. I understand that these are subject to modification depending on undiagnosable circumstances that may arise during the course of the treatment. I understand that regardless of any dental insurance coverage I may have, I am responsible for the payment of the treatment. All treatments were properly explained to me and any untoward circumstances that may arise during the procedure, the attending dentist will not be held liable since it is my free will, with full trust and confidence in him/her, to undergo dental treatment under his/her care.</p>
+      <p><strong><u>Data Privacy Consent:</u></strong> I hereby consent and authorize the dentists and staff of Guda &amp; Soriano Dental Clinic to collect, record, organize, update or modify, retrieve, consult, use, consolidate, erase or destruct my personal data and other documents for the purpose of management and documentation of my dental case. I understand that in compliance with the Data Privacy Act (R.A. No. 10173), the clinic will strive to keep my information private and confidential and will retain my information solely for the fulfillment of the aforementioned purposes. I acknowledge that I have the right to access, modify, suspend, or withdraw my personal data or raise any related question or concern.</p>
     </div>
     <div class="privacy-dialog-actions">
       <button class="btn btn-outline-secondary" type="button" data-privacy-close>Close</button>
-      <button class="btn btn-primary" type="button" data-privacy-agree>I Agree</button>
+      <button class="btn btn-primary" type="button" data-privacy-agree disabled>I Agree</button>
     </div>
   </dialog>
 </div>
