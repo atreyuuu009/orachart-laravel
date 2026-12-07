@@ -91,20 +91,11 @@ DB_URL=mysql://${{MySQL.MYSQLUSER}}:${{MySQL.MYSQLPASSWORD}}@${{MySQL.MYSQLHOST}
 
 `config/database.php` already reads `DB_URL`, so no code change is needed.
 
-## 6. Import the schema
+## 6. Import the schema, migrate and seed
 
-Open the MySQL service's **Connect** or **Variables** tab and copy the public
-host, port, user and password (`MYSQL_PUBLIC_URL` is also shown). From your
-local machine:
-
-```bash
-mysql -h <public-host> -P <public-port> -u root -p'<password>' orachart_db < database/schema/orachart_schema_v1.sql
-```
-
-The SQL file creates `orachart_db` if needed and seeds the clinics, services,
-teeth, condition codes, users' roles, settings, and e-mail templates.
-
-## 7. Run migrations and seed the demo accounts
+No local MySQL client is needed. The repo includes a `db:import-schema` command
+that imports `database/schema/orachart_schema_v1.sql` through Laravel's own DB
+connection.
 
 Install the Railway CLI if needed:
 
@@ -117,13 +108,16 @@ railway link
 Then, from the repo root:
 
 ```bash
+railway run --service <WEB_SERVICE_NAME> php artisan db:import-schema
 railway run --service <WEB_SERVICE_NAME> php artisan migrate --force
 railway run --service <WEB_SERVICE_NAME> php artisan db:seed --force
 railway run --service <WEB_SERVICE_NAME> php artisan storage:link --force
 ```
 
 `railway run` uses the variables from the selected service, so it talks to the
-same MySQL database as the deployed app.
+same MySQL database as the deployed app. The SQL file creates `orachart_db` if
+needed and seeds the clinics, services, teeth, condition codes, users' roles,
+settings, and e-mail templates.
 
 ## 8. Generate the public URL
 
