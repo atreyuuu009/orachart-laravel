@@ -38,6 +38,13 @@ Demo logins (password `123456`): `atreyu@gmail.com` (admin) · `pericano@gmail.c
 `Guda@gmail.com` / `Soriano@gmail.com` (dentists) · `patient@demo.com` (patient).
 **Delete these before going live.**
 
+## Railway deployment
+
+A ready-to-use Docker build is included (`Dockerfile`). See
+[`docs/RAILWAY_DEPLOY.md`](docs/RAILWAY_DEPLOY.md) for the full Railway +
+MySQL setup, including importing `orachart_schema_v1.sql`, wiring `DB_URL`,
+and seeding the demo accounts.
+
 ## Mailtrap
 Email Testing → Inboxes → SMTP Settings → copy username/password into `.env`. Every message
 (verification, reset, booking, reminders) is recorded in `ntf_email_log` and visible to the admin
