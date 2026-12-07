@@ -256,6 +256,7 @@ class PatientController extends Controller
             'blood_type' => ['required', Rule::in(['A+','A-','B+','B-','AB+','AB-','O+','O-','unknown'])],
             'allergies' => 'nullable|string|max:20000', 'medical_conditions' => 'nullable|string|max:20000',
             'current_medications' => 'nullable|string|max:20000', 'oral_history' => 'nullable|string|max:20000',
+            'height_cm' => 'nullable|numeric|min:0|max:999.99', 'weight_kg' => 'nullable|numeric|min:0|max:999.99',
             'checklist' => 'nullable|array', 'checklist.*' => ['string', Rule::in(['heart_condition','high_blood_pressure','diabetes','asthma','bleeding_disorder','medication_allergy','pregnancy','smoking','other'])],
             'checklist_other' => [Rule::requiredIf(fn () => in_array('other', (array) $request->input('checklist', []), true)), 'nullable', 'string', 'max:1000'],
         ]);
@@ -266,6 +267,7 @@ class PatientController extends Controller
             'blood_type' => $v['blood_type'], 'allergies' => $v['allergies'] ?? null,
             'medical_conditions' => $v['medical_conditions'] ?? null, 'current_medications' => $v['current_medications'] ?? null,
             'oral_history' => $v['oral_history'] ?? null,
+            'height_cm' => $v['height_cm'] ?? null, 'weight_kg' => $v['weight_kg'] ?? null,
             'structured_checklist' => [
                 'items' => $checklist,
                 'other_details' => in_array('other', $checklist, true) ? trim($v['checklist_other']) : null,
