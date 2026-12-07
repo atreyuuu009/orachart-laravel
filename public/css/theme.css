@@ -753,7 +753,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .register-consent .form-check-input { float: none; flex: none; margin: .15rem 5px 0 0; }
 .privacy-open-button { padding: 0; border: 0; background: transparent; color: #1264ff; font-size: inherit; text-decoration: underline; }
 .register-submit { min-height: 43px; border-radius: 11px; font-size: .88rem; font-weight: 700; box-shadow: 0 7px 14px rgba(36,59,143,.27); }
-.register-screen { display: grid; min-height: 100vh; min-height: 100svh; grid-template-columns: minmax(340px,.92fr) minmax(470px,1.08fr); background: #f4f6fb; }
+.register-screen { display: grid; width: 100%; max-width: 100%; min-height: 100vh; min-height: 100svh; grid-template-columns: minmax(340px,.92fr) minmax(470px,1.08fr); overflow-x: clip; background: #f4f6fb; }
 .register-card { width: 100%; min-height: 100vh; padding: clamp(22px,3vw,40px); border-radius: 28px 0 0 28px; background: #fff; box-shadow: 0 10px 35px rgba(25,42,67,.12); }
 .register-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .register-brand { display: inline-flex; align-items: center; gap: 10px; color: #101c38; text-decoration: none; }
@@ -769,7 +769,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .register-panel-content .register-page { color: #101c38; }
 .register-panel-content .register-title { margin: 0 0 2px; color: #111d31; font-size: 2rem; font-weight: 400; letter-spacing: -.045em; }
 .register-panel-content .register-intro { margin: 0 0 16px; color: #718096 !important; font-size: .76rem; }
-.register-panel-content .register-fields { --bs-gutter-x: 1rem; --bs-gutter-y: .45rem; }
+.register-panel-content .register-fields { --bs-gutter-x: 1rem; --bs-gutter-y: .85rem; }
 .register-panel-content .register-form .form-label { margin: 0 0 5px 14px; color: #172033; font-size: .69rem; font-weight: 500; }
 .register-panel-content .register-form .form-control { min-height: 45px; padding: .55rem 1rem; border: 1px solid #dce4ef; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(30,53,85,.05); font-size: .78rem; }
 .register-panel-content .register-password-wrap .form-control { padding-right: 2.8rem; }
@@ -793,7 +793,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .register-panel-footer a { color: #176dc1; font-weight: 600; text-decoration: none; }
 .register-panel-footer > div { display: flex; justify-content: center; gap: 18px; font-size: .62rem; }
 @media (max-width: 850px) {
-  .register-screen { grid-template-columns: minmax(250px,.72fr) minmax(390px,1.28fr); }
+  .register-screen { grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); }
   .register-screen .login-visual { padding: 28px; }
   .register-screen .login-visual-copy h1 { font-size: clamp(2.5rem,6vw,3.5rem); }
 }
@@ -844,7 +844,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .login-options > a { color: #1264ff; text-decoration: none; }
 .login-submit { min-height: 42px; border-radius: 11px; font-size: .88rem; font-weight: 700; box-shadow: 0 7px 14px rgba(36,59,143,.27); }
 .guest-link { display: block; margin: 10px 0 19px; color: #52647e; font-size: .8rem; text-align: center; text-decoration: none; }
-.login-screen { display: grid; min-height: 100vh; min-height: 100svh; grid-template-columns: minmax(340px, .92fr) minmax(470px, 1.08fr); background: #f4f6fb; }
+.login-screen { display: grid; width: 100%; max-width: 100%; min-height: 100vh; min-height: 100svh; grid-template-columns: minmax(340px, .92fr) minmax(470px, 1.08fr); overflow-x: clip; background: #f4f6fb; }
 .login-visual { position: relative; display: flex; min-height: 100vh; flex-direction: column; justify-content: space-between; overflow: hidden; padding: clamp(24px,4vw,54px); background-image: linear-gradient(180deg, rgba(6,20,39,.6), rgba(6,20,39,.78)), var(--login-photo); background-position: center; background-size: cover; color: #fff; isolation: isolate; }
 .login-visual::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle at 55% 35%, transparent 0 16%, rgba(255,255,255,.08) 16.1% 16.25%, transparent 16.35% 25%, rgba(255,255,255,.07) 25.1% 25.25%, transparent 25.35%); content: ""; }
 .login-visual-kicker { max-width: 450px; margin: 0; color: rgba(255,255,255,.82); font-size: .76rem; line-height: 1.5; }
@@ -889,7 +889,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .login-panel-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #718096; font-size: .64rem; }
 .login-panel-footer a { color: #26364b; text-decoration: none; }
 @media (max-width: 850px) {
-  .login-screen { grid-template-columns: minmax(250px,.72fr) minmax(390px,1.28fr); }
+  .login-screen { grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); }
   .login-visual { padding: 28px; }
   .login-visual-copy h1 { font-size: clamp(2.5rem,6vw,3.5rem); }
   .login-panel { padding-right: 30px; padding-left: 30px; }
@@ -902,7 +902,19 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
   .login-visual-copy p { display: none; }
   .login-panel { min-height: 0; padding: 20px 22px 18px; border-radius: 24px 24px 0 0; }
   .login-panel-content { padding: 32px 0; }
+  .login-panel-content > .login-page { width: 100%; max-width: none; }
   .login-panel-footer { margin-top: auto; }
+}
+@media (max-width: 380px) {
+  .login-visual { min-height: 205px; padding: 18px; }
+  .login-visual-kicker { font-size: .7rem; }
+  .login-visual-copy h1 { font-size: clamp(2rem,9vw,2.5rem); }
+  .login-panel { padding-right: 16px; padding-left: 16px; }
+  .login-panel-header { gap: 8px; }
+  .login-brand { gap: 7px; }
+  .login-brand strong { font-size: .7rem; letter-spacing: .075em; }
+  .login-brand small { display: none; }
+  .login-header-signup { gap: 5px; font-size: .7rem; }
 }
 .demo-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: #52647e; font-size: .7rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .demo-heading::before, .demo-heading::after { content: ""; height: 1px; flex: 1; background: #dce4ef; }
