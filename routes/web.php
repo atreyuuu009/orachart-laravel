@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\ClaryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\InstallmentController;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 
 // ---------------------------------------------------------------- public
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::post('/clary/ask', [ClaryController::class, 'ask'])->middleware('throttle:30,1')->name('clary.ask');
 
 // ---------------------------------------------------------------- guests
 Route::middleware('guest')->group(function () {

@@ -1,0 +1,326 @@
+/* ---------------- Clary chat widget (fade-blue clinic UI) ---------------- */
+#clary-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .55);
+  cursor: pointer;
+  z-index: 1060;
+  background: linear-gradient(145deg, #98d8ff 0%, #499ee8 48%, #165ba1 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -5px 10px rgba(10, 52, 102, .35), 0 8px 22px rgba(22, 91, 161, .36), 0 2px 6px rgba(12, 58, 108, .22);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.35rem;
+  font-family: var(--bs-font-sans-serif, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+#clary-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .65), inset 0 -5px 10px rgba(10, 52, 102, .35), 0 12px 28px rgba(22, 91, 161, .44), 0 4px 10px rgba(12, 58, 108, .24);
+}
+#clary-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 4px 14px rgba(22, 91, 161, .3);
+}
+#clary-btn:focus-visible {
+  outline: 3px solid rgba(139, 211, 255, .9);
+  outline-offset: 3px;
+}
+#clary-btn .clary-icon-close {
+  display: none;
+  font-size: 1.15rem;
+}
+#clary-btn.is-open .clary-icon-open,
+#clary-btn.is-open .dot {
+  display: none;
+}
+#clary-btn.is-open .clary-icon-close {
+  display: inline-flex;
+}
+#clary-btn .dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(12, 58, 108, .28);
+}
+
+#clary-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 92px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  height: 530px;
+  max-height: calc(100vh - 124px);
+  z-index: 1060;
+  background: #fff;
+  color: var(--bs-body-color, #172033);
+  border-radius: 1rem;
+  border: 1px solid #c5dff8;
+  box-shadow: 0 20px 50px rgba(14, 74, 123, .22), 0 4px 16px rgba(59, 139, 226, .14);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--bs-font-sans-serif, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif);
+}
+#clary-panel.open {
+  display: flex;
+  animation: clary-pop .18s ease-out;
+}
+@keyframes clary-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.clary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  color: #fff;
+  background: linear-gradient(135deg, #3b8ee0 0%, #1a62ab 55%, #0d3e72 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, .18);
+}
+.clary-head-brand {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+}
+.clary-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: .65rem;
+  background: linear-gradient(180deg, #ffffff 0%, #ebf5ff 100%);
+  padding: .28rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-shadow: 0 2px 8px rgba(7, 42, 78, .22);
+}
+.clary-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.clary-head-text {
+  min-width: 0;
+}
+.clary-head-text b {
+  font-size: .95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  line-height: 1.2;
+  color: #fff;
+}
+.clary-status-pill {
+  font-size: .66rem;
+  font-weight: 600;
+  padding: .12rem .48rem;
+  border-radius: 999px;
+  background: rgba(219, 240, 255, .2);
+  border: 1px solid rgba(219, 240, 255, .38);
+  color: #e6f4ff;
+  letter-spacing: .01em;
+}
+.clary-head-text > span {
+  display: block;
+  font-size: .74rem;
+  color: #dff0ff;
+  opacity: .92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: .15rem;
+}
+.clary-close {
+  width: 32px;
+  height: 32px;
+  border-radius: .5rem;
+  border: 1px solid rgba(255, 255, 255, .24);
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+  font-size: .85rem;
+  transition: background-color .15s ease;
+}
+.clary-close:hover {
+  background: rgba(255, 255, 255, .26);
+}
+
+#clary-msgs {
+  flex: 1;
+  overflow-y: auto;
+  padding: .95rem;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  background: linear-gradient(180deg, #e5f2ff 0%, #f4f9ff 48%, #ffffff 100%);
+}
+#clary-panel .msg {
+  max-width: 84%;
+  padding: .6rem .85rem;
+  border-radius: .85rem;
+  font-size: .86rem;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#clary-panel .msg.bot {
+  align-self: flex-start;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f8ff 100%);
+  color: #0f2540;
+  border: 1px solid #c7e0f9;
+  border-bottom-left-radius: .25rem;
+  box-shadow: 0 2px 6px rgba(26, 98, 171, .07);
+}
+#clary-panel .msg.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #52a4eb 0%, #236fb8 100%);
+  color: #fff;
+  border-bottom-right-radius: .25rem;
+  box-shadow: 0 4px 12px rgba(35, 111, 184, .24);
+}
+#clary-panel .msg.sys {
+  align-self: center;
+  background: linear-gradient(180deg, #eef6ff 0%, #e1f0ff 100%);
+  color: #1f5c99;
+  border: 1px solid #c5dff8;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: .2rem .65rem;
+}
+#clary-panel .typing {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: .7rem .9rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f8ff 100%);
+  border: 1px solid #c7e0f9;
+  border-radius: .85rem;
+  border-bottom-left-radius: .25rem;
+  box-shadow: 0 2px 6px rgba(26, 98, 171, .07);
+}
+#clary-panel .typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b8ee0;
+  animation: clary-blink 1s infinite;
+}
+#clary-panel .typing i:nth-child(2) { animation-delay: .18s; }
+#clary-panel .typing i:nth-child(3) { animation-delay: .36s; }
+@keyframes clary-blink { 0%,100% { opacity: .28; } 50% { opacity: 1; } }
+
+#clary-panel .chips {
+  display: flex;
+  gap: .4rem;
+  padding: .55rem .85rem;
+  overflow-x: auto;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  border-top: 1px solid #dbeafa;
+  scrollbar-width: thin;
+  scrollbar-color: #b9d7f5 transparent;
+}
+#clary-panel .chips::-webkit-scrollbar {
+  height: 5px;
+}
+#clary-panel .chips::-webkit-scrollbar-thumb {
+  background: #b9d7f5;
+  border-radius: 999px;
+}
+#clary-panel .chips button {
+  flex: none;
+  border: 1px solid #bfdcf8;
+  background: linear-gradient(180deg, #f2f8ff 0%, #dff0ff 100%);
+  color: #145491;
+  font-size: .75rem;
+  font-weight: 600;
+  padding: .34rem .72rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+#clary-panel .chips button:hover {
+  background: linear-gradient(180deg, #e1f0ff 0%, #c9e4ff 100%);
+  border-color: #499ee8;
+  color: #0e4073;
+}
+
+.clary-input {
+  display: flex;
+  gap: .5rem;
+  padding: .65rem .85rem;
+  background: #fff;
+  border-top: 1px solid #dbeafa;
+}
+.clary-input input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #cfe2f7;
+  background: #f6faff;
+  color: #0f2540;
+  border-radius: .6rem;
+  padding: .55rem .8rem;
+  font: inherit;
+  font-size: .86rem;
+  outline: none;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.clary-input input::placeholder {
+  color: #849db8;
+}
+.clary-input input:focus {
+  border-color: #3b8ee0;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(59, 142, 224, .16);
+}
+.clary-input button {
+  border: 1px solid #2b79c6;
+  border-radius: .6rem;
+  background: linear-gradient(135deg, #4fa3eb 0%, #1f6bb5 100%);
+  color: #fff;
+  font-weight: 600;
+  font-size: .84rem;
+  padding: 0 .95rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  flex: none;
+  transition: filter .15s ease, box-shadow .15s ease;
+}
+.clary-input button:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 4px 12px rgba(31, 107, 181, .28);
+}
+
+@media (max-width: 560px) {
+  #clary-btn { right: 16px; bottom: 16px; width: 54px; height: 54px; }
+  #clary-panel { right: 8px; bottom: 80px; width: calc(100vw - 16px); max-height: calc(100vh - 104px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #clary-panel.open { animation: none; }
+  #clary-btn { transition: none; }
+}
