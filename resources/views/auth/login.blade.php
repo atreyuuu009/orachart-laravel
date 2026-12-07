@@ -2,11 +2,7 @@
 @section('title', 'Login')
 @section('content')
 <div class="auth-style-page login-page">
-  <nav class="register-tabs" aria-label="Account access">
-    <a class="active" href="{{ route('login') }}" aria-current="page"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Login</a>
-    <a href="{{ route('register') }}"><i class="bi bi-person-plus" aria-hidden="true"></i> Register</a>
-  </nav>
-  <h2>Welcome back</h2>
+  <h2>Sign In</h2>
   <p class="register-intro">Log in to continue to your account.</p>
   <form method="POST" action="{{ route('login.attempt') }}">@csrf
     <div class="login-field">
@@ -21,8 +17,9 @@
       <label class="remember-option"><input type="checkbox" name="remember" value="1"> <span>Remember me</span></label>
       <a href="{{ route('password.request') }}">Forgot password?</a>
     </div>
-    <button class="btn btn-primary w-100 login-submit">Log in <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+    <button class="btn btn-primary w-100 login-submit">Sign In <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
   </form>
+  <p class="login-signup-prompt">Don’t have an account yet? <a href="{{ route('register') }}">Sign Up</a></p>
   <a href="{{ route('landing') }}" class="guest-link">Continue as guest</a>
   @if (session('unverified_email'))
     <form method="POST" action="{{ route('verification.resend') }}" class="resend-verification">@csrf
