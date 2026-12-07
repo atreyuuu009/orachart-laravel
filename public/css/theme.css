@@ -796,10 +796,18 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .register-panel-content .password-match-message.is-mismatch::before { margin-right: 5px; content: "!"; }
 .register-panel-content .register-consent { margin: 12px 0 14px !important; padding: 12px 15px !important; border: 1px solid #d2e3fc; border-radius: 17px !important; background: #f2f7fd !important; font-size: .75rem; }
 .register-panel-content .register-consent > strong { color: #172033; font-size: .77rem; }
-.register-panel-content .register-consent > p { margin: 4px 0 8px; color: #66748a; font-size: .69rem; line-height: 1.45; }
-.register-panel-content .register-consent .form-check-label { color: #263b55; font-size: .68rem; }
-.register-panel-content .register-consent .form-check-input { accent-color: #1976d2; }
-.register-panel-content .privacy-open-button { color: #176dc1; }
+.register-panel-content .register-consent > p { margin: 5px 0 12px; color: #4b5d73; font-size: .78rem; line-height: 1.55; }
+.register-panel-content .register-consent .form-check { align-items: flex-start; gap: 10px; }
+.register-panel-content .register-consent .form-check-input { display: grid; width: 19px; height: 19px; flex: none; appearance: none; place-content: center; margin: 2px 0 0; border: 1.5px solid #667991; border-radius: 4px; background: #fff; opacity: 1; }
+.register-panel-content .register-consent .form-check-input::before { width: 10px; height: 6px; transform: rotate(-45deg) scale(0); transform-origin: center; border-bottom: 2px solid #fff; border-left: 2px solid #fff; content: ""; }
+.register-panel-content .register-consent .form-check-input:checked { border-color: #176dc1; background: #176dc1; }
+.register-panel-content .register-consent .form-check-input:checked::before { transform: rotate(-45deg) scale(1); }
+.register-panel-content .register-consent .form-check-input:disabled { cursor: not-allowed; }
+.register-panel-content .privacy-consent-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; min-height: 24px; color: #263b55; font-size: .75rem; line-height: 1.45; }
+.register-panel-content .register-consent .form-check-label { margin: 0; color: inherit; font-size: inherit; }
+.register-panel-content .privacy-open-button { display: inline-flex; min-height: 28px; align-items: center; padding: 3px 5px; border-radius: 5px; color: #075eaa; font-size: inherit; font-weight: 600; line-height: inherit; cursor: pointer; }
+.register-panel-content .privacy-open-button:hover { background: rgba(23,109,193,.08); }
+.register-panel-content .privacy-open-button:focus-visible { outline: 2px solid #176dc1; outline-offset: 1px; }
 .register-panel-content .register-submit { min-height: 47px; border: 0; border-radius: 999px; background: linear-gradient(180deg,#318fe7,#304cad); box-shadow: 0 9px 20px rgba(42,88,181,.2); font-size: .82rem; }
 .register-panel-content .register-error { font-size: .68rem; }
 .register-panel-footer { margin-top: 16px; color: #718096; font-size: .68rem; text-align: center; }
