@@ -20,8 +20,7 @@
           <a class="btn btn-primary nav-cta" href="{{ route('dashboard') }}">Go to my account <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a>
         @else
           <div class="landing-auth-actions">
-            <a class="landing-login-link" href="{{ route('login') }}"><i class="bi bi-person" aria-hidden="true"></i><span>Login</span></a>
-            <a class="btn nav-cta landing-register-link" href="{{ route('register') }}"><span>Register</span><span class="landing-register-arrow"><i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>
+            <a class="landing-login-link" href="{{ route('login') }}"><span>Login</span><span class="landing-login-arrow"><i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>
           </div>
         @endauth
       </div>

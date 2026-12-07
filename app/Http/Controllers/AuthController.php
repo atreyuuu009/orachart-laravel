@@ -10,6 +10,7 @@ use App\Services\PatientService;
 use App\Support\Audit;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -98,7 +99,7 @@ class AuthController extends Controller
             }],
             'birth_date' => 'required|date|before_or_equal:today|after_or_equal:1900-01-01',
             'sex' => 'nullable|in:male,female,other',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'privacy_consent' => 'accepted',
         ], [
             'privacy_consent.accepted' => 'You must accept the Data Privacy Consent to create an account.',
