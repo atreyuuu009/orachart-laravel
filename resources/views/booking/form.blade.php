@@ -307,6 +307,7 @@
 <script>
 window.BOOKING = {
     slotsUrl: @json(route('booking.slots')),
+    availableDatesUrl: @json(route('booking.available-dates')),
     holdUrl: @json(route('booking.hold')),
     toothSuggestionUrl: @json(route('booking.tooth-suggestion')),
     durationRules: @json($durationRules ?? []),

@@ -185,6 +185,68 @@ class BookingController extends Controller
         return response()->json($result);
     }
 
+    public function availableDates(Request $request)
+    {
+        $v = $request->validate($this->factorRules() + [
+            'month' => 'required|date_format:Y-m',
+            'service_id' => 'nullable|exists:svc_services,service_id',
+            'dentist_id' => 'nullable|exists:usr_dentists,dentist_id',
+            'emergency' => 'nullable|boolean',
+            'exclude' => 'nullable|integer',
+        ]);
+
+        $monthStart = Carbon::createFromFormat('Y-m', $v['month'])->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $today = today();
+
+        if ($monthEnd->lt($today)) {
+            return response()->json(['dates' => []]);
+        }
+
+        $cursor = $monthStart->lt($today) ? $today->copy() : $monthStart->copy();
+        $dates = [];
+
+        if (! empty($v['service_id'])) {
+            $exclude = isset($v['exclude']) ? (int) $v['exclude'] : null;
+            $svc = $this->serviceForSlot($request, (int) $v['service_id'], $exclude);
+            $dentistId = isset($v['dentist_id']) ? (int) $v['dentist_id'] : null;
+            $emergency = (bool) ($v['emergency'] ?? false);
+            $clinicSide = $this->clinicSide($request);
+            $factors = $this->factorsFor($svc, $v, $clinicSide);
+            $sessionId = $request->session()->getId();
+
+            while ($cursor->lte($monthEnd)) {
+                $result = $this->availability->slots(
+                    $svc, $cursor, $dentistId, $emergency,
+                    $exclude, $sessionId, false, $clinicSide, $factors
+                );
+                $hasOpen = collect($result['slots'])->contains(fn ($s) => ($s['state'] ?? '') === 'open');
+                if ($hasOpen) {
+                    $dates[] = $cursor->toDateString();
+                }
+                $cursor->addDay();
+            }
+        } else {
+            $nowMinutes = (int) now()->diffInMinutes(today(), true);
+            while ($cursor->lte($monthEnd)) {
+                $windows = $this->availability->clinicWindows($cursor);
+                if ($windows) {
+                    if ($cursor->isToday()) {
+                        $stillOpen = collect($windows)->contains(fn ($w) => $w[1] > $nowMinutes);
+                        if ($stillOpen) {
+                            $dates[] = $cursor->toDateString();
+                        }
+                    } else {
+                        $dates[] = $cursor->toDateString();
+                    }
+                }
+                $cursor->addDay();
+            }
+        }
+
+        return response()->json(['dates' => $dates]);
+    }
+
     public function hold(Request $request)
     {
         $v = $request->validate($this->factorRules() + [

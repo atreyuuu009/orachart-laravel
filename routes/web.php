@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
 
     // booking JSON (used by public/js/booking.js)
     Route::get('/booking/slots', [BookingController::class, 'slots'])->name('booking.slots');
+    Route::get('/booking/available-dates', [BookingController::class, 'availableDates'])->name('booking.available-dates');
     Route::post('/booking/hold', [BookingController::class, 'hold'])->name('booking.hold');
     Route::get('/booking/tooth-suggestion', [BookingController::class, 'toothSuggestion'])->name('booking.tooth-suggestion');
 
