@@ -7,6 +7,7 @@ use App\Models\Dentist;
 use App\Models\HealthProfile;
 use App\Models\LabRequest;
 use App\Models\Patient;
+use App\Models\OdoConditionCode;
 use App\Models\Payment;
 use App\Models\PatientAttachment;
 use App\Models\Prescription;
@@ -199,6 +200,9 @@ class PatientController extends Controller
         }
         return view('patients.show', [
             'patient' => $patient, 'records' => $records, 'consents' => $consents,
+            'odontogramConditions' => $user->hasRole('patient')
+                ? OdoConditionCode::where('is_active', 1)->orderBy('category')->orderBy('label')->get()
+                : collect(),
             'outstandingPayments' => $user->hasRole('clinic_staff', 'dentist') ? Payment::where('patient_id', $patient->patient_id)->where('balance_amount', '>', 0)->orderByDesc('payment_date')->get() : collect(),
             'appointments' => $user->hasRole('admin', 'clinic_staff') ? $patient->appointments()->with('dentist.user', 'service')->orderByDesc('start_at')->limit(20)->get() : collect(),
             'canEditIdentity' => $user->hasRole('admin', 'clinic_staff', 'dentist', 'patient'),
@@ -407,6 +411,12 @@ class PatientController extends Controller
     {
         abort_unless((int) $patient->patient_id === (int) $attachment->patient_id, 404);
         abort_unless($request->user()->hasRole('admin', 'clinic_staff', 'dentist'), 403);
+        return $this->streamAttachment($request, $patient, $attachment, 'inline');
+    }
+
+    public function viewOwnAttachment(Request $request, PatientAttachment $attachment)
+    {
+        $patient = Patient::withTrashed()->findOrFail($attachment->patient_id);
         return $this->streamAttachment($request, $patient, $attachment, 'inline');
     }
 

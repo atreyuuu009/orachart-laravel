@@ -40,6 +40,11 @@
   <li class="nav-item" role="presentation"><button class="nav-link" id="health-profile-tab" data-bs-toggle="tab" data-bs-target="#health-profile-pane" type="button" role="tab" aria-controls="health-profile-pane" aria-selected="false">Health profile</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="dental-records-tab" data-bs-toggle="tab" data-bs-target="#dental-records-pane" type="button" role="tab" aria-controls="dental-records-pane" aria-selected="false">Dental records</button></li>
   <li class="nav-item" role="presentation"><button class="nav-link" id="privacy-consent-tab" data-bs-toggle="tab" data-bs-target="#privacy-consent-pane" type="button" role="tab" aria-controls="privacy-consent-pane" aria-selected="false">Data privacy consent</button></li>
+  @if($me->hasRole('patient'))
+    <li class="nav-item" role="presentation"><button class="nav-link" id="odontogram-tab" data-bs-toggle="tab" data-bs-target="#odontogram-pane" type="button" role="tab" aria-controls="odontogram-pane" aria-selected="false">Odontogram</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="prescriptions-tab" data-bs-toggle="tab" data-bs-target="#prescriptions-pane" type="button" role="tab" aria-controls="prescriptions-pane" aria-selected="false">Prescription</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="lab-requests-tab" data-bs-toggle="tab" data-bs-target="#lab-requests-pane" type="button" role="tab" aria-controls="lab-requests-pane" aria-selected="false">Lab / scan request</button></li>
+  @endif
 </ul>
 
 <div class="tab-content" id="patientRecordTabContent">
@@ -175,6 +180,59 @@
 
 </div></div>
 
+@if($me->hasRole('patient'))
+<div class="tab-pane fade" id="odontogram-pane" role="tabpanel" aria-labelledby="odontogram-tab" tabindex="0">
+  @include('partials.odontogram-chart', [
+    'canEdit' => false,
+    'conditions' => $odontogramConditions,
+    'selected' => $patient->patient_id,
+    'visitRecordId' => null,
+    'patientReadOnly' => true,
+    'findingsEndpoint' => route('patients.own.odontogram.findings', $patient),
+  ])
+</div>
+
+<div class="tab-pane fade" id="prescriptions-pane" role="tabpanel" aria-labelledby="prescriptions-tab" tabindex="0">
+  <div class="row g-3">
+    @php $prescriptionVisits = $records->filter(fn ($record) => $record->prescriptions->isNotEmpty()); @endphp
+    @forelse($prescriptionVisits as $record)
+      <div class="col-12"><section class="card">
+        <div class="card-header bg-white fw-semibold">{{ $record->visit_date?->format('F j, Y') ?? 'Visit' }} <span class="small fw-normal text-secondary">· {{ $record->dentist?->name ?? 'Dentist' }}</span></div>
+        <div class="card-body">
+          @foreach($record->prescriptions as $rx)<div class="border rounded p-3 mb-2 small">
+            <div class="fw-semibold">{{ $rx->medication_name }}</div>
+            <div class="text-secondary">{{ collect([$rx->dosage, $rx->frequency, $rx->duration])->filter()->join(' · ') ?: 'No dosage details' }}</div>
+            @if($rx->instructions)<div class="mt-1">{{ $rx->instructions }}</div>@endif
+          </div>@endforeach
+        </div>
+      </section></div>
+    @empty
+      <div class="col-12"><p class="text-secondary small">No prescriptions have been recorded.</p></div>
+    @endforelse
+  </div>
+</div>
+
+<div class="tab-pane fade" id="lab-requests-pane" role="tabpanel" aria-labelledby="lab-requests-tab" tabindex="0">
+  <div class="row g-3">
+    @php $labRequestVisits = $records->filter(fn ($record) => $record->labRequests->isNotEmpty()); @endphp
+    @forelse($labRequestVisits as $record)
+      <div class="col-12"><section class="card">
+        <div class="card-header bg-white fw-semibold">{{ $record->visit_date?->format('F j, Y') ?? 'Visit' }} <span class="small fw-normal text-secondary">· {{ $record->dentist?->name ?? 'Dentist' }}</span></div>
+        <div class="card-body">
+          @foreach($record->labRequests as $lab)<div class="border rounded p-3 mb-2 small">
+            <div class="fw-semibold">{{ $lab->scan_type }}</div>
+            <div class="text-secondary">Status: {{ ucfirst(str_replace('_', ' ', $lab->status)) }}</div>
+            @if($lab->reason)<div class="mt-1">{{ $lab->reason }}</div>@endif
+          </div>@endforeach
+        </div>
+      </section></div>
+    @empty
+      <div class="col-12"><p class="text-secondary small">No lab or scan requests have been recorded.</p></div>
+    @endforelse
+  </div>
+</div>
+@endif
+
 <div class="tab-pane fade" id="attachments-pane" role="tabpanel" aria-labelledby="attachments-tab" tabindex="0">
 <div class="row g-3">
 @if($canUpload)<div class="col-12"><section class="card">
@@ -193,9 +251,23 @@
   <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center"><span><i class="bi bi-paperclip me-2"></i>Attachments</span><span class="small fw-normal text-secondary">{{ $patient->attachments->count() }} total</span></div>
   <div class="card-body">
     @forelse($patient->attachments as $file)
-    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-      <div><span class="badge text-bg-light">{{ str_replace('_',' ',$file->attachment_type) }}</span> {{ $file->original_file_name }}<div class="small text-secondary">{{ $file->created_at?->format('M j, Y') }}</div></div>
-      <div class="d-flex gap-2">@unless($me->hasRole('patient'))<a class="btn btn-sm btn-outline-primary" href="{{ route('patients.attachments.view',['patient'=>$patient->patient_id,'attachment'=>$file->attachment_id]) }}" target="_blank" rel="noopener">View</a>@endunless<a class="btn btn-sm btn-outline-secondary" href="{{ $me->hasRole('patient') ? route('patients.attachments.download',['attachment'=>$file->attachment_id]) : route('patients.attachments.download.clinic',['patient'=>$patient->patient_id,'attachment'=>$file->attachment_id]) }}">Download</a></div>
+    <div class="border-bottom py-3">
+      <div class="d-flex justify-content-between align-items-center gap-3">
+        <div><span class="badge text-bg-light">{{ str_replace('_',' ',$file->attachment_type) }}</span> {{ $file->original_file_name }}<div class="small text-secondary">{{ $file->created_at?->format('M j, Y') }}</div></div>
+        <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ $me->hasRole('patient') ? route('patients.attachments.download',['attachment'=>$file->attachment_id]) : route('patients.attachments.download.clinic',['patient'=>$patient->patient_id,'attachment'=>$file->attachment_id]) }}">Download</a></div>
+      </div>
+      @if(str_starts_with((string) $file->mime_type, 'image/'))
+        @php
+          $previewUrl = $me->hasRole('patient')
+            ? route('patients.attachments.view.own', ['attachment' => $file->attachment_id])
+            : route('patients.attachments.view', ['patient' => $patient->patient_id, 'attachment' => $file->attachment_id]);
+        @endphp
+        <div class="d-flex justify-content-center mt-3">
+          <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="d-inline-block" aria-label="Open {{ $file->original_file_name }}">
+            <img src="{{ $previewUrl }}" alt="Preview of {{ $file->original_file_name }}" class="img-fluid rounded border" style="max-height: 360px; object-fit: contain;">
+          </a>
+        </div>
+      @endif
     </div>
     @empty
     <p class="small text-secondary mb-0">No attachments.</p>

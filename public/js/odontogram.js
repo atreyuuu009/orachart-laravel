@@ -175,7 +175,7 @@
       selectInViewer();
       return;
     }
-    const d = await api(cfg.findingsUrl + '/' + patientId + '/findings');
+    const d = await api(cfg.findingsEndpoint || (cfg.findingsUrl + '/' + patientId + '/findings'));
     findings = d.findings;
     $('patientInfo').innerHTML = '<strong>' + esc(d.patient.name) + '</strong> · ' + esc(d.patient.code) + ' · Age ' + d.patient.age + (d.patient.sex ? ' · ' + esc(d.patient.sex) : '');
     if (d.patient.age < 13 && $('showPrimary')) $('showPrimary').checked = true;
