@@ -11,7 +11,7 @@
 
   const $ = (id) => document.getElementById(id);
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-  const noteFields = ['chief_complaint', 'diagnosis', 'clinical_notes', 'height_cm', 'weight_kg'];
+  const noteFields = ['chief_complaint', 'diagnosis', 'clinical_notes'];
   let savingNotes = false;
   let notesSaveQueued = false;
 

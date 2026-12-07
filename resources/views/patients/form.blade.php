@@ -57,8 +57,6 @@
     <div class="row g-3">
       <div class="col-12"><h3 class="h6 mb-0">Medical information</h3></div>
       <div class="col-md-4"><label class="form-label" for="blood_type">Blood type</label><select id="blood_type" class="form-select" name="blood_type">@foreach(['unknown','A+','A-','B+','B-','AB+','AB-','O+','O-'] as $blood)<option value="{{ $blood }}" @selected(old('blood_type',$healthProfile?->blood_type ?? 'unknown')===$blood)>{{ strtoupper($blood)==='UNKNOWN'?'Unknown':$blood }}</option>@endforeach</select></div>
-      <div class="col-md-4"><label class="form-label" for="height_cm">Height (cm)</label><input id="height_cm" type="number" step="0.01" min="0" max="999.99" name="height_cm" class="form-control" value="{{ old('height_cm',$healthProfile?->height_cm) }}" placeholder="e.g. 170"></div>
-      <div class="col-md-4"><label class="form-label" for="weight_kg">Weight (kg)</label><input id="weight_kg" type="number" step="0.01" min="0" max="999.99" name="weight_kg" class="form-control" value="{{ old('weight_kg',$healthProfile?->weight_kg) }}" placeholder="e.g. 65"></div>
       @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)
         <div class="col-12"><label class="form-label" for="{{ $field }}">{{ $label }}</label><textarea id="{{ $field }}" class="form-control" rows="2" name="{{ $field }}">{{ old($field,$healthProfile?->$field) }}</textarea></div>
       @endforeach

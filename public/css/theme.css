@@ -1333,6 +1333,10 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
   padding: 16px 0;
   border-bottom: 1px solid #E3E6EF;
 }
+.proc-notes-card {
+  background: #FFFBEA;
+  border-color: #F1E6B8;
+}
 .proc-emerg-card {
   background: #FDF3F3;
   border-color: #F1CFCF;

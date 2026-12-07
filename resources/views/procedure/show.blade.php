@@ -334,25 +334,9 @@
           <div class="proc-k">Dentist</div>
           <div class="proc-v">{{ $appointment->dentist?->name ?? 'Unassigned' }}</div>
         </div>
-        <div>
-          <div class="proc-k">Height (cm)</div>
-          @if ($readOnly)
-            <div class="proc-v">{{ filled($hp?->height_cm) ? $hp->height_cm : '—' }}</div>
-          @else
-            <input class="proc-input" id="height_cm" name="height_cm" type="number" step="0.01" min="0" max="999.99" value="{{ old('height_cm', $hp?->height_cm) }}" placeholder="e.g. 170">
-          @endif
-        </div>
-        <div>
-          <div class="proc-k">Weight (kg)</div>
-          @if ($readOnly)
-            <div class="proc-v">{{ filled($hp?->weight_kg) ? $hp->weight_kg : '—' }}</div>
-          @else
-            <input class="proc-input" id="weight_kg" name="weight_kg" type="number" step="0.01" min="0" max="999.99" value="{{ old('weight_kg', $hp?->weight_kg) }}" placeholder="e.g. 65">
-          @endif
-        </div>
       </div>
 
-      <div class="proc-card {{ $appointment->is_emergency ? 'proc-emerg-card' : '' }}" style="gap:12px;">
+      <div class="proc-card proc-notes-card {{ $appointment->is_emergency ? 'proc-emerg-card' : '' }}" style="gap:12px;">
         <div class="d-flex align-items-center gap-2">
           <h2 style="{{ $appointment->is_emergency ? 'color:#8E2222;' : '' }}">Patient notes</h2>
           @if ($appointment->is_emergency)
