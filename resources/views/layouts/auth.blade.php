@@ -2,7 +2,7 @@
 @section('body')
 @if (request()->routeIs('login'))
 <main class="login-screen">
-  <aside class="login-visual" style="--login-photo: url('{{ asset('images/clinic-interior.webp') }}')">
+  <aside class="login-visual" style="--login-photo: url('{{ asset('images/clinic-reception.jpg.jpg') }}')">
     <p class="login-visual-kicker">Dental care made simple — book, manage and track your visits online.</p>
     <div class="login-visual-copy">
       <h1>Your smile,<br>our priority.</h1>
