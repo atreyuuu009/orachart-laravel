@@ -189,6 +189,155 @@
 
   [dateInput, dentist, emergency].forEach((el) => el && el.addEventListener('change', loadSlots));
 
+  // custom preferred-date calendar (disables dates with no open slots)
+  const dateWrap = $('datePickerWrap'), dateTrigger = $('dateTrigger'), dateDisplay = $('dateDisplay'),
+        calPopover = $('dateCalendarPopover'), calPrev = $('calPrevMonth'), calNext = $('calNextMonth'),
+        calMonthLabel = $('calMonthLabel'), calGrid = $('calDaysGrid'), calStatus = $('calStatusText'),
+        calClear = $('calClearBtn');
+  if (dateWrap && dateTrigger && calPopover && calGrid && dateInput) {
+    const todayIso = dateWrap.dataset.today || new Date().toISOString().slice(0, 10);
+    const [todayY, todayM] = todayIso.split('-').map(Number);
+    const initParts = /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) ? dateInput.value.split('-').map(Number) : [todayY, todayM];
+    let viewY = initParts[0], viewM = initParts[1];
+    let calOpen = false, calToken = 0;
+    const monthCache = new Map();
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const monthKey = (y, m) => `${y}-${pad2(m)}`;
+    const formatDisplayDate = (iso) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    const syncDateDisplay = () => {
+      const formatted = formatDisplayDate(dateInput.value);
+      dateDisplay.textContent = formatted || 'Select a date';
+      dateDisplay.classList.toggle('is-placeholder', !formatted);
+    };
+    const setCalOpen = (open) => {
+      calOpen = open;
+      calPopover.classList.toggle('d-none', !open);
+      dateTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) loadMonth(viewY, viewM);
+    };
+    const renderCalendar = (y, m, availableSet, loading = false) => {
+      const monthStart = new Date(y, m - 1, 1);
+      calMonthLabel.textContent = monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      calPrev.disabled = (y < todayY) || (y === todayY && m <= todayM);
+
+      const firstDow = monthStart.getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const cells = [];
+
+      for (let i = 0; i < firstDow; i++) {
+        const blank = document.createElement('span');
+        blank.className = 'booking-cal-day is-outside';
+        blank.setAttribute('aria-hidden', 'true');
+        cells.push(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${y}-${pad2(m)}-${pad2(day)}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(day);
+        btn.className = 'booking-cal-day';
+        if (iso === todayIso) btn.classList.add('is-today');
+        if (iso === dateInput.value) btn.classList.add('is-selected');
+
+        const isOpen = !loading && availableSet && availableSet.has(iso);
+        if (isOpen) {
+          btn.addEventListener('click', () => {
+            dateInput.value = iso;
+            syncDateDisplay();
+            setCalOpen(false);
+            dateInput.dispatchEvent(new Event('change'));
+          });
+        } else {
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
+          btn.classList.add('is-unavailable');
+        }
+        cells.push(btn);
+      }
+
+      calGrid.replaceChildren(...cells);
+      if (calStatus) {
+        if (loading) calStatus.textContent = 'Checking available dates…';
+        else if (!availableSet || availableSet.size === 0) calStatus.textContent = 'No available dates this month.';
+        else calStatus.textContent = 'Unavailable dates have no open times.';
+      }
+    };
+
+    const loadMonth = async (y, m) => {
+      const key = monthKey(y, m);
+      if (monthCache.has(key)) {
+        renderCalendar(y, m, monthCache.get(key), false);
+        return;
+      }
+      renderCalendar(y, m, null, true);
+      if (!cfg.availableDatesUrl) return;
+      const token = ++calToken;
+      const p = new URLSearchParams({ month: key, emergency: emergency && emergency.checked ? 1 : 0 });
+      if (serviceId && serviceId.value) p.set('service_id', serviceId.value);
+      if (dentist && dentist.value) p.set('dentist_id', dentist.value);
+      if (cfg.exclude) p.set('exclude', cfg.exclude);
+      Object.entries(factorsPayload()).forEach(([k, v]) => p.set(k, v));
+
+      try {
+        const res = await fetch(`${cfg.availableDatesUrl}?${p}`, { headers: { Accept: 'application/json' } });
+        if (token !== calToken) return;
+        if (!res.ok) {
+          renderCalendar(y, m, new Set(), false);
+          if (calStatus) calStatus.textContent = 'Could not load available dates.';
+          return;
+        }
+        const data = await res.json();
+        const set = new Set(Array.isArray(data.dates) ? data.dates : []);
+        monthCache.set(key, set);
+        renderCalendar(y, m, set, false);
+      } catch (_) {
+        if (token !== calToken) return;
+        renderCalendar(y, m, new Set(), false);
+        if (calStatus) calStatus.textContent = 'Network error loading dates.';
+      }
+    };
+
+    const invalidateCalendar = () => {
+      monthCache.clear();
+      if (calOpen) loadMonth(viewY, viewM);
+    };
+
+    dateTrigger.addEventListener('click', () => setCalOpen(!calOpen));
+    calPrev.addEventListener('click', () => {
+      if (calPrev.disabled) return;
+      viewM--;
+      if (viewM < 1) { viewM = 12; viewY--; }
+      loadMonth(viewY, viewM);
+    });
+    calNext.addEventListener('click', () => {
+      viewM++;
+      if (viewM > 12) { viewM = 1; viewY++; }
+      loadMonth(viewY, viewM);
+    });
+    calClear && calClear.addEventListener('click', () => {
+      dateInput.value = '';
+      syncDateDisplay();
+      setCalOpen(false);
+      dateInput.dispatchEvent(new Event('change'));
+    });
+    document.addEventListener('click', (e) => {
+      if (calOpen && !dateWrap.contains(e.target)) setCalOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && calOpen) { setCalOpen(false); dateTrigger.focus(); }
+    });
+
+    [dentist, emergency].forEach((el) => el && el.addEventListener('change', invalidateCalendar));
+    window.addEventListener('booking:filters-changed', invalidateCalendar);
+    syncDateDisplay();
+  }
+
   // emergency box
   const eBox = $('emergencyBox'), eCard = $('emergencyCard');
   const syncEmergency = () => {
@@ -219,6 +368,7 @@
       syncProcPicked();
       syncFactorFields();
       updateSummary();
+      window.dispatchEvent(new Event('booking:filters-changed'));
       loadSlots();
     };
     $('procOk').addEventListener('click', () => { const r = document.querySelector('input[name=proc_pick]:checked'); if (r) apply(r); });
@@ -236,7 +386,7 @@
       const el = $(id);
       if (!el) return;
       el.addEventListener('input', syncEstimate);
-      el.addEventListener('change', () => { syncEstimate(); if (dateInput.value) loadSlots(); });
+      el.addEventListener('change', () => { syncEstimate(); window.dispatchEvent(new Event('booking:filters-changed')); if (dateInput.value) loadSlots(); });
     });
   }
 
@@ -336,6 +486,7 @@
 
   form.addEventListener('submit', (e) => {
     if (!serviceId.value) { e.preventDefault(); alert('Please select a procedure.'); }
+    else if (!dateInput.value) { e.preventDefault(); alert('Please pick a preferred date.'); $('dateTrigger')?.focus(); }
     else if (!timeInput.value) { e.preventDefault(); alert('Please pick an available time.'); }
   });
 

@@ -278,6 +278,20 @@
             </div>
 
             <div class="rec-field-group">
+              <div class="rec-group-title">Height and weight</div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small mb-1" for="record-height-cm">Height (cm)</label>
+                  <input id="record-height-cm" type="number" step="0.01" min="0" max="999.99" class="form-control form-control-sm rec-input" name="height_cm" value="{{ old('height_cm', $hp?->height_cm) }}" placeholder="e.g. 170">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1" for="record-weight-kg">Weight (kg)</label>
+                  <input id="record-weight-kg" type="number" step="0.01" min="0" max="999.99" class="form-control form-control-sm rec-input" name="weight_kg" value="{{ old('weight_kg', $hp?->weight_kg) }}" placeholder="e.g. 65">
+                </div>
+              </div>
+            </div>
+
+            <div class="rec-field-group">
               <div class="rec-group-title">Dental history</div>
               <label class="form-label small mb-1" for="record-oral-history">Oral / dental history</label>
               <textarea id="record-oral-history" class="form-control form-control-sm rec-input" rows="2" name="oral_history" placeholder="Previous procedures, sensitivity, or notes">{{ old('oral_history', $hp?->oral_history) }}</textarea>
@@ -318,6 +332,19 @@
                 <div class="rec-kv-value {{ filled($hp?->$field) ? '' : 'rec-kv-muted' }}">{!! nl2br(e($hp?->$field ?: '—')) !!}</div>
               </div>
             @endforeach
+          </div>
+          <div class="rec-field-group">
+            <div class="rec-group-title">Height and weight</div>
+            <div class="row g-2">
+              <div class="col-6">
+                <div class="rec-kv-label">Height</div>
+                <div class="rec-kv-value {{ filled($hp?->height_cm) ? '' : 'rec-kv-muted' }}">{{ filled($hp?->height_cm) ? $hp->height_cm.' cm' : '—' }}</div>
+              </div>
+              <div class="col-6">
+                <div class="rec-kv-label">Weight</div>
+                <div class="rec-kv-value {{ filled($hp?->weight_kg) ? '' : 'rec-kv-muted' }}">{{ filled($hp?->weight_kg) ? $hp->weight_kg.' kg' : '—' }}</div>
+              </div>
+            </div>
           </div>
           <div class="rec-field-group">
             <div class="rec-group-title">Dental history</div>
