@@ -2,13 +2,15 @@
 
 @section('title', 'Billing')
 @section('page_title', 'Billing')
-@section('page_subtitle', 'Completed procedures waiting for a bill, plus recently issued receipts.')
+@section('page_subtitle', 'Completed procedures waiting for a bill, manual bills, and recently issued receipts.')
+@section('page_actions')
+  <a class="btn btn-primary" href="{{ route('billing.create') }}"><i class="bi bi-plus-lg me-1"></i>Record bill</a>
+@endsection
 
 @section('content')
 <div class="card mb-4">
   <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
     <span><i class="bi bi-hourglass-split me-2"></i>Needs billing ({{ $needsBilling->total() }})</span>
-    <a class="small" href="{{ route('dashboard') }}">Back to dashboard</a>
   </div>
   <div class="table-responsive">
     <table class="table align-middle mb-0">
@@ -52,7 +54,7 @@
 <div class="mt-3 mb-4">{{ $needsBilling->links('pagination::bootstrap-5') }}</div>
 
 <div class="card">
-  <div class="card-header bg-white fw-bold"><i class="bi bi-receipt-cutoff me-2"></i>Recently billed appointments</div>
+  <div class="card-header bg-white fw-bold"><i class="bi bi-receipt-cutoff me-2"></i>Recent bills</div>
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead>
@@ -78,13 +80,11 @@
             <td class="text-end {{ $payment->balance_amount > 0 ? 'text-danger fw-semibold' : 'text-success' }}">₱{{ number_format((float) $payment->balance_amount, 2) }}</td>
             <td>{{ $payment->receipt?->receipt_number ?? '—' }}</td>
             <td class="text-end">
-              @if ($payment->appointment)
-                <a class="btn btn-sm btn-outline-primary" href="{{ route('billing.receipt', $payment->appointment) }}">View receipt</a>
-              @endif
+              <a class="btn btn-sm btn-outline-primary" href="{{ route('payments.show', $payment) }}">Open</a>
             </td>
           </tr>
         @empty
-          <tr><td colspan="8" class="text-center text-secondary py-4">No appointments have been billed yet.</td></tr>
+          <tr><td colspan="8" class="text-center text-secondary py-4">No bills have been recorded yet.</td></tr>
         @endforelse
       </tbody>
     </table>

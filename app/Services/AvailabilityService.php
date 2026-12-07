@@ -28,6 +28,17 @@ use Illuminate\Support\Collection;
  */
 class AvailabilityService
 {
+    private DurationResolver $durations;
+
+    /**
+     * Resolver is optional so older code/tests that do `new AvailabilityService()`
+     * keep working; the container injects it in normal app usage.
+     */
+    public function __construct(?DurationResolver $durations = null)
+    {
+        $this->durations = $durations ?? app(DurationResolver::class);
+    }
+
     public function clinicWindows(Carbon $day): array
     {
         $ov = ScheduleOverride::whereNull('dentist_id')->where('override_date', $day->toDateString())->first();
@@ -55,18 +66,26 @@ class AvailabilityService
     /**
      * @return array{closed:bool,message:?string,slots:array<int,array{time:string,label:string,state:string,dentist_id:?int}>}
      */
-    public function slots(Service $svc, Carbon $date, ?int $dentistId = null, bool $emergency = false, ?int $excludeAppointmentId = null, ?string $sessionId = null, bool $isClosureReschedule = false, bool $ignoreNotice = false): array
+    public function slots(Service $svc, Carbon $date, ?int $dentistId = null, bool $emergency = false, ?int $excludeAppointmentId = null, ?string $sessionId = null, bool $isClosureReschedule = false, bool $ignoreNotice = false, array $factors = [], ?int $durationOverride = null): array
     {
         $day = $date->copy()->startOfDay();
         $dayEnd = $day->copy()->endOfDay();
         $dow = $day->dayOfWeek;
 
-        if (! $isClosureReschedule && $excludeAppointmentId) {
-            $ex = Appointment::find($excludeAppointmentId);
-            if ($ex && $ex->needs_reschedule) {
-                $isClosureReschedule = true;
+        $excluded = $excludeAppointmentId ? Appointment::find($excludeAppointmentId) : null;
+        if (! $isClosureReschedule && $excluded && $excluded->needs_reschedule) {
+            $isClosureReschedule = true;
+        }
+
+        // When moving an existing appointment, the offered slots must use the
+        // length that appointment actually has, not the service's current base.
+        if ($durationOverride === null && $excluded) {
+            $derived = $excluded->treatment_minutes;
+            if ($derived > 0) {
+                $durationOverride = $derived;
             }
         }
+
         $bypassNoticeAndCap = $emergency || $isClosureReschedule;
         $bypassNotice = $bypassNoticeAndCap || $ignoreNotice;
 
@@ -79,7 +98,9 @@ class AvailabilityService
         $step = Settings::int('slot_interval_minutes') ?: 30;
         $before = Settings::int('buffer_before_minutes');
         $after = Settings::int('buffer_after_minutes');
-        $dur = (int) $svc->duration_minutes ?: 30;
+        $dur = $durationOverride !== null
+            ? max(1, (int) $durationOverride)
+            : $this->durations->resolve($svc, $factors);
         $ids = $pool->pluck('dentist_id')->all();
         $mins = fn (Carbon $t) => max(0, min(1440, intdiv($t->getTimestamp() - $day->getTimestamp(), 60)));
 
@@ -158,6 +179,39 @@ class AvailabilityService
         }
 
         return ['closed' => false, 'message' => null, 'slots' => $out];
+    }
+
+    /**
+     * Clinic hours ∩ one dentist's hours for a day. Used by the manual
+     * "adjust duration" check; the slot engine uses a bulk-loaded variant.
+     *
+     * @return array<int,array{0:int,1:int}>
+     */
+    public function windowsForDentist(Dentist $dentist, Carbon $date): array
+    {
+        $day = $date->copy()->startOfDay();
+        $clinic = $this->clinicWindows($day);
+        if (! $clinic) {
+            return [];
+        }
+
+        $override = ScheduleOverride::where('dentist_id', $dentist->dentist_id)
+            ->where('override_date', $day->toDateString())->first();
+
+        if ($override) {
+            $windows = ($override->is_closed || ! $override->start_time || ! $override->end_time)
+                ? []
+                : [[Calc::parse($override->start_time), Calc::parse($override->end_time)]];
+        } else {
+            $schedule = DentistSchedule::where('dentist_id', $dentist->dentist_id)
+                ->where('is_active', 1)->where('day_of_week', $day->dayOfWeek)->get();
+
+            $windows = $schedule->isEmpty()
+                ? $clinic
+                : $schedule->map(fn ($row) => [Calc::parse($row->start_time), Calc::parse($row->end_time)])->all();
+        }
+
+        return Calc::intersect($windows, $clinic);
     }
 
     /** Reserved emergency window for this dentist? Released shortly before the slot if still unused. */

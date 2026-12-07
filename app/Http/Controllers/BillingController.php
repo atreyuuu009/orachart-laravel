@@ -4,21 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\Discount;
+use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\Service;
 use App\Services\BillingService;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Task 3: billing for a finished procedure.
+ * Billing: the single place bills are created — for a completed appointment
+ * (auto-filled from the visit) or manually for any patient.
  *
- * Staff and admins bill completed appointments. Dentists and patients have no
- * access to this screen.
+ * PaymentService writes the pay_* rows; cash verifies instantly while other
+ * methods wait in /payments for verification. Staff and admins only.
  */
 class BillingController extends Controller
 {
-    private const METHODS = ['cash', 'gcash', 'bank_transfer', 'card', 'other'];
+    private const METHODS = ['cash', 'gcash', 'bank_transfer', 'card', 'hmo', 'other'];
 
     public function index(Request $request)
     {
@@ -32,12 +35,37 @@ class BillingController extends Controller
             ->paginate(20);
 
         $recentPayments = Payment::with(['patient', 'appointment.service', 'receipt'])
-            ->whereNotNull('appointment_id')
             ->orderByDesc('payment_id')
             ->limit(10)
             ->get();
 
         return view('billing.index', compact('needsBilling', 'recentPayments'));
+    }
+
+    /** Manual bill: any patient, no appointment attached. */
+    public function create(Request $request, BillingService $billing)
+    {
+        $this->authorizeBilling($request);
+
+        return view('billing.show', [
+            'appointment' => null,
+            'patient' => null,
+            'patients' => Patient::orderBy('last_name')->orderBy('first_name')->get(),
+            'items' => filled(old('items')) ? $billing->presentItems(old('items')) : [],
+            'serviceOptions' => $this->serviceOptions(),
+            'discounts' => Discount::where('is_active', 1)->orderBy('discount_name')->get(),
+        ]);
+    }
+
+    public function storeManual(Request $request, PaymentService $payments)
+    {
+        $this->authorizeBilling($request);
+
+        $payment = $payments->create($this->validateBill($request, true), (int) $request->user()->user_id);
+
+        return redirect()
+            ->route('payments.show', $payment)
+            ->with('status', $this->storedMessage($payment));
     }
 
     public function show(Request $request, Appointment $appointment, BillingService $billing)
@@ -53,22 +81,69 @@ class BillingController extends Controller
 
         $existing = Payment::where('appointment_id', $appointment->appointment_id)->first();
         if ($existing) {
-            if ($existing->receipt()->exists()) {
-                return redirect()
-                    ->route('billing.receipt', $appointment)
-                    ->with('status', 'This appointment is already billed. Its receipt is shown below.');
-            }
-
             return redirect()
-                ->route('billing.index')
-                ->withErrors(['appointment' => 'This appointment has already been billed.']);
+                ->route('payments.show', $existing)
+                ->with('status', 'This appointment has already been billed.');
         }
 
         $items = filled(old('items'))
             ? $billing->presentItems(old('items'))
             : $billing->autofillItems($appointment);
 
-        $serviceOptions = Service::where('is_active', 1)
+        return view('billing.show', [
+            'appointment' => $appointment,
+            'patient' => $appointment->patient,
+            'patients' => null,
+            'items' => $items,
+            'serviceOptions' => $this->serviceOptions(),
+            'discounts' => Discount::where('is_active', 1)->orderBy('discount_name')->get(),
+        ]);
+    }
+
+    public function store(Request $request, Appointment $appointment, PaymentService $payments)
+    {
+        $this->authorizeBilling($request);
+
+        if (Payment::where('appointment_id', $appointment->appointment_id)->exists()) {
+            return back()
+                ->withInput()
+                ->withErrors(['appointment' => 'This appointment has already been billed. Open the bill instead.']);
+        }
+
+        $data = $this->validateBill($request, false);
+        $data['patient_id'] = $appointment->patient_id;
+        $data['appointment_id'] = $appointment->appointment_id;
+
+        $payment = $payments->create($data, (int) $request->user()->user_id);
+
+        return redirect()
+            ->route('payments.show', $payment)
+            ->with('status', $this->storedMessage($payment));
+    }
+
+    /** Backwards-compatible receipt URL: appointment bills resolve to their payment. */
+    public function receipt(Request $request, Appointment $appointment)
+    {
+        $this->authorizeBilling($request);
+
+        $payment = Payment::with(['patient', 'appointment.service', 'discount', 'items.service', 'receipt.issuedBy'])
+            ->where('appointment_id', $appointment->appointment_id)
+            ->first();
+
+        abort_unless($payment && $payment->receipt, 404, 'No receipt has been issued for this appointment yet.');
+
+        return view('payments.receipt', ['payment' => $payment]);
+    }
+
+    // ---------------------------------------------------------------- helpers
+    private function authorizeBilling(Request $request): void
+    {
+        abort_unless($request->user()->hasRole('admin', 'clinic_staff'), 403);
+    }
+
+    private function serviceOptions()
+    {
+        return Service::where('is_active', 1)
             ->orderBy('service_name')
             ->get()
             ->map(fn (Service $service) => [
@@ -81,38 +156,27 @@ class BillingController extends Controller
                 'is_addon' => (bool) $service->is_addon,
             ])
             ->values();
-
-        $discounts = Discount::where('is_active', 1)->orderBy('discount_name')->get();
-
-        return view('billing.show', [
-            'appointment' => $appointment,
-            'patient' => $appointment->patient,
-            'items' => $items,
-            'serviceOptions' => $serviceOptions,
-            'discounts' => $discounts,
-        ]);
     }
 
-    public function store(Request $request, Appointment $appointment, BillingService $billing)
+    /** Payload shared by appointment and manual bills; PaymentService::create() consumes it. */
+    private function validateBill(Request $request, bool $manual): array
     {
-        $this->authorizeBilling($request);
-
-        if (Payment::where('appointment_id', $appointment->appointment_id)->exists()) {
-            return back()
-                ->withInput()
-                ->withErrors(['appointment' => 'This appointment has already been billed. Open its receipt instead.']);
-        }
-
-        $data = $request->validate([
+        return $request->validate([
+            'patient_id' => $manual
+                ? ['required', 'integer', 'exists:pat_patients,patient_id']
+                : ['nullable'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.service_id' => ['required', 'integer', 'exists:svc_services,service_id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10000'],
             'items.*.unit_price_amount' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'items.*.tooth_number' => ['nullable', 'integer', 'exists:odo_teeth,tooth_number'],
-            'discount_id' => ['nullable', 'integer', Rule::exists('pay_discounts', 'discount_id')->where(fn ($query) => $query->where('is_active', 1))],
+            'discount_type' => ['required', Rule::in(['none', 'preset', 'custom_percent', 'custom_amount'])],
+            'discount_id' => ['nullable', 'required_if:discount_type,preset', Rule::exists('pay_discounts', 'discount_id')->where(fn ($query) => $query->where('is_active', 1))],
+            'custom_discount_value' => ['nullable', 'required_if:discount_type,custom_percent,custom_amount', 'numeric', 'gt:0', Rule::when($request->input('discount_type') === 'custom_percent', ['lte:100'])],
+            'discount_reason' => ['nullable', 'required_if:discount_type,custom_percent,custom_amount', 'string', 'max:255'],
             'payment_method' => ['required', Rule::in(self::METHODS)],
             'payment_date' => ['required', 'date'],
-            'amount_paid' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'amount_paid' => ['required', 'numeric', 'gt:0', 'max:99999999.99'],
             'invoice_number' => ['nullable', 'string', 'max:50', 'unique:pay_payments,invoice_number'],
         ], [
             'items.required' => 'Add at least one service line before saving.',
@@ -124,30 +188,16 @@ class BillingController extends Controller
             'invoice_number.unique' => 'That invoice number is already in use. Please enter a different one.',
             'amount_paid.required' => 'Enter the amount received.',
             'amount_paid.numeric' => 'Enter a valid amount received.',
+            'amount_paid.gt' => 'Enter an amount greater than zero.',
         ]);
-
-        $payment = $billing->create($appointment, $data, (int) $request->user()->user_id);
-
-        return redirect()
-            ->route('billing.receipt', $appointment)
-            ->with('status', 'Payment recorded and receipt '.$payment->receipt->receipt_number.' issued.');
     }
 
-    public function receipt(Request $request, Appointment $appointment)
+    private function storedMessage(Payment $payment): string
     {
-        $this->authorizeBilling($request);
+        if ($payment->status === 'verified') {
+            return 'Payment recorded and receipt '.($payment->receipt?->receipt_number ?? '').' issued.';
+        }
 
-        $payment = Payment::with(['patient', 'appointment.service', 'discount', 'items.service', 'receipt.issuedBy'])
-            ->where('appointment_id', $appointment->appointment_id)
-            ->first();
-
-        abort_unless($payment && $payment->receipt, 404, 'No receipt has been issued for this appointment yet.');
-
-        return view('billing.receipt', ['payment' => $payment, 'appointment' => $appointment]);
-    }
-
-    private function authorizeBilling(Request $request): void
-    {
-        abort_unless($request->user()->hasRole('admin', 'clinic_staff'), 403);
+        return 'Bill recorded. The '.str_replace('_', ' ', $payment->payment_method).' payment is awaiting verification.';
     }
 }

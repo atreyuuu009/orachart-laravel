@@ -31,8 +31,14 @@ class OdontogramController extends Controller
         ]);
     }
 
-    public function findings(Patient $patient)
+    public function findings(Request $request, Patient $patient)
     {
+        if ($request->user()->hasRole('patient')) {
+            abort_unless((int) $request->user()->patient?->patient_id === (int) $patient->patient_id, 404);
+        } else {
+            abort_unless($request->user()->hasRole('admin', 'dentist'), 403);
+        }
+
         $rows = OdoFinding::with('condition', 'dentist.user')->where('patient_id', $patient->patient_id)->orderBy('tooth_number')->get();
         return response()->json([
             'patient' => ['id' => $patient->patient_id, 'name' => $patient->full_name, 'code' => $patient->patient_code, 'age' => $patient->age, 'sex' => $patient->sex],

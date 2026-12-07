@@ -68,11 +68,15 @@ class CalendarController extends Controller
         $appointments = Appointment::visibleTo($request->user())->with('patient', 'service', 'dentist.user')
             ->whereIn('status', ['pending', 'confirmed', 'completed'])->whereDate('start_at', $date)->orderBy('start_at')->get();
         $hours = $availability->clinicWindows($date);
-        $dentistWindows = $dentists->mapWithKeys(function ($dentist) use ($date, $hours) {
-            $override = ScheduleOverride::where('dentist_id', $dentist->dentist_id)->where('override_date', $date->toDateString())->first();
+        $overridesByDentist = ScheduleOverride::whereIn('dentist_id', $dentists->pluck('dentist_id'))
+            ->where('override_date', $date->toDateString())->get()->keyBy('dentist_id');
+        $schedulesByDentist = DentistSchedule::whereIn('dentist_id', $dentists->pluck('dentist_id'))
+            ->where('is_active', 1)->where('day_of_week', $date->dayOfWeek)->get()->groupBy('dentist_id');
+        $dentistWindows = $dentists->mapWithKeys(function ($dentist) use ($date, $hours, $overridesByDentist, $schedulesByDentist) {
+            $override = $overridesByDentist->get($dentist->dentist_id);
             if ($override) $windows = ($override->is_closed || ! $override->start_time || ! $override->end_time) ? [] : [[self::minutes($override->start_time), self::minutes($override->end_time)]];
             else {
-                $schedule = DentistSchedule::where('dentist_id', $dentist->dentist_id)->where('is_active', 1)->where('day_of_week', $date->dayOfWeek)->get();
+                $schedule = $schedulesByDentist->get($dentist->dentist_id, collect());
                 $windows = $schedule->isEmpty() ? $hours : $schedule->map(fn ($row) => [self::minutes($row->start_time), self::minutes($row->end_time)])->all();
             }
             $windows = collect($windows)->flatMap(function ($window) use ($hours) {
@@ -88,7 +92,7 @@ class CalendarController extends Controller
             'interval' => Settings::int('slot_interval_minutes') ?: 30,
             'dentists' => $dentists->map(fn ($d) => ['id' => $d->dentist_id, 'name' => $d->name]),
             'dentist_windows' => $dentistWindows,
-            'appointments' => $appointments->map(fn ($a) => ['id'=>$a->appointment_id,'date'=>$a->start_at->toDateString(),'time'=>$a->start_at->format('H:i'),'end'=>$a->end_at->format('H:i'),'dentist_id'=>$a->assigned_dentist_id,'status'=>$a->status]),
+            'appointments' => $appointments->map(fn ($a) => ['id'=>$a->appointment_id,'date'=>$a->start_at->toDateString(),'time'=>$a->start_at->format('H:i'),'end'=>($a->treatment_end ?? $a->end_at)->format('H:i'),'dentist_id'=>$a->assigned_dentist_id,'status'=>$a->status]),
             'time_offs' => TimeOff::whereIn('dentist_id', $dentists->pluck('dentist_id'))->where('start_at','<',$date->copy()->endOfDay())->where('end_at','>',$date->copy()->startOfDay())->get(['dentist_id','start_at','end_at']),
             'emergency_windows' => EmergencyBlock::where('is_active',1)->where('day_of_week',$date->dayOfWeek)->get(['dentist_id','start_time','end_time']),
         ]);
@@ -105,7 +109,7 @@ class CalendarController extends Controller
         } catch (SlotUnavailable $e) { return response()->json(['message'=>$e->getMessage()], 409); }
         $new->load('patient.user','service','dentist.user');
         $hasEmail = (bool) ($new->patient->email || $new->patient->user?->email);
-        return response()->json(['ok'=>true,'manual_notice'=>!$hasEmail,'has_account'=>(bool)$new->patient->user_id,'appointment'=>['id'=>$new->appointment_id,'date'=>$new->start_at->toDateString(),'time'=>$new->start_at->format('H:i'),'end'=>$new->end_at->format('H:i'),'dentist_id'=>$new->assigned_dentist_id,'dentist'=>$new->dentist->name,'status'=>$new->status]]);
+        return response()->json(['ok'=>true,'manual_notice'=>!$hasEmail,'has_account'=>(bool)$new->patient->user_id,'appointment'=>['id'=>$new->appointment_id,'date'=>$new->start_at->toDateString(),'time'=>$new->start_at->format('H:i'),'end'=>($new->treatment_end ?? $new->end_at)->format('H:i'),'duration'=>$new->treatment_minutes,'dentist_id'=>$new->assigned_dentist_id,'dentist'=>$new->dentist->name,'status'=>$new->status]]);
     }
 
     private static function minutes(string $time): int

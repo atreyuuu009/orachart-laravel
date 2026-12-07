@@ -26,8 +26,8 @@
   $selectedChecklist = old('checklist', $selectedChecklist);
   $otherDetails = old('checklist_other', array_is_list($storedChecklist) ? '' : ($storedChecklist['other_details'] ?? ''));
   $plan = $appointment->treatmentPlan;
-  $notes = e($appointment->patient_notes ?? '');
-  $notes = preg_replace('/\[emergency\]/i', '<span class="apt-badge apt-badge-emergency">Emergency</span>', $notes);
+  $toothFactors = \App\Support\NoteTags::parse($appointment->patient_notes);
+  $notes = e(\App\Support\NoteTags::strip($appointment->patient_notes ?? ''));
   $arrivalTime = $appointment->visitRecord?->created_at;
   $bloodType = $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown';
   $initials = strtoupper(mb_substr($patient->first_name, 0, 1).mb_substr($patient->last_name, 0, 1));
@@ -132,8 +132,8 @@
             <div class="rec-kv-label">Time</div>
             <div class="rec-kv-value">
               {{ $appointment->start_at->format('g:i A') }}
-              @if ($appointment->service)
-                – {{ $appointment->start_at->copy()->addMinutes((int) $appointment->service->duration_minutes)->format('g:i A') }}
+              @if ($appointment->treatment_end)
+                – {{ $appointment->treatment_end->format('g:i A') }}
               @endif
             </div>
           </div>
@@ -152,6 +152,9 @@
                 <span class="apt-badge apt-badge-emergency ms-1">Emergency</span>
               @endif
             </div>
+            @if (! empty($toothFactors))
+              <div class="small mb-1"><span class="apt-badge rec-badge-indigo">Tooth details: {{ \App\Support\NoteTags::describe($toothFactors) }}</span></div>
+            @endif
             <div>{!! nl2br($notes ?: 'No notes provided.') !!}</div>
           </div>
         @endif
@@ -429,38 +432,91 @@
 </section>
 
 {{-- Read-only odontogram summary --}}
+@php
+  $odoConditions = $findings->filter(fn ($f) => $f->condition?->category === 'condition');
+  $odoTreatments = $findings->filter(fn ($f) => $f->condition?->category === 'treatment');
+@endphp
 <section class="rec-card mb-3" data-rec-panel="odontogram">
   <div class="rec-card-header">
     <span><i class="bi bi-grid-3x3-gap me-2"></i>Odontogram summary <span class="fw-normal opacity-75">(read-only)</span></span>
-    @if (auth()->user()->hasRole('admin', 'dentist'))
+    @if (auth()->user()->hasRole('dentist'))
       <a class="rec-card-header-meta text-decoration-none" href="{{ route('odontogram', ['patient' => $patient->patient_id]) }}">
         Open odontogram <i class="bi bi-box-arrow-up-right ms-1"></i>
       </a>
     @endif
   </div>
   @if ($findings->isEmpty())
-    <div class="rec-card-body text-secondary small">No recorded odontogram findings.</div>
+    <div class="rec-card-body text-secondary small">No recorded odontogram conditions or treatments.</div>
   @else
-    <div class="table-responsive">
-      <table class="table rec-table align-middle">
-        <thead>
-          <tr><th>Tooth</th><th>Surface</th><th>Condition</th></tr>
-        </thead>
-        <tbody>
-          @foreach ($findings as $finding)
-            <tr>
-              <td><span class="apt-badge rec-badge-indigo">Tooth {{ $finding->tooth_number }}</span></td>
-              <td>{{ ucfirst($finding->surface) }}</td>
-              <td>
-                <span class="d-inline-flex align-items-center gap-2">
-                  <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#94a3b8' }}"></span>
-                  <span class="fw-medium">{{ $finding->condition?->label ?? '—' }}</span>
-                </span>
-              </td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
+    <div class="rec-card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="odo-section h-100">
+            <div class="odo-section-head odo-section-head-condition">
+              <span><i class="bi bi-exclamation-circle me-1"></i>Conditions</span>
+              <span class="apt-badge odo-cat-badge-condition">{{ $odoConditions->count() }}</span>
+            </div>
+            @if ($odoConditions->isEmpty())
+              <div class="odo-section-body small text-secondary">No recorded conditions.</div>
+            @else
+              <div class="table-responsive">
+                <table class="table rec-table align-middle">
+                  <thead>
+                    <tr><th>Tooth</th><th>Surface</th><th>Condition</th></tr>
+                  </thead>
+                  <tbody>
+                    @foreach ($odoConditions as $finding)
+                      <tr>
+                        <td><span class="apt-badge rec-badge-indigo">Tooth {{ $finding->tooth_number }}</span></td>
+                        <td>{{ ucfirst($finding->surface) }}</td>
+                        <td>
+                          <span class="d-inline-flex align-items-center gap-2">
+                            <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#94a3b8' }}"></span>
+                            <span class="fw-medium">{{ $finding->condition?->label ?? '—' }}</span>
+                          </span>
+                        </td>
+                      </tr>
+                    @endforeach
+                  </tbody>
+                </table>
+              </div>
+            @endif
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="odo-section h-100">
+            <div class="odo-section-head odo-section-head-treatment">
+              <span><i class="bi bi-bandaid me-1"></i>Treatments</span>
+              <span class="apt-badge odo-cat-badge-treatment">{{ $odoTreatments->count() }}</span>
+            </div>
+            @if ($odoTreatments->isEmpty())
+              <div class="odo-section-body small text-secondary">No recorded treatments.</div>
+            @else
+              <div class="table-responsive">
+                <table class="table rec-table align-middle">
+                  <thead>
+                    <tr><th>Tooth</th><th>Surface</th><th>Treatment</th></tr>
+                  </thead>
+                  <tbody>
+                    @foreach ($odoTreatments as $finding)
+                      <tr>
+                        <td><span class="apt-badge rec-badge-indigo">Tooth {{ $finding->tooth_number }}</span></td>
+                        <td>{{ ucfirst($finding->surface) }}</td>
+                        <td>
+                          <span class="d-inline-flex align-items-center gap-2">
+                            <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#94a3b8' }}"></span>
+                            <span class="fw-medium">{{ $finding->condition?->label ?? '—' }}</span>
+                          </span>
+                        </td>
+                      </tr>
+                    @endforeach
+                  </tbody>
+                </table>
+              </div>
+            @endif
+          </div>
+        </div>
+      </div>
     </div>
   @endif
 </section>

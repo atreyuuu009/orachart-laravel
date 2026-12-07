@@ -181,6 +181,26 @@ body {
   text-decoration: line-through;
 }
 
+/* Treatment ring on the FDI badges (colour comes from --treat). */
+.tooth-label.treated {
+  border-color: var(--treat);
+  box-shadow:
+    inset 0 0 0 1.5px var(--treat),
+    0 1px 2px rgba(16, 26, 40, 0.1),
+    0 4px 12px rgba(16, 26, 40, 0.07);
+}
+
+.tooth-label.treated > span { color: var(--treat); }
+
+.tooth-label.treated.sel {
+  background: var(--treat);
+  border-color: var(--treat);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(16, 26, 40, 0.28), 0 8px 22px rgba(16, 26, 40, 0.22);
+}
+
+.tooth-label.treated.sel > span { color: #fff; }
+
 /* Embedded inside the clinic page: the page supplies its own heading. */
 body.embed .brand { display: none; }
 body.embed .topbar { justify-content: flex-end; }
@@ -488,6 +508,19 @@ input[type="range"]::-moz-range-thumb {
   color: #fff;
   font-size: 10px;
   font-weight: 700;
+}
+
+.tooltip .tt-treat {
+  flex: none;
+  margin-left: 1px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+  text-transform: uppercase;
 }
 
 /* ---------------------------------------------------------------- loader */

@@ -3,9 +3,11 @@
 @section('page_title', 'Installments')
 @section('page_subtitle', 'Track active payment plans and verify online installment proofs.')
 @section('page_actions')
-  <a class="btn rec-btn-primary" href="{{ route('installments.create-for-patient') }}">
-    <i class="bi bi-plus-lg me-1"></i>Create installment plan
-  </a>
+  @if (auth()->user()->hasRole('admin', 'dentist'))
+    <a class="btn rec-btn-primary" href="{{ route('installments.create-for-patient') }}">
+      <i class="bi bi-plus-lg me-1"></i>Create installment plan
+    </a>
+  @endif
 @endsection
 
 @section('content')

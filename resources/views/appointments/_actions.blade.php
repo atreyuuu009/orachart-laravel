@@ -1,4 +1,12 @@
-@php $pv = $patientView ?? false; @endphp
+@php
+  $pv = $patientView ?? false;
+  $me = auth()->user();
+  // Dentists viewing the clinic-wide list may only act on their own appointments;
+  // admin/staff can act on all, patients only through the patient-scoped partial.
+  $canManageRow = ! $pv && ($me->hasRole('admin', 'clinic_staff')
+      || ($me->hasRole('dentist') && (int) $me->dentist?->dentist_id === (int) $a->assigned_dentist_id));
+  $showManage = ! $pv && $canManageRow;
+@endphp
 <div class="dropdown">
   <button class="btn apt-btn-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Appointment actions">
     <i class="bi bi-three-dots"></i>
@@ -10,13 +18,22 @@
     @if (! $pv && $a->patient->contact_number)
       <li><a class="dropdown-item" href="tel:{{ $a->patient->contact_number }}">Call patient</a></li>
     @endif
-    @if (! $pv && $a->status === 'pending')
+    @if ($showManage && $a->status === 'pending')
       <li><form method="POST" action="{{ route('appointments.confirm', $a) }}">@csrf<button class="dropdown-item">Confirm</button></form></li>
       <li><button type="button" class="dropdown-item" data-reason-action="{{ route('appointments.reject', $a) }}" data-reason-title="Reject request" data-reason-required="1">Reject…</button></li>
     @endif
     @if ($a->isManageable())
-      <li><a class="dropdown-item" href="{{ route('appointments.reschedule', $a) }}">Reschedule</a></li>
-      @if (! $pv && $a->needs_reschedule)
+      @if ($pv || $canManageRow)
+        <li><a class="dropdown-item" href="{{ route('appointments.reschedule', $a) }}">Reschedule</a></li>
+      @endif
+      @if ($showManage && in_array($a->status, ['pending', 'confirmed'], true) && $a->start_at->isFuture())
+        <li>
+          <button type="button" class="dropdown-item"
+            data-adjust-action="{{ route('appointments.adjust-duration', $a) }}"
+            data-current-duration="{{ $a->treatment_minutes }}">Adjust duration…</button>
+        </li>
+      @endif
+      @if ($showManage && $a->needs_reschedule)
         <li>
           <button type="button" class="dropdown-item quick-reschedule-btn"
             data-id="{{ $a->appointment_id }}"
@@ -29,7 +46,7 @@
             data-dentist="{{ $a->dentist->name }}">Quick Reschedule…</button>
         </li>
       @endif
-      @if (! $pv && in_array($a->status, ['confirmed', 'rescheduled'], true) && $a->start_at->copy()->startOfDay()->lte(today()))
+      @if ($showManage && in_array($a->status, ['confirmed', 'rescheduled'], true) && $a->start_at->copy()->startOfDay()->lte(today()))
         @if ($a->isOngoing())
           <li><span class="dropdown-item-text small text-secondary">Procedure in progress — the dentist must finish it first.</span></li>
         @else
@@ -39,20 +56,22 @@
           @endif
         @endif
       @endif
-      <li><hr class="dropdown-divider"></li>
-      @if (! $pv && $a->needs_reschedule)
-        <li>
-          <form method="POST" action="{{ route('appointments.cancel', $a) }}" onsubmit="return confirm('Cancel this appointment due to clinic closure?');">
-            @csrf
-            <input type="hidden" name="reason" value="Cancelled due to clinic closure">
-            <button class="dropdown-item text-danger">Cancel (closure)</button>
-          </form>
-        </li>
-      @else
-        <li><button type="button" class="dropdown-item text-danger" data-reason-action="{{ route('appointments.cancel', $a) }}" data-reason-title="Cancel appointment">Cancel…</button></li>
+      @if ($pv || $showManage)
+        <li><hr class="dropdown-divider"></li>
+        @if ($showManage && $a->needs_reschedule)
+          <li>
+            <form method="POST" action="{{ route('appointments.cancel', $a) }}" onsubmit="return confirm('Cancel this appointment due to clinic closure?');">
+              @csrf
+              <input type="hidden" name="reason" value="Cancelled due to clinic closure">
+              <button class="dropdown-item text-danger">Cancel (closure)</button>
+            </form>
+          </li>
+        @else
+          <li><button type="button" class="dropdown-item text-danger" data-reason-action="{{ route('appointments.cancel', $a) }}" data-reason-title="Cancel appointment">Cancel…</button></li>
+        @endif
       @endif
     @endif
-    @if (! $pv && $a->status === 'completed' && $a->service->is_multi_visit)
+    @if ($showManage && $a->status === 'completed' && $a->service->is_multi_visit)
       <li><button type="button" class="dropdown-item" data-followup-action="{{ route('appointments.followup', $a) }}">Book follow-up visit…</button></li>
     @endif
   </ul>

@@ -2,11 +2,7 @@
 @section('title', 'Login')
 @section('content')
 <div class="auth-style-page login-page">
-  <nav class="register-tabs" aria-label="Account access">
-    <a class="active" href="{{ route('login') }}" aria-current="page"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Login</a>
-    <a href="{{ route('register') }}"><i class="bi bi-person-plus" aria-hidden="true"></i> Register</a>
-  </nav>
-  <h2>Welcome back</h2>
+  <h2>Sign In</h2>
   <p class="register-intro">Log in to continue to your account.</p>
   <form method="POST" action="{{ route('login.attempt') }}">@csrf
     <div class="login-field">
@@ -21,7 +17,7 @@
       <label class="remember-option"><input type="checkbox" name="remember" value="1"> <span>Remember me</span></label>
       <a href="{{ route('password.request') }}">Forgot password?</a>
     </div>
-    <button class="btn btn-primary w-100 login-submit">Log in <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+    <button class="btn btn-primary w-100 login-submit" type="submit" aria-busy="false"><span class="login-submit-spinner" aria-hidden="true"></span><span class="login-submit-label">Sign In</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
   </form>
   <a href="{{ route('landing') }}" class="guest-link">Continue as guest</a>
   @if (session('unverified_email'))
@@ -29,19 +25,6 @@
       <input type="hidden" name="email" value="{{ session('unverified_email') }}">
       <button class="btn btn-link p-0">Resend verification e-mail</button>
     </form>
-  @endif
-  @if (app()->environment('local'))
-    <section class="demo-accounts" aria-label="Local demo accounts">
-      <div class="demo-heading"><span>Demo accounts</span></div>
-      <div class="demo-account-list">
-        <button type="button" class="demo-account" data-email="patient@demo.com"><span class="demo-role patient">Patient</span><span>patient@demo.com</span></button>
-        <button type="button" class="demo-account" data-email="Guda@gmail.com"><span class="demo-role dentist">Dentist</span><span>Guda@gmail.com</span></button>
-        <button type="button" class="demo-account" data-email="Soriano@gmail.com"><span class="demo-role dentist">Dentist</span><span>Soriano@gmail.com</span></button>
-        <button type="button" class="demo-account" data-email="pericano@gmail.com"><span class="demo-role staff">Clinic Staff</span><span>pericano@gmail.com</span></button>
-        <button type="button" class="demo-account" data-email="atreyu@gmail.com"><span class="demo-role admin">Admin</span><span>atreyu@gmail.com</span></button>
-      </div>
-      <p class="demo-help">Click an account to fill it in. Password for all: <code>123456</code></p>
-    </section>
   @endif
 </div>
 <script>
@@ -52,13 +35,14 @@
     event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
     event.currentTarget.querySelector('i').className = `bi ${visible ? 'bi-eye-slash' : 'bi-eye'}`;
   });
-  document.querySelectorAll('.demo-account').forEach((account) => account.addEventListener('click', () => {
-    document.getElementById('email').value = account.dataset.email;
-    loginPassword.value = '123456';
-    loginPassword.type = 'password';
-    const toggle = document.querySelector('.login-password-toggle');
-    toggle.setAttribute('aria-label', 'Show password');
-    toggle.querySelector('i').className = 'bi bi-eye';
-  }));
+  const loginForm = document.querySelector('.login-page form:not(.resend-verification)');
+  loginForm?.addEventListener('submit', () => {
+    const submitButton = loginForm.querySelector('.login-submit');
+    if (!submitButton) return;
+    submitButton.classList.add('is-loading');
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.disabled = true;
+    submitButton.querySelector('.login-submit-label').textContent = 'Signing in…';
+  });
 </script>
 @endsection

@@ -29,7 +29,7 @@
     </div>
   @endif
   <div class="alert alert-light border">
-    <strong>{{ $appointment->patient->full_name }}</strong> — {{ $appointment->service->service_name }} ({{ $appointment->service->duration_label }})<br>
+    <strong>{{ $appointment->patient->full_name }}</strong> — {{ $appointment->service->service_name }} ({{ $appointment->treatment_minutes }} min)<br>
     Current: {{ $appointment->start_at->format('l, M j, Y · g:i A') }} with {{ $appointment->dentist->name }}
   </div>
   <input type="hidden" name="service_id" id="serviceId" value="{{ $appointment->service_id }}">
@@ -41,6 +41,6 @@
 </div></form>
 @endsection
 @push('scripts')
-<script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), holdUrl: @json(route('booking.hold')), exclude: {{ $appointment->appointment_id }}, mode: 'reschedule'};</script>
-<script src="{{ asset('js/booking.js') }}"></script>
+<script>window.BOOKING = {slotsUrl: @json(route('booking.slots')), availableDatesUrl: @json(route('booking.available-dates')), holdUrl: @json(route('booking.hold')), exclude: {{ $appointment->appointment_id }}, mode: 'reschedule'};</script>
+<script defer src="{{ asset('js/booking.js') }}?v={{ filemtime(public_path('js/booking.js')) }}"></script>
 @endpush

@@ -1,40 +1,54 @@
 @extends('layouts.app')
 
-@section('title', 'Bill appointment')
+@section('title', $appointment ? 'Bill appointment' : 'New bill')
 @section('page_title', 'Billing')
-@section('page_subtitle', $patient->full_name.' · '.$appointment->service?->service_name)
+@section('page_subtitle', $appointment ? $patient->full_name.' · '.$appointment->service?->service_name : 'Manual bill — choose a patient and enter the services provided.')
 @section('page_actions')
   <a class="btn btn-outline-secondary bg-white" href="{{ route('billing.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Billing</a>
 @endsection
 
 @section('content')
-<form method="POST" action="{{ route('billing.store', $appointment) }}" id="billing-form">
+<form method="POST" action="{{ $appointment ? route('billing.store', $appointment) : route('billing.store-manual') }}" id="billing-form">
   @csrf
 
-  <div class="card mb-3">
-    <div class="card-body">
-      <div class="row g-3">
-        <div class="col-md-4">
-          <div class="text-secondary small">Patient</div>
-          <div class="fw-bold">{{ $patient->full_name }}</div>
-          <div class="small text-secondary">{{ $patient->patient_code }}</div>
-        </div>
-        <div class="col-md-3">
-          <div class="text-secondary small">Dentist</div>
-          <div class="fw-semibold">{{ $appointment->dentist?->name ?? '—' }}</div>
-        </div>
-        <div class="col-md-2">
-          <div class="text-secondary small">Date</div>
-          <div class="fw-semibold">{{ $appointment->start_at->format('M j, Y') }}</div>
-        </div>
-        <div class="col-md-3">
-          <div class="text-secondary small">Service</div>
-          <div class="fw-semibold">{{ $appointment->service?->service_name }}</div>
-          <div class="small text-secondary">{{ $appointment->service?->price_label }}</div>
+  @if ($appointment)
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="text-secondary small">Patient</div>
+            <div class="fw-bold">{{ $patient->full_name }}</div>
+            <div class="small text-secondary">{{ $patient->patient_code }}</div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-secondary small">Dentist</div>
+            <div class="fw-semibold">{{ $appointment->dentist?->name ?? '—' }}</div>
+          </div>
+          <div class="col-md-2">
+            <div class="text-secondary small">Date</div>
+            <div class="fw-semibold">{{ $appointment->start_at->format('M j, Y') }}</div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-secondary small">Service</div>
+            <div class="fw-semibold">{{ $appointment->service?->service_name }}</div>
+            <div class="small text-secondary">{{ $appointment->service?->price_label }}</div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  @else
+    <div class="card mb-3">
+      <div class="card-body">
+        <label class="form-label fw-semibold" for="patient-id">Patient</label>
+        <select class="form-select" name="patient_id" id="patient-id" required>
+          <option value="">Choose patient</option>
+          @foreach ($patients as $p)
+            <option value="{{ $p->patient_id }}" @selected((string) old('patient_id') === (string) $p->patient_id)>{{ $p->full_name }} ({{ $p->patient_code }})</option>
+          @endforeach
+        </select>
+      </div>
+    </div>
+  @endif
 
   <div class="row g-3">
     <div class="col-lg-8">
@@ -45,7 +59,11 @@
         </div>
         <div class="card-body">
           <p class="small text-secondary mb-3">
-            The visit's service is filled in automatically. Review it, adjust the actual amount charged, then add any add-ons.
+            @if ($appointment)
+              The visit's service is filled in automatically. Review it, adjust the actual amount charged, then add any add-ons.
+            @else
+              Add every service or product being charged on this bill.
+            @endif
             Prices in a range (or “on consultation”) are highlighted so staff can enter the real amount.
           </p>
           <div class="table-responsive">
@@ -74,15 +92,29 @@
     <div class="col-lg-4">
       <div class="card mb-3">
         <div class="card-body">
-          <label class="form-label fw-semibold" for="discount-select">Discount</label>
-          <select class="form-select" name="discount_id" id="discount-select">
-            <option value="">No discount</option>
-            @foreach ($discounts as $discount)
-              <option value="{{ $discount->discount_id }}" data-percent="{{ $discount->discount_percent }}" @selected((string) old('discount_id') === (string) $discount->discount_id)>
-                {{ $discount->discount_name }} ({{ rtrim(rtrim(number_format((float) $discount->discount_percent, 2, '.', ''), '0'), '.') }}%)
-              </option>
-            @endforeach
+          <label class="form-label fw-semibold" for="discount-type">Discount</label>
+          <select class="form-select mb-2" name="discount_type" id="discount-type">
+            <option value="none" @selected(old('discount_type', 'none') === 'none')>No discount</option>
+            <option value="preset" @selected(old('discount_type') === 'preset')>Preset discount</option>
+            <option value="custom_percent" @selected(old('discount_type') === 'custom_percent')>Custom percent</option>
+            <option value="custom_amount" @selected(old('discount_type') === 'custom_amount')>Custom amount</option>
           </select>
+          <div id="preset-wrap" class="{{ old('discount_type') === 'preset' ? '' : 'd-none' }}">
+            <select class="form-select" name="discount_id" id="discount-select">
+              <option value="">Choose discount</option>
+              @foreach ($discounts as $discount)
+                <option value="{{ $discount->discount_id }}" data-percent="{{ $discount->discount_percent }}" @selected((string) old('discount_id') === (string) $discount->discount_id)>
+                  {{ $discount->discount_name }} ({{ rtrim(rtrim(number_format((float) $discount->discount_percent, 2, '.', ''), '0'), '.') }}%)
+                </option>
+              @endforeach
+            </select>
+          </div>
+          <div id="custom-wrap" class="mt-2 {{ in_array(old('discount_type'), ['custom_percent', 'custom_amount'], true) ? '' : 'd-none' }}">
+            <input type="number" class="form-control" name="custom_discount_value" id="custom-value" step="0.01" min="0" value="{{ old('custom_discount_value') }}" placeholder="Percent or peso amount">
+          </div>
+          <div id="reason-wrap" class="mt-2 {{ in_array(old('discount_type'), ['custom_percent', 'custom_amount'], true) ? '' : 'd-none' }}">
+            <input type="text" class="form-control" name="discount_reason" maxlength="255" value="{{ old('discount_reason') }}" placeholder="Reason for custom discount">
+          </div>
         </div>
       </div>
 
@@ -92,7 +124,7 @@
           <div class="mb-3">
             <label class="form-label" for="payment-method">Payment method</label>
             <select class="form-select" name="payment_method" id="payment-method" required>
-              @foreach (['cash' => 'Cash', 'gcash' => 'GCash', 'bank_transfer' => 'Bank transfer', 'card' => 'Card', 'other' => 'Other'] as $value => $label)
+              @foreach (['cash' => 'Cash', 'gcash' => 'GCash', 'bank_transfer' => 'Bank transfer', 'card' => 'Card', 'hmo' => 'HMO', 'other' => 'Other'] as $value => $label)
                 <option value="{{ $value }}" @selected(old('payment_method', 'cash') === $value)>{{ $label }}</option>
               @endforeach
             </select>
@@ -105,7 +137,7 @@
             <label class="form-label" for="amount-paid">Amount paid</label>
             <div class="input-group">
               <span class="input-group-text">₱</span>
-              <input type="number" class="form-control" name="amount_paid" id="amount-paid" min="0" step="0.01" value="{{ old('amount_paid', '0.00') }}" required>
+              <input type="number" class="form-control" name="amount_paid" id="amount-paid" min="0.01" step="0.01" value="{{ old('amount_paid', '0.00') }}" required>
             </div>
             <div class="form-text">Partial payments are allowed. The balance is calculated automatically.</div>
           </div>
@@ -128,8 +160,8 @@
         </div>
       </div>
 
-      <button class="btn btn-primary w-100" type="submit"><i class="bi bi-receipt me-1"></i>Save &amp; issue receipt</button>
-      <p class="small text-secondary text-center mt-2 mb-0">Saving creates the bill, its line items and the receipt in one transaction.</p>
+      <button class="btn btn-primary w-100" type="submit"><i class="bi bi-receipt me-1"></i>Save bill</button>
+      <p class="small text-secondary text-center mt-2 mb-0">Cash is verified and receipted immediately; other methods wait for verification in Payments.</p>
     </div>
   </div>
 </form>
@@ -143,7 +175,12 @@
   const body = document.getElementById('items-body');
   const template = document.getElementById('item-template');
   const addButton = document.getElementById('add-item');
+  const discountType = document.getElementById('discount-type');
   const discountSelect = document.getElementById('discount-select');
+  const customValue = document.getElementById('custom-value');
+  const presetWrap = document.getElementById('preset-wrap');
+  const customWrap = document.getElementById('custom-wrap');
+  const reasonWrap = document.getElementById('reason-wrap');
   const amountPaid = document.getElementById('amount-paid');
 
   const money = (value) => '₱' + (Number(value) || 0).toLocaleString('en-PH', {
@@ -226,6 +263,29 @@
     updateHint(row);
   }
 
+  function discountAmount(subtotal) {
+    const type = discountType.value;
+    if (type === 'preset') {
+      const option = discountSelect.selectedOptions[0];
+      return round(subtotal * (Number(option?.dataset.percent) || 0) / 100);
+    }
+    if (type === 'custom_percent') {
+      return round(subtotal * (Number(customValue.value) || 0) / 100);
+    }
+    if (type === 'custom_amount') {
+      return round(Math.min(subtotal, Number(customValue.value) || 0));
+    }
+    return 0;
+  }
+
+  function syncDiscountFields() {
+    const type = discountType.value;
+    presetWrap.classList.toggle('d-none', type !== 'preset');
+    customWrap.classList.toggle('d-none', type !== 'custom_percent' && type !== 'custom_amount');
+    reasonWrap.classList.toggle('d-none', type !== 'custom_percent' && type !== 'custom_amount');
+    recalc();
+  }
+
   function recalc() {
     nameInputs();
 
@@ -239,9 +299,7 @@
     });
 
     subtotal = round(subtotal);
-    const discountOption = discountSelect.selectedOptions[0];
-    const percent = discountOption ? Number(discountOption.dataset.percent) || 0 : 0;
-    const discount = round(subtotal * percent / 100);
+    const discount = round(Math.min(subtotal, discountAmount(subtotal)));
     const total = round(Math.max(0, subtotal - discount));
     const paid = Math.max(0, parseFloat(amountPaid.value) || 0);
     const balance = round(Math.max(0, total - paid));
@@ -297,11 +355,13 @@
   });
 
   addButton.addEventListener('click', addRow);
+  discountType.addEventListener('change', syncDiscountFields);
   discountSelect.addEventListener('change', recalc);
+  customValue.addEventListener('input', recalc);
   amountPaid.addEventListener('input', recalc);
 
   if (!body.querySelector('.item-row')) addRow();
-  recalc();
+  syncDiscountFields();
 })();
 </script>
 @endsection
