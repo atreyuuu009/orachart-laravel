@@ -792,6 +792,17 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 .login-options > a { color: #1264ff; text-decoration: none; }
 .login-submit { min-height: 42px; border-radius: 11px; font-size: .88rem; font-weight: 700; box-shadow: 0 7px 14px rgba(36,59,143,.27); }
 .guest-link { display: block; margin: 10px 0 19px; color: #52647e; font-size: .8rem; text-align: center; text-decoration: none; }
+/* Keep the login content compact and centered instead of stretching a tall outer card. */
+.auth-wrap:has(.login-page) { min-height: 100vh; min-height: 100svh; align-content: center; padding: 24px 16px; }
+.auth-card:has(.login-page) { display: flex; width: 100%; max-width: 495px; min-height: 0; flex-direction: column; justify-content: center; margin: auto; padding: 22px 24px !important; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.auth-card:has(.login-page) .auth-brand-area { margin-bottom: 18px; }
+.login-page { width: 100%; padding: 22px; border: 1px solid #e0e7f0; border-radius: 16px; background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(23,45,78,.1); }
+.login-page .register-tabs { margin-bottom: 22px; }
+.login-page .register-intro { margin-bottom: 18px; }
+.login-field + .login-field { margin-top: 16px; }
+.login-options { margin: 14px 0 18px; }
+.login-submit { min-height: 46px; }
+.guest-link { margin: 12px 0 0; }
 .demo-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: #52647e; font-size: .7rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .demo-heading::before, .demo-heading::after { content: ""; height: 1px; flex: 1; background: #dce4ef; }
 .demo-account-list { display: grid; gap: 6px; }
@@ -961,6 +972,9 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
 @media (max-width: 575.98px) {
   .auth-wrap:has(.auth-style-page) { padding: 22px 12px; }
   .auth-card:has(.auth-style-page) { max-width: none; min-height: calc(100vh - 44px); padding: 20px 24px !important; }
+  .auth-wrap:has(.login-page) { padding: 22px 12px; }
+  .auth-card:has(.login-page) { max-width: 495px; min-height: 0; padding: 16px 4px !important; }
+  .login-page { padding: 19px 16px; }
   .auth-wrap:has(.register-page) { padding: 16px 12px; }
   .auth-card:has(.register-page) { padding: 24px 20px !important; }
   .register-fields > .col-6 { width: 100%; }
