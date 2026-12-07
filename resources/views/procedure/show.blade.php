@@ -151,8 +151,12 @@
             @else
               <ul class="list-unstyled mb-0">
                 @foreach ($todayFindings as $finding)
+                  @php $isTreatment = $finding->condition?->category === 'treatment'; @endphp
                   <li class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
-                    <span class="legend-dot" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
+                    <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
+                    <span class="apt-badge {{ $isTreatment ? 'odo-cat-badge-treatment' : 'odo-cat-badge-condition' }}">
+                      {{ $isTreatment ? 'Treatment' : 'Condition' }}
+                    </span>
                     <span class="fw-semibold text-dark">Tooth {{ $finding->tooth_number }}</span>
                     <span>{{ $finding->condition?->label ?? '—' }}</span>
                     @if ($finding->surface !== 'whole')
@@ -306,39 +310,6 @@
           </form>
         @endunless
       </section>
-
-{{-- Findings added during this visit --}}
-<section class="rec-card mb-3" id="todayFindingsCard" data-proc-panel="odontogram">
-  <div class="rec-card-header">
-    <span><i class="bi bi-clipboard-check me-2"></i>Findings added today</span>
-    <span class="apt-badge rec-badge-indigo" id="todayFindingsCount">{{ $todayFindings->count() }}</span>
-  </div>
-  <div class="rec-card-body py-2" id="todayFindingsBody">
-    @if ($todayFindings->isEmpty())
-      <div class="text-secondary small py-2">No findings recorded for this visit yet.</div>
-    @else
-      <ul class="list-unstyled mb-0">
-        @foreach ($todayFindings as $finding)
-          @php $isTreatment = $finding->condition?->category === 'treatment'; @endphp
-          <li class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
-            <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
-            <span class="apt-badge {{ $isTreatment ? 'odo-cat-badge-treatment' : 'odo-cat-badge-condition' }}">
-              {{ $isTreatment ? 'Treatment' : 'Condition' }}
-            </span>
-            <span class="fw-semibold text-dark">Tooth {{ $finding->tooth_number }}</span>
-            <span>{{ $finding->condition?->label ?? '—' }}</span>
-            @if ($finding->surface !== 'whole')
-              <span class="text-secondary small">({{ ucfirst($finding->surface) }})</span>
-            @endif
-            @if ($finding->notes)
-              <span class="text-secondary small">&mdash; {{ $finding->notes }}</span>
-            @endif
-          </li>
-        @endforeach
-      </ul>
-    @endif
-  </div>
-</section>
 
     </div>
 

@@ -394,11 +394,11 @@
 .odo-section-body { padding: .6rem; }
 .odo-finding-item { background: #fff; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .55rem .7rem; }
 .odo-finding-item + .odo-finding-item { margin-top: .45rem; }
-.odo-mode-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: .65rem;
+.odo-mode-seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; padding: 3px; border-radius: .65rem;
   background: #eef2f6; border: 1px solid #e2e8f0; }
 .odo-mode-btn { border: 0; background: transparent; color: #64748b; font-size: .82rem; font-weight: 600;
-  padding: .45rem .65rem; border-radius: .48rem; cursor: pointer; transition: all .15s ease;
-  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+  padding: .45rem .5rem; border-radius: .48rem; cursor: pointer; transition: all .15s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 0; white-space: nowrap; }
 .odo-mode-btn:hover { color: #0f172a; }
 .odo-mode-btn.active[data-entry-category="condition"] { background: #fff; color: #b45309;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
@@ -1063,22 +1063,22 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
 .proc-page {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #1B2236;
-  max-width: 1200px;
+  max-width: 1680px;
   width: 100%;
   margin: 0 auto;
-  padding: 8px 0 120px;
+  padding: 4px 0 108px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 }
 .proc-card {
   background: #fff;
   border: 1px solid #E3E6EF;
   border-radius: 16px;
-  padding: 32px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 .proc-card h2 {
   margin: 0;
@@ -1100,8 +1100,8 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
 .proc-patient-card {
   flex-direction: row;
   align-items: center;
-  gap: 24px;
-  padding: 24px 32px;
+  gap: 20px;
+  padding: 20px 24px;
   flex-wrap: wrap;
 }
 .proc-avatar {
@@ -1198,24 +1198,24 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
 }
 .proc-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
   align-items: start;
 }
 .proc-main-col {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
   min-width: 0;
 }
 .proc-aside {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 .proc-aside .proc-card {
-  padding: 28px;
+  padding: 22px 24px;
 }
 .proc-field {
   display: flex;
@@ -1345,6 +1345,36 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
   padding: 2px 10px;
   border-radius: 999px;
 }
+.proc-odonto-embed {
+  container-type: inline-size;
+}
+.proc-odonto-embed > .row {
+  --bs-gutter-x: 1.25rem;
+  --bs-gutter-y: 1.25rem;
+}
+@container (min-width: 860px) {
+  .proc-odonto-embed > .row > .col-xl-8 {
+    flex: 1 1 0%;
+    width: auto;
+    max-width: none;
+  }
+  .proc-odonto-embed > .row > .col-xl-4 {
+    flex: 0 0 336px;
+    width: 336px;
+    max-width: 336px;
+  }
+}
+@container (max-width: 859.98px) {
+  .proc-odonto-embed > .row > .col-xl-8,
+  .proc-odonto-embed > .row > .col-xl-4 {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .proc-odonto-embed .odo-inspector-card {
+    position: static;
+  }
+}
 .proc-odonto-embed .card {
   border-color: #E3E6EF;
   border-radius: 12px;
@@ -1366,7 +1396,7 @@ body:has(.landing-nav) .scroll-reveal.is-scroll-visible { opacity: 1; transform:
   z-index: 1025;
   background: #fff;
   border-top: 1px solid #E3E6EF;
-  padding: 16px 48px;
+  padding: 14px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
