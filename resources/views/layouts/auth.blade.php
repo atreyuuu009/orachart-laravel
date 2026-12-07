@@ -5,7 +5,6 @@
     @if (request()->routeIs('login', 'register'))
       <div class="auth-brand-area">
         <a href="{{ route('landing') }}" class="auth-brand-lockup text-decoration-none" aria-label="Guda and Soriano Dental Clinic home">
-          <span class="auth-brand-icon" aria-hidden="true"><i class="bi bi-tooth"></i></span>
           <span class="auth-brand-name">GUDA &amp; SORIANO</span>
           <span class="auth-brand-divider" aria-hidden="true"></span>
           <span class="auth-brand-department">DENTAL<br>CLINIC</span>
