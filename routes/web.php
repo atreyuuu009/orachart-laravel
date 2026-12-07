@@ -214,6 +214,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/revenue/export', [RevenueDashboardController::class, 'export'])->name('admin.revenue.export');
         Route::get('/demographics', [DemographicsDashboardController::class, 'index'])->name('admin.demographics');
         Route::get('/demographics/data', [DemographicsDashboardController::class, 'data'])->name('admin.demographics.data');
+        Route::post('/demographics/recall/{patient}', [DemographicsDashboardController::class, 'sendRecall'])->whereNumber('patient')->name('admin.demographics.recall');
         Route::get('/users', [UserManagementController::class, 'index'])->name('admin.users');
         Route::get('/users/create', [UserManagementController::class, 'create'])->name('admin.users.create');
         Route::post('/users', [UserManagementController::class, 'store'])->name('admin.users.store');
