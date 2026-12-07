@@ -119,8 +119,22 @@ document.addEventListener('DOMContentLoaded', () => {
     updateEmail();
     updatePhone();
     updateBirthDate();
+    updateStrength();
     updatePasswordMatch();
-    if (!form.reportValidity()) event.preventDefault();
+    if (!form.reportValidity()) {
+      event.preventDefault();
+      return;
+    }
+
+    const submitButton = form.querySelector('.register-submit');
+    if (!submitButton || submitButton.disabled) {
+      event.preventDefault();
+      return;
+    }
+    submitButton.disabled = true;
+    submitButton.classList.add('is-loading');
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.querySelector('.register-submit-label').textContent = 'Creating account…';
   });
 
   const updateConsentReading = () => {

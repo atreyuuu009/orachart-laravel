@@ -73,7 +73,7 @@
       </div>
       @error('privacy_consent')<div class="register-error">{{ $message }}</div>@enderror
     </div>
-    <button class="btn btn-primary register-submit w-100" type="submit">Create Account</button>
+    <button class="btn btn-primary register-submit w-100" type="submit" aria-busy="false"><span class="register-submit-spinner" aria-hidden="true"></span><span class="register-submit-label">Create Account</span></button>
   </form>
 
   <dialog class="privacy-dialog" id="privacyDialog" aria-labelledby="privacyDialogTitle">
