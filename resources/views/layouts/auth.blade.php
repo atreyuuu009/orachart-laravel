@@ -5,7 +5,7 @@
   <aside class="login-visual" style="--login-photo: url('{{ asset('images/clinic-reception.jpg.jpg') }}')">
     <p class="login-visual-kicker">Dental care made simple — book, manage and track your visits online.</p>
     <div class="login-visual-copy">
-      <h1>Your smile,<br>our priority.</h1>
+      <h1>Compassion Behind<br>Every Smile.</h1>
       <p>Thoughtful care for every smile, from your first visit to your next checkup.</p>
     </div>
     <div class="login-visual-caption"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span>Guda &amp; Soriano Dental Clinic</span></div>
