@@ -11,8 +11,6 @@ class HealthProfile extends Model
     public $timestamps = false;   // created_at / updated_at are handled by MySQL defaults
     protected $guarded = [];
     protected $casts = [
-        'height_cm' => 'float',
-        'weight_kg' => 'float',
         'structured_checklist' => 'array',
         'intake_data' => 'array',
         'reported_intake_data' => 'array',

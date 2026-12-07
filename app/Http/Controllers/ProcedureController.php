@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
-use App\Models\HealthProfile;
 use App\Models\LabRequest;
 use App\Models\OdoConditionCode;
 use App\Models\OdoFinding;
@@ -94,7 +93,7 @@ class ProcedureController extends Controller
         ]);
     }
 
-    /** Autosave / Save draft: clinical notes plus the patient's height and weight. */
+    /** Autosave / Save draft: only the three clinical note fields are accepted. */
     public function updateNotes(Request $request, Appointment $appointment)
     {
         $visit = $this->writable($request, $appointment);
@@ -103,13 +102,9 @@ class ProcedureController extends Controller
             'chief_complaint' => 'nullable|string|max:65535',
             'diagnosis' => 'nullable|string|max:65535',
             'clinical_notes' => 'nullable|string|max:65535',
-            'height_cm' => 'nullable|numeric|min:0|max:999.99',
-            'weight_kg' => 'nullable|numeric|min:0|max:999.99',
         ]);
 
-        $vitals = $this->pullVitals($data);
         $visit->update($data);
-        $this->saveVitals($visit, $vitals);
         Audit::log('update', 'pat_visit_records', $visit->visit_record_id, 'Procedure notes saved as draft');
 
         return response()->json([
@@ -213,13 +208,10 @@ class ProcedureController extends Controller
             'chief_complaint' => 'nullable|string|max:65535',
             'diagnosis' => 'nullable|string|max:65535',
             'clinical_notes' => 'nullable|string|max:65535',
-            'height_cm' => 'nullable|numeric|min:0|max:999.99',
-            'weight_kg' => 'nullable|numeric|min:0|max:999.99',
             'confirm_incomplete' => 'nullable|boolean',
         ]);
 
         // Persist whatever is currently on screen before checking completeness.
-        $vitals = $this->pullVitals($data);
         $notes = [];
         foreach (['chief_complaint', 'diagnosis', 'clinical_notes'] as $field) {
             if (array_key_exists($field, $data)) {
@@ -230,7 +222,6 @@ class ProcedureController extends Controller
             $visit->update($notes);
             $visit->refresh();
         }
-        $this->saveVitals($visit, $vitals);
 
         $missing = [];
         if (blank($visit->diagnosis)) {
@@ -277,32 +268,6 @@ class ProcedureController extends Controller
     }
 
     // ---------------------------------------------------------------- helpers
-    /** Remove height/weight from the validated payload so they are not written to the visit row. */
-    private function pullVitals(array &$data): array
-    {
-        $vitals = [];
-        foreach (['height_cm', 'weight_kg'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $vitals[$field] = $data[$field];
-                unset($data[$field]);
-            }
-        }
-
-        return $vitals;
-    }
-
-    /** Height and weight live on the patient's health profile, not on the visit. */
-    private function saveVitals(PatVisitRecord $visit, array $vitals): void
-    {
-        if ($vitals === []) {
-            return;
-        }
-
-        HealthProfile::firstOrNew(['patient_id' => $visit->patient_id])
-            ->fill($vitals)
-            ->save();
-    }
-
     private function authorizeView($user, Appointment $appointment): void
     {
         if ($user->hasRole('admin')) {

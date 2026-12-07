@@ -300,8 +300,6 @@ CREATE TABLE pat_health_profiles (
   guardian_name        VARCHAR(150) NULL,
   guardian_relationship VARCHAR(100) NULL,
   oral_history         TEXT NULL,
-  height_cm            DECIMAL(5,2) NULL,
-  weight_kg            DECIMAL(5,2) NULL,
   structured_checklist JSON NULL,
   intake_data          JSON NULL,
   reported_intake_data JSON NULL,

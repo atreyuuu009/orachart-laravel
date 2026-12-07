@@ -151,8 +151,12 @@
             @else
               <ul class="list-unstyled mb-0">
                 @foreach ($todayFindings as $finding)
+                  @php $isTreatment = $finding->condition?->category === 'treatment'; @endphp
                   <li class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
-                    <span class="legend-dot" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
+                    <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
+                    <span class="apt-badge {{ $isTreatment ? 'odo-cat-badge-treatment' : 'odo-cat-badge-condition' }}">
+                      {{ $isTreatment ? 'Treatment' : 'Condition' }}
+                    </span>
                     <span class="fw-semibold text-dark">Tooth {{ $finding->tooth_number }}</span>
                     <span>{{ $finding->condition?->label ?? '—' }}</span>
                     @if ($finding->surface !== 'whole')
@@ -307,39 +311,6 @@
         @endunless
       </section>
 
-{{-- Findings added during this visit --}}
-<section class="rec-card mb-3" id="todayFindingsCard" data-proc-panel="odontogram">
-  <div class="rec-card-header">
-    <span><i class="bi bi-clipboard-check me-2"></i>Findings added today</span>
-    <span class="apt-badge rec-badge-indigo" id="todayFindingsCount">{{ $todayFindings->count() }}</span>
-  </div>
-  <div class="rec-card-body py-2" id="todayFindingsBody">
-    @if ($todayFindings->isEmpty())
-      <div class="text-secondary small py-2">No findings recorded for this visit yet.</div>
-    @else
-      <ul class="list-unstyled mb-0">
-        @foreach ($todayFindings as $finding)
-          @php $isTreatment = $finding->condition?->category === 'treatment'; @endphp
-          <li class="d-flex flex-wrap align-items-center gap-2 border-bottom py-2">
-            <span class="legend-dot me-0" style="background:{{ $finding->condition?->color_hex ?? '#999' }}"></span>
-            <span class="apt-badge {{ $isTreatment ? 'odo-cat-badge-treatment' : 'odo-cat-badge-condition' }}">
-              {{ $isTreatment ? 'Treatment' : 'Condition' }}
-            </span>
-            <span class="fw-semibold text-dark">Tooth {{ $finding->tooth_number }}</span>
-            <span>{{ $finding->condition?->label ?? '—' }}</span>
-            @if ($finding->surface !== 'whole')
-              <span class="text-secondary small">({{ ucfirst($finding->surface) }})</span>
-            @endif
-            @if ($finding->notes)
-              <span class="text-secondary small">&mdash; {{ $finding->notes }}</span>
-            @endif
-          </li>
-        @endforeach
-      </ul>
-    @endif
-  </div>
-</section>
-
     </div>
 
     {{-- Right Sidebar --}}
@@ -363,25 +334,9 @@
           <div class="proc-k">Dentist</div>
           <div class="proc-v">{{ $appointment->dentist?->name ?? 'Unassigned' }}</div>
         </div>
-        <div>
-          <div class="proc-k">Height (cm)</div>
-          @if ($readOnly)
-            <div class="proc-v">{{ filled($hp?->height_cm) ? $hp->height_cm : '—' }}</div>
-          @else
-            <input class="proc-input" id="height_cm" name="height_cm" type="number" step="0.01" min="0" max="999.99" value="{{ old('height_cm', $hp?->height_cm) }}" placeholder="e.g. 170">
-          @endif
-        </div>
-        <div>
-          <div class="proc-k">Weight (kg)</div>
-          @if ($readOnly)
-            <div class="proc-v">{{ filled($hp?->weight_kg) ? $hp->weight_kg : '—' }}</div>
-          @else
-            <input class="proc-input" id="weight_kg" name="weight_kg" type="number" step="0.01" min="0" max="999.99" value="{{ old('weight_kg', $hp?->weight_kg) }}" placeholder="e.g. 65">
-          @endif
-        </div>
       </div>
 
-      <div class="proc-card {{ $appointment->is_emergency ? 'proc-emerg-card' : '' }}" style="gap:12px;">
+      <div class="proc-card proc-notes-card {{ $appointment->is_emergency ? 'proc-emerg-card' : '' }}" style="gap:12px;">
         <div class="d-flex align-items-center gap-2">
           <h2 style="{{ $appointment->is_emergency ? 'color:#8E2222;' : '' }}">Patient notes</h2>
           @if ($appointment->is_emergency)

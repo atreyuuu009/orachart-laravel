@@ -107,8 +107,6 @@
     <h3 class="record-section-title">Medical alerts</h3>
     <div class="row g-2">
       <div class="col-12"><label class="form-label small">Blood type</label><select class="form-select form-select-sm" name="blood_type">@foreach(['unknown','A+','A-','B+','B-','AB+','AB-','O+','O-'] as $blood)<option @selected(old('blood_type',$hp?->blood_type ?? 'unknown')===$blood) value="{{ $blood }}">{{ strtoupper($blood)==='UNKNOWN'?'Unknown':$blood }}</option>@endforeach</select></div>
-      <div class="col-6"><label class="form-label small">Height (cm)</label><input type="number" step="0.01" min="0" max="999.99" class="form-control form-control-sm" name="height_cm" value="{{ old('height_cm',$hp?->height_cm) }}" placeholder="e.g. 170"></div>
-      <div class="col-6"><label class="form-label small">Weight (kg)</label><input type="number" step="0.01" min="0" max="999.99" class="form-control form-control-sm" name="weight_kg" value="{{ old('weight_kg',$hp?->weight_kg) }}" placeholder="e.g. 65"></div>
       @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)<div class="col-12"><label class="form-label small">{{ $label }}</label><textarea class="form-control form-control-sm" rows="2" name="{{ $field }}">{{ old($field,$hp?->$field) }}</textarea></div>@endforeach
     </div>
   </div>
@@ -128,8 +126,6 @@
     <h3 class="record-section-title">Medical alerts</h3>
     <dl class="row record-list mb-0 small">
       <dt class="col-sm-6">Blood type</dt><dd class="col-sm-6">{{ $hp?->blood_type && $hp->blood_type !== 'unknown' ? $hp->blood_type : 'Unknown' }}</dd>
-      <dt class="col-sm-6">Height</dt><dd class="col-sm-6">{{ filled($hp?->height_cm) ? $hp->height_cm.' cm' : '—' }}</dd>
-      <dt class="col-sm-6">Weight</dt><dd class="col-sm-6">{{ filled($hp?->weight_kg) ? $hp->weight_kg.' kg' : '—' }}</dd>
       <dt class="col-sm-6">Allergies</dt><dd class="col-sm-6">{!! nl2br(e($hp?->allergies ?: '—')) !!}</dd>
       <dt class="col-sm-6">Medical conditions</dt><dd class="col-sm-6">{!! nl2br(e($hp?->medical_conditions ?: '—')) !!}</dd>
       <dt class="col-sm-6">Current medications</dt><dd class="col-sm-6">{!! nl2br(e($hp?->current_medications ?: '—')) !!}</dd>
