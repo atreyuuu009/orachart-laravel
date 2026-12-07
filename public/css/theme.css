@@ -795,7 +795,7 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 /* Keep the login content compact and centered instead of stretching a tall outer card. */
 .auth-wrap:has(.login-page) { min-height: 100vh; min-height: 100svh; align-content: center; padding: 24px 16px; }
 .auth-card:has(.login-page) { display: flex; width: 100%; max-width: 495px; min-height: 0; flex-direction: column; justify-content: center; margin: auto; padding: 22px 24px !important; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.auth-card:has(.login-page) .auth-brand-area { margin-bottom: 18px; }
+.auth-card:has(.login-page) .auth-brand-area { display: none; }
 .login-page { width: 100%; padding: 22px; border: 1px solid #e0e7f0; border-radius: 16px; background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(23,45,78,.1); }
 .login-page .register-tabs { margin-bottom: 22px; }
 .login-page .register-intro { margin-bottom: 18px; }
