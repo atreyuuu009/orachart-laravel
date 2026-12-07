@@ -62,15 +62,6 @@
 
       ['label' => 'Manage'],
 
-      $group('Appointments', 'bi-calendar-plus', [
-        ['route' => 'booking.staff', 'label' => 'Create Appointment', 'pattern' => 'booking.staff*'],
-      ]),
-
-      $group('Clinical', 'bi-clipboard2-pulse', [
-        ['route' => 'odontogram', 'label' => 'Digital Odontogram', 'pattern' => 'odontogram*'],
-        ['route' => 'admin.services', 'label' => 'Procedures', 'pattern' => 'admin.services*'],
-      ]),
-
       $group('Billing', 'bi-cash-coin', [
         ['route' => 'billing.index', 'label' => 'Bills', 'pattern' => 'billing.*'],
         ['route' => 'installments.index', 'label' => 'Installments', 'pattern' => 'installments.*'],
@@ -82,6 +73,7 @@
       ]),
 
       $group('Settings', 'bi-gear', [
+        ['route' => 'admin.services', 'label' => 'Procedures', 'pattern' => 'admin.services*'],
         ['route' => 'admin.settings', 'label' => 'Clinic Settings', 'pattern' => 'admin.settings*'],
         ['route' => 'admin.users', 'label' => 'User Management', 'pattern' => 'admin.users*'],
         ['route' => 'schedule', 'label' => 'Dentist Schedules', 'pattern' => 'schedule*'],
