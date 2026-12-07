@@ -31,8 +31,52 @@ class BookingController extends Controller
     {
         $patient = $request->user()->patient()->with('healthProfile')->first();
         abort_if(! $patient, 403, 'No patient record is linked to this account.');
-        $firstTimePatient = ! $patient->visitRecords()->exists();
-        return view('booking.form', $this->formData() + ['mode' => 'patient', 'patient' => $patient, 'firstTimePatient' => $firstTimePatient]);
+        $health = $this->healthState($patient);
+
+        return view('booking.form', $this->formData() + [
+            'mode' => 'patient',
+            'patient' => $patient,
+            'isMinor' => $patient->age < 18,
+            'healthProfile' => $health['profile'],
+            'healthReviewDue' => $health['due'],
+            'healthReviewOverdue' => $health['overdue'],
+            'requiresInitialHealthForms' => $health['requiresInitialForms'],
+            'lastHealthReviewAt' => $health['lastReviewedAt'],
+        ]);
+    }
+
+    /**
+     * Health forms are required for a brand-new account (no answers on file)
+     * or when the last full review is more than six months old. A patient who
+     * is only due for a periodic check may confirm the existing answers are
+     * still up to date instead of re-entering everything.
+     */
+    private function healthState(Patient $patient): array
+    {
+        $profile = $patient->healthProfile;
+
+        $hasAnswers = $profile && (
+            filled($profile->reported_allergies)
+            || filled($profile->reported_medical_conditions)
+            || filled($profile->reported_current_medications)
+            || ! empty($profile->reported_intake_data)
+            || filled($profile->allergies)
+            || filled($profile->medical_conditions)
+            || filled($profile->current_medications)
+            || ! empty($profile->intake_data)
+            || $profile->last_reviewed_at !== null
+        );
+
+        $lastReviewedAt = $profile?->last_reviewed_at;
+        $overdue = $hasAnswers && (! $lastReviewedAt || $lastReviewedAt->lte(now()->subMonths(6)));
+
+        return [
+            'profile' => $profile,
+            'lastReviewedAt' => $lastReviewedAt,
+            'requiresInitialForms' => ! $hasAnswers,
+            'overdue' => $overdue,
+            'due' => ! $hasAnswers || $overdue,
+        ];
     }
 
     public function createForPatient()
@@ -246,25 +290,51 @@ class BookingController extends Controller
 
     public function store(Request $request)
     {
-        $patient = $request->user()->patient;
+        $patient = $request->user()->patient()->with('healthProfile')->first();
         abort_if(! $patient, 403);
-        $reviewDue = ! $patient->visitRecords()->exists();
-        $v = $request->validate($this->rules() + $this->intakeRules($reviewDue) + [
-            'health_reviewed' => $reviewDue ? 'accepted' : 'nullable',
-            'health_no_changes' => 'nullable',
-            'allergies_answer' => $reviewDue ? 'required|in:none,details' : 'nullable',
-            'medical_conditions_answer' => $reviewDue ? 'required|in:none,details' : 'nullable',
-            'current_medications_answer' => $reviewDue ? 'required|in:none,details' : 'nullable',
+
+        $health = $this->healthState($patient);
+        $isMinor = $patient->age < 18;
+
+        // A brand-new account has nothing on file, so the full form is always
+        // required. Otherwise the patient chooses whether they changed anything.
+        $healthStatus = $health['requiresInitialForms']
+            ? 'changed'
+            : $request->input('health_status');
+        $healthChanged = $healthStatus === 'changed';
+        $healthUnchanged = $healthStatus === 'unchanged';
+
+        $rules = $this->rules() + [
+            'health_status' => $health['due'] ? 'required|in:unchanged,changed' : 'nullable|in:unchanged,changed',
+            'allergies_answer' => $healthChanged ? 'required|in:none,details' : 'nullable',
+            'medical_conditions_answer' => $healthChanged ? 'required|in:none,details' : 'nullable',
+            'current_medications_answer' => $healthChanged ? 'required|in:none,details' : 'nullable',
             'allergies' => 'nullable|string|max:2000',
             'medical_conditions' => 'nullable|string|max:2000',
             'current_medications' => 'nullable|string|max:2000',
-            'guardian_confirmed' => 'nullable|accepted', 'guardian_name' => 'required_if:guardian_confirmed,1|nullable|string|max:150',
-            'guardian_relationship' => 'required_if:guardian_confirmed,1|nullable|string|max:100',
-        ], ['health_reviewed.accepted' => 'Please confirm that you reviewed your health information.']);
+        ];
 
-        $profile = HealthProfile::firstOrCreate(['patient_id' => $patient->patient_id], ['blood_type' => 'unknown']);
-        $due = $reviewDue;
-        if ($due) {
+        if ($healthChanged) {
+            $rules += $this->intakeRules(true);
+        }
+
+        // Guardian consent only applies to minors. Adding the rule only for
+        // minors also avoids Laravel's implicit "accepted" rule failing when
+        // the field is absent for an adult booking.
+        if ($isMinor) {
+            $rules += [
+                'guardian_confirmed' => 'accepted',
+                'guardian_name' => 'required|string|max:150',
+                'guardian_relationship' => 'required|string|max:100',
+            ];
+        }
+
+        $v = $request->validate($rules, [
+            'health_status.required' => 'Please tell us whether your health forms have changed.',
+            'guardian_confirmed.accepted' => 'A parent or legal guardian must confirm consent for a patient under 18.',
+        ]);
+
+        if ($healthChanged) {
             foreach (['allergies','medical_conditions','current_medications'] as $field) {
                 if (($v[$field.'_answer'] ?? null) === 'none') $v[$field] = 'None';
                 if (($v[$field.'_answer'] ?? null) === 'details' && blank($v[$field] ?? null)) {
@@ -277,14 +347,42 @@ class BookingController extends Controller
         $a = $this->place($request, $v, $patient->patient_id, $status);
         if (! $a instanceof Appointment) return $a;          // redirect-back response on failure
 
-        if ($due) {
-            $reportedOld = $profile->only(['reported_allergies','reported_medical_conditions','reported_current_medications','reported_intake_data']);
-            $profile->update(['reported_allergies'=>$v['allergies'],'reported_medical_conditions'=>$v['medical_conditions'],'reported_current_medications'=>$v['current_medications'],
-                'reported_intake_data'=>$v['intake'] ?? [],
-                'guardian_name'=>$v['guardian_name'] ?? null,'guardian_relationship'=>$v['guardian_relationship'] ?? null,
-                'guardian_confirmed_at'=>isset($v['guardian_confirmed']) ? now() : null,
-                'last_reviewed_at'=>now(),'updated_by_user_id'=>$request->user()->user_id]);
-            \App\Support\Audit::log('update','pat_health_profiles',$profile->health_profile_id,'Patient self-reported full health review',$reportedOld,$profile->only(['reported_allergies','reported_medical_conditions','reported_current_medications','reported_intake_data']));
+        // Saving the review only happens after the appointment is placed, so a
+        // failed slot hold never marks the health forms as reviewed.
+        $profile = $health['profile'] ?? HealthProfile::firstOrCreate(['patient_id' => $patient->patient_id], ['blood_type' => 'unknown']);
+        $profileData = [];
+
+        if ($isMinor) {
+            $profileData['guardian_name'] = $v['guardian_name'];
+            $profileData['guardian_relationship'] = $v['guardian_relationship'];
+            $profileData['guardian_confirmed_at'] = now();
+        }
+
+        if ($healthChanged) {
+            $profileData += [
+                'reported_allergies' => $v['allergies'] ?? null,
+                'reported_medical_conditions' => $v['medical_conditions'] ?? null,
+                'reported_current_medications' => $v['current_medications'] ?? null,
+                'reported_intake_data' => $v['intake'] ?? [],
+            ];
+        }
+
+        if ($healthChanged || $healthUnchanged) {
+            $profileData['last_reviewed_at'] = now();
+            $profileData['updated_by_user_id'] = $request->user()->user_id;
+        }
+
+        if ($profileData) {
+            $old = $profile->only(array_keys($profileData));
+            $profile->update($profileData);
+            \App\Support\Audit::log(
+                'update',
+                'pat_health_profiles',
+                $profile->health_profile_id,
+                $healthChanged ? 'Patient self-reported full health review' : 'Patient confirmed health information is up to date',
+                $old,
+                $profile->only(array_keys($profileData))
+            );
         }
 
         return redirect()->route('appointments.mine')->with('status', $status === 'confirmed'

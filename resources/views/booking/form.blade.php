@@ -176,10 +176,6 @@
 @else
 <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="card"><div class="card-body p-4">@csrf
 
-  <div class="alert alert-light border">Booking as <strong>{{ $patient->full_name }}</strong> ({{ $patient->patient_code }}). Bookings need at least {{ $noticeHours }} hours' notice unless marked as an emergency.
-    <div class="row g-2 small mt-2"><div class="col-sm-4"><strong>Birthday:</strong> {{ $patient->birth_date?->format('m/d/Y') ?? '—' }}</div><div class="col-sm-4"><strong>Sex:</strong> {{ ucfirst($patient->sex ?? 'Not specified') }}</div><div class="col-sm-4"><strong>Mobile:</strong> {{ $patient->contact_number ?: '—' }}</div><div class="col-12"><strong>Home address:</strong> {{ $patient->address ?: '—' }}</div></div>
-  </div>
-
   <h5 class="mb-3">Procedure</h5>
   <input type="hidden" name="service_id" id="serviceId" value="{{ old('service_id') }}">
   <button type="button" class="btn btn-outline-primary booking-compact-field text-start mb-1" data-bs-toggle="modal" data-bs-target="#procModal" id="procBtn">Select a procedure…</button>
@@ -193,22 +189,87 @@
     <textarea name="notes" class="form-control" rows="3" maxlength="500" id="notes" placeholder="Describe your concern or symptoms…">{{ old('notes') }}</textarea>
     <div class="small text-danger d-none" id="urgentHint">Swelling or bleeding can be urgent. Consider ticking the emergency box above.</div></div>
 
-  @if($firstTimePatient)
+  @php
+    $hp = $healthProfile ?? $patient->healthProfile;
+    $reportedAllergies = $hp?->reported_allergies ?: $hp?->allergies;
+    $reportedConditions = $hp?->reported_medical_conditions ?: $hp?->medical_conditions;
+    $reportedMedications = $hp?->reported_current_medications ?: $hp?->current_medications;
+    $answerFor = function ($value) {
+        if (blank($value)) return '';
+        return strtolower(trim((string) $value)) === 'none' ? 'none' : 'details';
+    };
+    $healthAnswers = [
+        'allergies' => old('allergies_answer', $answerFor($reportedAllergies)),
+        'medical_conditions' => old('medical_conditions_answer', $answerFor($reportedConditions)),
+        'current_medications' => old('current_medications_answer', $answerFor($reportedMedications)),
+    ];
+    $healthStatus = old('health_status', $requiresInitialHealthForms ? 'changed' : '');
+    $healthFieldsVisible = $healthStatus === 'changed';
+  @endphp
+
   <details class="health-review-card border rounded-3 p-3 mt-4" open>
     <summary class="d-flex justify-content-between align-items-center" style="cursor:pointer;list-style:none"><strong>Health &amp; medication review</strong><i class="bi bi-chevron-down"></i></summary>
-    @php $hp = $patient->healthProfile; @endphp
-      <p class="small text-secondary mt-2">Please complete your health review before booking your first clinic visit.</p>
+
+    @if($requiresInitialHealthForms)
+      <p class="small text-secondary mt-2">Please complete your health review before booking your first appointment.</p>
+      <input type="hidden" name="health_status" value="changed">
+    @else
+      <p class="small text-secondary mt-2">
+        @if($healthReviewDue)
+          Your health forms were last reviewed on {{ $lastHealthReviewAt?->format('M j, Y') ?? 'an unknown date' }}. Please confirm they are still up to date, or update anything that has changed.
+        @elseif($lastHealthReviewAt)
+          Last reviewed {{ $lastHealthReviewAt->format('M j, Y') }}. You may confirm this is still accurate or update your health forms.
+        @endif
+      </p>
+      <div class="mb-2">
+        <div class="form-label fw-semibold">Have your health forms changed?</div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="health_status" id="healthStatusUnchanged" value="unchanged" @checked($healthStatus === 'unchanged') @required($healthReviewDue)>
+          <label class="form-check-label" for="healthStatusUnchanged">No — I reviewed my health forms and they are up to date.</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="health_status" id="healthStatusChanged" value="changed" @checked($healthStatus === 'changed') @required($healthReviewDue)>
+          <label class="form-check-label" for="healthStatusChanged">Yes — my health information has changed. Let me update my forms.</label>
+        </div>
+        @error('health_status')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+      </div>
+    @endif
+
+    <div id="healthFormFields" class="{{ $healthFieldsVisible ? '' : 'd-none' }}">
       <div class="mt-2 row g-2">
         <div class="row g-3"><div class="col-12"><h6>Allergies</h6></div>
         @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)
-          <div class="col-md-4"><label class="form-label small">{{ $label }}</label><select class="form-select health-answer" data-field="{{ $field }}" name="{{ $field }}_answer" required><option value="">Choose an answer…</option><option value="details" @selected(old($field.'_answer') === 'details')>Has {{ strtolower($label) }}</option><option value="none" @selected(old($field.'_answer') === 'none')>None</option></select><textarea name="{{ $field }}" class="form-control mt-2 health-details d-none" rows="2" placeholder="Please specify" disabled>{{ old($field) }}</textarea></div>
+          <div class="col-md-4"><label class="form-label small">{{ $label }}</label><select class="form-select health-answer" data-field="{{ $field }}" name="{{ $field }}_answer" required><option value="">Choose an answer…</option><option value="details" @selected($healthAnswers[$field] === 'details')>Has {{ strtolower($label) }}</option><option value="none" @selected($healthAnswers[$field] === 'none')>None</option></select><textarea name="{{ $field }}" class="form-control mt-2 health-details d-none" rows="2" placeholder="Please specify" disabled>{{ old($field, $field === 'allergies' ? $reportedAllergies : ($field === 'medical_conditions' ? $reportedConditions : $reportedMedications)) }}</textarea>
+            @error($field)<div class="text-danger small">{{ $message }}</div>@enderror
+          </div>
         @endforeach</div>
-        @include('booking._health_intake', ['intake' => $hp?->reported_intake_data ?? $hp?->intake_data ?? []])
+        @include('booking._health_intake', ['intake' => $hp?->reported_intake_data ?: $hp?->intake_data ?: []])
+      </div>
       <div id="healthChangesPreview" class="alert alert-light border mt-3 d-none" aria-live="polite"><strong>Review your changes</strong><div class="small mt-1" id="healthChangesText"></div></div>
-      @if($patient->age < 18)
-        <div class="row g-2 mt-2"><div class="col-md-6"><label class="form-label small">Parent/guardian name</label><input name="guardian_name" class="form-control" required></div><div class="col-md-6"><label class="form-label small">Relationship</label><input name="guardian_relationship" class="form-control" required></div><div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="guardian_confirmed" value="1" required><label class="form-check-label">Parent/guardian confirms this health review (parent consent)</label></div></div>
-      @endif
-      <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="health_reviewed" id="hRev" value="1" required><label class="form-check-label" for="hRev">I reviewed and confirm these answers.</label></div>
+    </div>
+  </details>
+
+  @if($isMinor)
+  <details class="health-review-card border rounded-3 p-3 mt-4" open>
+    <summary class="d-flex justify-content-between align-items-center" style="cursor:pointer;list-style:none"><strong>Parent / guardian consent</strong><i class="bi bi-chevron-down"></i></summary>
+    <p class="small text-secondary mt-2">Because {{ $patient->first_name }} is under 18, a parent or legal guardian must consent to the assessment and treatment.</p>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <label class="form-label small">Parent/guardian name</label>
+        <input name="guardian_name" class="form-control" value="{{ old('guardian_name', $hp?->guardian_name ?? $patient->guardian_name) }}" required>
+        @error('guardian_name')<div class="text-danger small">{{ $message }}</div>@enderror
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small">Relationship</label>
+        <input name="guardian_relationship" class="form-control" value="{{ old('guardian_relationship', $hp?->guardian_relationship ?? $patient->guardian_relationship) }}" required>
+        @error('guardian_relationship')<div class="text-danger small">{{ $message }}</div>@enderror
+      </div>
+      <div class="col-12 form-check ms-2">
+        <input class="form-check-input" type="checkbox" name="guardian_confirmed" id="guardianConfirmed" value="1" @checked(old('guardian_confirmed')) required>
+        <label class="form-check-label" for="guardianConfirmed">I am the parent or legal guardian and I consent to the assessment and treatment of {{ $patient->first_name }}.</label>
+        @error('guardian_confirmed')<div class="text-danger small">{{ $message }}</div>@enderror
+      </div>
+    </div>
   </details>
   @endif
 
@@ -260,20 +321,43 @@ document.addEventListener('invalid', e => {
     if (card) card.open = true;
 }, true);
 
-document.querySelectorAll('.health-answer').forEach(s => {
-    const t = s.parentElement.querySelector('.health-details');
+const healthFormFields = document.getElementById('healthFormFields');
+const healthStatusInputs = document.querySelectorAll('input[name="health_status"]');
 
-    const sync = () => {
-        const show = s.value === 'details';
-        t.classList.toggle('d-none', !show);
-        t.disabled = !show;
-        t.required = show;
-        if (!show) t.value = '';
-    };
+const syncHealthAnswer = (select, clear = true) => {
+    const details = select.parentElement.querySelector('.health-details');
+    if (!details) return;
 
-    s.addEventListener('change', sync);
-    sync();
+    const formVisible = !healthFormFields || !healthFormFields.classList.contains('d-none');
+    const show = formVisible && select.value === 'details';
+
+    details.classList.toggle('d-none', !show);
+    details.disabled = !show;
+    details.required = show;
+    if (!show && clear) details.value = '';
+};
+
+document.querySelectorAll('.health-answer').forEach(select => {
+    select.addEventListener('change', () => syncHealthAnswer(select, true));
+    syncHealthAnswer(select, false);
 });
+
+const syncHealthStatus = () => {
+    if (!healthFormFields) return;
+
+    const checked = [...healthStatusInputs].find(input => input.checked);
+    const changed = checked?.value === 'changed';
+
+    healthFormFields.classList.toggle('d-none', !changed);
+    healthFormFields.querySelectorAll('input, select, textarea').forEach(el => {
+        if (el.classList.contains('health-details')) return;
+        el.disabled = !changed;
+    });
+    healthFormFields.querySelectorAll('.health-answer').forEach(select => syncHealthAnswer(select, false));
+};
+
+healthStatusInputs.forEach(input => input.addEventListener('change', syncHealthStatus));
+syncHealthStatus();
 
 const hf = document.querySelector('#bookingForm:not([action*="appointments"])');
 
@@ -282,12 +366,12 @@ if (hf) {
     const out = document.getElementById('healthChangesText');
 
     const old = @json([
-        'allergies' => $mode === 'patient' ? ($patient->healthProfile?->reported_allergies ?? $patient->healthProfile?->allergies ?? '') : '',
-        'medical_conditions' => $mode === 'patient' ? ($patient->healthProfile?->reported_medical_conditions ?? $patient->healthProfile?->medical_conditions ?? '') : '',
-        'current_medications' => $mode === 'patient' ? ($patient->healthProfile?->reported_current_medications ?? $patient->healthProfile?->current_medications ?? '') : ''
+        'allergies' => $mode === 'patient' ? ($patient->healthProfile?->reported_allergies ?: $patient->healthProfile?->allergies ?: '') : '',
+        'medical_conditions' => $mode === 'patient' ? ($patient->healthProfile?->reported_medical_conditions ?: $patient->healthProfile?->medical_conditions ?: '') : '',
+        'current_medications' => $mode === 'patient' ? ($patient->healthProfile?->reported_current_medications ?: $patient->healthProfile?->current_medications ?: '') : ''
     ]);
 
-    const oldIntake = @json($mode === 'patient' ? ($patient->healthProfile?->reported_intake_data ?? []) : []);
+    const oldIntake = @json($mode === 'patient' ? ($patient->healthProfile?->reported_intake_data ?: $patient->healthProfile?->intake_data ?: []) : []);
 
     const labels = {
         allergies: 'Allergies',
