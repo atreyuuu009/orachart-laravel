@@ -25,27 +25,33 @@
     <footer class="login-panel-footer"><span>© {{ date('Y') }} Guda &amp; Soriano Dental Clinic</span><a href="mailto:gudasorianodental@gmail.com">Contact Us</a></footer>
   </section>
 </main>
+@elseif (request()->routeIs('register'))
+<main class="register-screen">
+  <section class="register-card">
+    <header class="register-panel-header">
+      <a href="{{ route('landing') }}" class="register-brand" aria-label="Guda and Soriano Dental Clinic home">
+        <span class="register-brand-icon"><img src="{{ asset('images/logo-removebg-preview.png') }}" alt="" width="24" height="24"></span>
+        <span><strong>GUDA &amp; SORIANO</strong><small>Dental Clinic Management System</small></span>
+      </a>
+      <a class="register-login-link" href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Log In</a>
+    </header>
+    <div class="register-panel-content">
+      @include('partials.flash')
+      @yield('content')
+    </div>
+    <footer class="register-panel-footer">
+      <p>Already have an account? <a href="{{ route('login') }}">Log In</a></p>
+      <div><span>© {{ date('Y') }} Guda &amp; Soriano Dental Clinic</span><a href="mailto:gudasorianodental@gmail.com">Contact Us</a></div>
+    </footer>
+  </section>
+</main>
 @else
 <div class="auth-wrap">
   <div class="card auth-card border-0 p-4 p-md-5">
-    @if (request()->routeIs('login', 'register'))
-      <div class="auth-brand-area">
-        <a href="{{ route('landing') }}" class="auth-brand-lockup text-decoration-none" aria-label="Guda and Soriano Dental Clinic home">
-          <span class="auth-brand-name">GUDA &amp; SORIANO</span>
-          <span class="auth-brand-divider" aria-hidden="true"></span>
-          <span class="auth-brand-department">DENTAL<br>CLINIC</span>
-        </a>
-        <p class="auth-brand-subtitle">Dental Clinic Management System</p>
-      </div>
-    @else
-      <a href="{{ route('landing') }}" class="d-flex align-items-center gap-3 text-decoration-none mb-3">
-        <img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Guda & Soriano Dental Clinic" width="83" height="84">
-        <div>
-          <div class="fw-bold text-primary lh-sm">Guda &amp; Soriano Dental Clinic</div>
-          <small class="text-secondary">Dental Clinic Management System</small>
-        </div>
-      </a>
-    @endif
+    <a href="{{ route('landing') }}" class="d-flex align-items-center gap-3 text-decoration-none mb-3">
+      <img class="brand-logo" src="{{ asset('images/logo-removebg-preview.png') }}" alt="Guda & Soriano Dental Clinic" width="83" height="84">
+      <div><div class="fw-bold text-primary lh-sm">Guda &amp; Soriano Dental Clinic</div><small class="text-secondary">Dental Clinic Management System</small></div>
+    </a>
     @include('partials.flash')
     @yield('content')
   </div>

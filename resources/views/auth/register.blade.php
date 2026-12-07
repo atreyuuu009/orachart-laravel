@@ -2,24 +2,20 @@
 @section('title', 'Create account')
 @section('content')
 <div class="register-page">
-  <nav class="register-tabs" aria-label="Account access">
-    <a href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Login</a>
-    <a class="active" href="{{ route('register') }}" aria-current="page"><i class="bi bi-person-plus" aria-hidden="true"></i> Register</a>
-  </nav>
-  <h2 class="register-title">Create Patient Account</h2>
+  <h2 class="register-title">Create account</h2>
   <p class="register-intro">Register for online dental services.</p>
 
   <form class="register-form" method="POST" action="{{ route('register.store') }}" novalidate>
     @csrf
     <div class="row g-3 register-fields">
       <div class="col-6">
-        <label class="form-label" for="registerFirstName">First Name</label>
-        <input id="registerFirstName" name="first_name" class="form-control" value="{{ old('first_name') }}" autocomplete="given-name" required>
+        <label class="form-label" for="registerFirstName">First name</label>
+        <input id="registerFirstName" name="first_name" class="form-control" value="{{ old('first_name') }}" placeholder="Juan" autocomplete="given-name" required>
         @error('first_name')<div class="register-error">{{ $message }}</div>@enderror
       </div>
       <div class="col-6">
-        <label class="form-label" for="registerLastName">Last Name</label>
-        <input id="registerLastName" name="last_name" class="form-control" value="{{ old('last_name') }}" autocomplete="family-name" required>
+        <label class="form-label" for="registerLastName">Last name</label>
+        <input id="registerLastName" name="last_name" class="form-control" value="{{ old('last_name') }}" placeholder="Dela Cruz" autocomplete="family-name" required>
         @error('last_name')<div class="register-error">{{ $message }}</div>@enderror
       </div>
       <div class="col-12">
@@ -49,6 +45,7 @@
           <div class="password-strength-track" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <span id="passwordStrengthLabel" class="password-strength-label"></span>
         </div>
+        <small class="password-help">Use 8+ characters with upper &amp; lower case, a number and a symbol.</small>
       </div>
       <div class="col-6">
         <label class="form-label" for="registerPasswordConfirm">Confirm Password</label>
