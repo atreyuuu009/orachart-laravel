@@ -12,6 +12,9 @@
   $canEdit = (bool) ($canEdit ?? false);
   $selected = (int) ($selected ?? 0);
   $visitRecordId = $visitRecordId ?? null;
+  // Patients read their chart through /my-odontogram; clinic users use /odontogram.
+  $findingsUrl = $findingsUrl ?? url('/odontogram');
+  $hideHistory = (bool) ($hideHistory ?? false);
   $conditionCodes = $conditions->where('category', 'condition')->values();
   $treatmentCodes = $conditions->where('category', 'treatment')->values();
   $catalog = $conditions->map(fn ($c) => [
@@ -31,9 +34,11 @@
       <span class="apt-badge odo-cat-badge-condition" id="chartCondCount">0 Conditions</span>
       <span class="apt-badge odo-cat-badge-treatment" id="chartTreatCount">0 Treatments</span>
     </div>
+    @unless ($hideHistory)
     <button class="btn btn-sm rec-btn-secondary" id="historyBtn" type="button" disabled>
       <i class="bi bi-clock-history me-1"></i>View history
     </button>
+    @endunless
   </div>
 </div>
 
@@ -244,7 +249,7 @@
 <script>
 window.ODONTO = {
   canEdit: @json($canEdit),
-  findingsUrl: @json(url('/odontogram')),
+  findingsUrl: @json($findingsUrl),
   selected: {{ $selected }},
   visitRecordId: @json($visitRecordId ? (int) $visitRecordId : null),
   catalog: @json($catalog)

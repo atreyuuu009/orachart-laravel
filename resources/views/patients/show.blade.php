@@ -241,6 +241,7 @@
     'selected' => $patient->patient_id,
     'visitRecordId' => null,
     'initialFindings' => $chartFindings,
+    'findingsUrl' => url('/my-odontogram'),
     'patientMeta' => ['name' => $patient->full_name, 'code' => $patient->patient_code, 'age' => $patient->age, 'sex' => $patient->sex],
     'hideHistory' => true,
   ])

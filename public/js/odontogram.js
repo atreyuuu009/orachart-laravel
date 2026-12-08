@@ -369,7 +369,7 @@
     selected = null;
     findings = [];
     resetForm();
-    $('historyBtn').disabled = !patientId;
+    if ($('historyBtn')) $('historyBtn').disabled = !patientId;
     if (!patientId) {
       $('patientInfo').textContent = 'Select a patient to load the chart.';
       draw();
@@ -492,6 +492,7 @@
     });
   }
 
+  if ($('historyBtn')) {
   $('historyBtn').addEventListener('click', async () => {
     const rows = await api(cfg.findingsUrl + '/' + patientId + '/history' + (selected ? '?tooth=' + selected : ''));
     const title = $('historyModalTitle');
@@ -504,6 +505,7 @@
       : '<p class="text-secondary mb-0">No history yet.</p>';
     bootstrap.Modal.getOrCreateInstance($('historyModal')).show();
   });
+  }
 
   if (cfg.canEdit) {
     setEntryCategory('condition');
