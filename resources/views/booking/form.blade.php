@@ -107,7 +107,7 @@
       </section>
 
       {{-- 3. Schedule --}}
-      <section class="booking-section-card">
+      <section class="booking-section-card booking-section-card--overflow">
         <div class="booking-section-head">
           <span><i class="bi bi-calendar2-check me-2"></i>Dentist &amp; Schedule</span>
           <span class="booking-step-pill">Slot Lock</span>

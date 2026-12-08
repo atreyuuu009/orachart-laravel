@@ -731,6 +731,9 @@ html.sidebar-collapsed .app-sidebar .nav-link .nav-notification-count { position
 }
 /* ---------- create appointment staff workspace ---------- */
 .booking-section-card { background: #fff; border: 1px solid #e2e8f0; border-radius: .85rem; box-shadow: 0 1px 3px rgba(15, 23, 42, .04); overflow: hidden; }
+/* The date popover must escape the section card instead of being clipped mid-month. */
+.booking-section-card--overflow { overflow: visible; }
+.booking-section-card--overflow > .booking-section-head { border-radius: calc(.85rem - 1px) calc(.85rem - 1px) 0 0; }
 .booking-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1.25rem; background: #fff; border-bottom: 1px solid #f1f5f9; font-weight: 700; font-size: .95rem; color: #0f172a; }
 .booking-section-head i { color: var(--gs-primary); }
 .booking-step-pill { display: inline-flex; align-items: center; justify-content: center; padding: .18rem .58rem; border-radius: 999px; background: #eaf1ff; color: var(--gs-primary); font-size: .72rem; font-weight: 700; letter-spacing: .02em; }
