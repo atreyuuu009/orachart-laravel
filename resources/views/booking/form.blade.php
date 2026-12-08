@@ -239,7 +239,7 @@
       <div class="mt-2 row g-2">
         <div class="row g-3"><div class="col-12"><h6>Allergies</h6></div>
         @foreach(['allergies'=>'Allergies','medical_conditions'=>'Medical conditions','current_medications'=>'Current medications'] as $field=>$label)
-          <div class="col-md-4"><label class="form-label small">{{ $label }}</label><select class="form-select health-answer" data-field="{{ $field }}" name="{{ $field }}_answer" required><option value="">Choose an answer…</option><option value="details" @selected($healthAnswers[$field] === 'details')>Has {{ strtolower($label) }}</option><option value="none" @selected($healthAnswers[$field] === 'none')>None</option></select><textarea name="{{ $field }}" class="form-control mt-2 health-details d-none" rows="2" placeholder="Please specify" disabled>{{ old($field, $field === 'allergies' ? $reportedAllergies : ($field === 'medical_conditions' ? $reportedConditions : $reportedMedications)) }}</textarea>
+          <div class="col-md-4"><label class="form-label small">{{ $label }} <span class="text-danger">*</span></label><select class="form-select health-answer" data-field="{{ $field }}" name="{{ $field }}_answer" required><option value="">Choose an answer…</option><option value="details" @selected($healthAnswers[$field] === 'details')>Has {{ strtolower($label) }}</option><option value="none" @selected($healthAnswers[$field] === 'none')>None</option></select><textarea name="{{ $field }}" class="form-control mt-2 health-details d-none" rows="2" placeholder="Please specify (required)" disabled>{{ old($field, $field === 'allergies' ? $reportedAllergies : ($field === 'medical_conditions' ? $reportedConditions : $reportedMedications)) }}</textarea>
             @error($field)<div class="text-danger small">{{ $message }}</div>@enderror
           </div>
         @endforeach</div>
@@ -255,18 +255,18 @@
     <p class="small text-secondary mt-2">Because {{ $patient->first_name }} is under 18, a parent or legal guardian must consent to the assessment and treatment.</p>
     <div class="row g-2">
       <div class="col-md-6">
-        <label class="form-label small">Parent/guardian name</label>
+        <label class="form-label small">Parent/guardian name <span class="text-danger">*</span></label>
         <input name="guardian_name" class="form-control" value="{{ old('guardian_name', $hp?->guardian_name ?? $patient->guardian_name) }}" required>
         @error('guardian_name')<div class="text-danger small">{{ $message }}</div>@enderror
       </div>
       <div class="col-md-6">
-        <label class="form-label small">Relationship</label>
+        <label class="form-label small">Relationship <span class="text-danger">*</span></label>
         <input name="guardian_relationship" class="form-control" value="{{ old('guardian_relationship', $hp?->guardian_relationship ?? $patient->guardian_relationship) }}" required>
         @error('guardian_relationship')<div class="text-danger small">{{ $message }}</div>@enderror
       </div>
       <div class="col-12 form-check ms-2">
         <input class="form-check-input" type="checkbox" name="guardian_confirmed" id="guardianConfirmed" value="1" @checked(old('guardian_confirmed')) required>
-        <label class="form-check-label" for="guardianConfirmed">I am the parent or legal guardian and I consent to the assessment and treatment of {{ $patient->first_name }}.</label>
+        <label class="form-check-label" for="guardianConfirmed">I am the parent or legal guardian and I consent to the assessment and treatment of {{ $patient->first_name }}. <span class="text-danger">*</span></label>
         @error('guardian_confirmed')<div class="text-danger small">{{ $message }}</div>@enderror
       </div>
     </div>
