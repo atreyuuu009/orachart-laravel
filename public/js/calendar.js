@@ -2,7 +2,8 @@
   const root = document.getElementById('calendar-app');
   if (!root) return;
   const modalEl = document.getElementById('calendar-reschedule-modal');
-  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  // Resolved lazily so this script never crashes if it is parsed before Bootstrap.
+  const modal = () => bootstrap.Modal.getOrCreateInstance(modalEl);
   const select = document.getElementById('calendar-slot-select');
   const dentistSelect = document.getElementById('calendar-dentist-select');
   const message = document.getElementById('calendar-slot-message');
@@ -87,7 +88,7 @@
       };
       updateQuestion();
     } catch (e) { error.textContent = e.message; }
-    modal.show();
+    modal().show();
   };
   const updateQuestion = () => {
     if (!select.value) return;
@@ -147,7 +148,7 @@
     try {
       const response = await fetch(`${root.dataset.rescheduleUrl}/${source.dataset.appointment}`, {method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded','X-CSRF-TOKEN':root.dataset.csrf},body});
       const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Reschedule failed. The appointment has been left unchanged.');
-      const patient=source.dataset.patient, service=source.dataset.serviceName, oldDate=source.dataset.date; source.remove(); modal.hide();
+      const patient=source.dataset.patient, service=source.dataset.serviceName, oldDate=source.dataset.date; source.remove(); modal().hide();
       if(data.manual_notice) {
         notice.className='alert alert-warning mb-0';
         notice.textContent=data.has_account

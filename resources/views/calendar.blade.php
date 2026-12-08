@@ -70,6 +70,9 @@
     <p class="fw-semibold mt-3 mb-0" id="calendar-confirm-question"></p><div class="text-danger small mt-2" id="calendar-error" role="alert"></div>
   </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="calendar-confirm">Confirm reschedule</button></div>
 </div></div></div>
-<script src="{{ asset('js/calendar.js') }}" defer></script>
 @include('appointments._modals')
 @endsection
+
+@push('scripts')
+<script defer src="{{ asset('js/calendar.js') }}?v={{ filemtime(public_path('js/calendar.js')) }}"></script>
+@endpush
