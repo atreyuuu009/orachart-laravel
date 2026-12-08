@@ -24,6 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const updateEmail = () => {
+    // Clear our previous custom message before reading native validity,
+    // otherwise validity.valid stays false forever after the first error.
+    email.setCustomValidity('');
     const invalid = email.value.length > 0 && !email.validity.valid;
     setError(email, emailError, invalid ? 'Enter a valid email, like name@example.com.' : '');
   };
