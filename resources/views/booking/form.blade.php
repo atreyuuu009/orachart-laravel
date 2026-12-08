@@ -346,8 +346,13 @@ document.querySelectorAll('.health-answer').forEach(select => {
 const syncHealthStatus = () => {
     if (!healthFormFields) return;
 
-    const checked = [...healthStatusInputs].find(input => input.checked);
-    const changed = checked?.value === 'changed';
+    // New patients get a single hidden "changed" input instead of radios, and
+    // hidden inputs never report :checked. Fall back to the hidden value so the
+    // full health forms stay visible for them.
+    const radios = [...healthStatusInputs].filter(input => input.type === 'radio');
+    const checked = radios.find(input => input.checked);
+    const hidden = [...healthStatusInputs].find(input => input.type === 'hidden');
+    const changed = radios.length ? checked?.value === 'changed' : hidden?.value === 'changed';
 
     healthFormFields.classList.toggle('d-none', !changed);
     healthFormFields.querySelectorAll('input, select, textarea').forEach(el => {
