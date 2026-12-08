@@ -75,6 +75,12 @@ return [
             'channel' => env('MAIL_LOG_CHANNEL'),
         ],
 
+        // Delivery is handled directly by App\Services\Notifier via Mailtrap's
+        // HTTPS sandbox API (Railway blocks outbound SMTP on Free/Trial/Hobby).
+        'mailtrap-sandbox' => [
+            'transport' => 'log',
+        ],
+
         'array' => [
             'transport' => 'array',
         ],
@@ -113,6 +119,20 @@ return [
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mailtrap Email Sandbox API
+    |--------------------------------------------------------------------------
+    |
+    | Used by App\Services\Notifier when MAIL_MAILER=mailtrap-sandbox. This
+    | sends over HTTPS, which works on Railway's Free/Trial/Hobby plans.
+    |
+    */
+    'mailtrap_sandbox' => [
+        'token' => env('MAILTRAP_SANDBOX_API_TOKEN'),
+        'sandbox_id' => env('MAILTRAP_SANDBOX_ID'),
     ],
 
 ];

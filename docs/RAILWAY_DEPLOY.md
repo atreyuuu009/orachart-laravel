@@ -146,5 +146,21 @@ Keep the demo accounts for the defense; delete them afterward.
   defense demo this is usually fine, but do not redeploy mid-demo.
 - After the trial expires, services stop until you switch to the Free plan
   (services sleep when idle) or upgrade.
-- `MAIL_MAILER=log` prevents mail failures from blocking bookings during the
-  demo. Add the Mailtrap variables later if you want real e-mail.
+- Mail: Railway blocks outbound SMTP on Free/Trial/Hobby, so Mailtrap's SMTP
+  host will time out. To capture mail in Mailtrap's sandbox on Railway, use the
+  HTTPS API instead. In **orachart-laravel → Variables** set:
+
+  ```dotenv
+  MAIL_MAILER=mailtrap-sandbox
+  MAILTRAP_SANDBOX_API_TOKEN=your_sandbox_api_token
+  MAILTRAP_SANDBOX_ID=your_sandbox_id
+  MAIL_FROM_ADDRESS=noreply@gudasoriano-dental.test
+  MAIL_FROM_NAME=Guda & Soriano Dental Clinic
+  ```
+
+  Get the token from Mailtrap → Settings → API Tokens (Email Testing scope),
+  and the ID from the sandbox URL (`mailtrap.io/sandboxes/{id}`). Do not set
+  `MAIL_HOST`/`MAIL_PORT`/`MAIL_USERNAME`/`MAIL_PASSWORD` with this mode.
+
+  If you don't set those variables, `MAIL_MAILER=log` keeps mail failures from
+  blocking bookings and logs each message in `ntf_email_log`.

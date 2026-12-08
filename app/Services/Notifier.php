@@ -7,6 +7,7 @@ use App\Models\EmailLog;
 use App\Models\EmailTemplate;
 use App\Support\Settings;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -97,7 +98,11 @@ class Notifier
     public static function deliver(EmailLog $log): void
     {
         try {
-            Mail::html($log->body_html, fn ($m) => $m->to($log->recipient_email)->subject($log->subject));
+            if (config('mail.default') === 'mailtrap-sandbox') {
+                self::deliverViaMailtrapSandbox($log);
+            } else {
+                Mail::html($log->body_html, fn ($m) => $m->to($log->recipient_email)->subject($log->subject));
+            }
             $log->update(['status' => 'sent', 'sent_at' => now(), 'error_message' => null]);
         } catch (\Throwable $e) {
             Log::warning('Email send failed: '.$e->getMessage());
@@ -106,6 +111,36 @@ class Notifier
             } catch (\Throwable $logError) {
                 Log::error('Could not update failed email log: '.$logError->getMessage());
             }
+        }
+    }
+
+    /** Send through Mailtrap's HTTPS sandbox API (Railway blocks SMTP on Trial). */
+    private static function deliverViaMailtrapSandbox(EmailLog $log): void
+    {
+        $token = config('mail.mailtrap_sandbox.token');
+        $sandboxId = config('mail.mailtrap_sandbox.sandbox_id');
+
+        if (! $token || ! $sandboxId) {
+            throw new \RuntimeException('MAILTRAP_SANDBOX_API_TOKEN and MAILTRAP_SANDBOX_ID must be set.');
+        }
+
+        $from = ['email' => config('mail.from.address')];
+        if (filled(config('mail.from.name'))) {
+            $from['name'] = config('mail.from.name');
+        }
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer '.$token,
+            'Accept' => 'application/json',
+        ])->post("https://sandbox.api.mailtrap.io/api/send/{$sandboxId}", [
+            'from' => $from,
+            'to' => [['email' => $log->recipient_email]],
+            'subject' => $log->subject,
+            'html' => $log->body_html,
+        ]);
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('Mailtrap API '.$response->status().': '.$response->body());
         }
     }
 
